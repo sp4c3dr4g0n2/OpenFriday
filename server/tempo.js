@@ -1,5 +1,5 @@
 // Legge le espressioni di tempo italiane. Se la frase è ambigua restituisce null e decide il modello.
-import { Tr, LOC } from './lingua.js';
+import { Tr, LOC, IT } from './lingua.js';
 import { tempo } from './inglese.js';
 const NUM = { un: 1, uno: 1, una: 1, "un'": 1, il: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17, diciotto: 18, venti: 20, venticinque: 25, trenta: 30, trentacinque: 35, quaranta: 40, quarantacinque: 45 };
 const N = `(\\d+|${Object.keys(NUM).filter(k => k !== "un'").sort((a, b) => b.length - a.length).join('|')}|un')`, num = x => NUM[x] ?? +x;
@@ -44,8 +44,9 @@ export function verificaEvento(d, prima, testo, ora = new Date()) { const l = da
 const FESTE = { natale: [25, 12], 'santo stefano': [26, 12], capodanno: [1, 1], befana: [6, 1], epifania: [6, 1], ferragosto: [15, 8], halloween: [31, 10], ognissanti: [1, 11], immacolata: [8, 12], 'san valentino': [14, 2], 'san silvestro': [31, 12], 'festa della repubblica': [2, 6], 'festa della liberazione': [25, 4], 'primo maggio': [1, 5] };
 function pasqua(a) { const g = a % 19, c = a / 100 | 0, h = (c - (c / 4 | 0) - ((8 * c + 13) / 25 | 0) + 19 * g + 15) % 30, i = h - (h / 28 | 0) * (1 - (29 / (h + 1) | 0) * ((21 - g) / 11 | 0)), l = i - (a + (a / 4 | 0) + i + 2 - c + (c / 4 | 0)) % 7, m = 3 + ((l + 40) / 44 | 0); return new Date(a, m - 1, l + 28 - 31 * (m / 4 | 0)); }
 /** I conti con le date li fa il codice: i modelli piccoli li sbagliano con sicurezza. Restituisce una frase, oppure null se non è una domanda sul calendario. */
-/** Che festa è quel giorno, se è una festa. */
-export function festa(d = new Date()) { const f = Object.entries(FESTE).find(([, [g, m]]) => d.getDate() === g && d.getMonth() === m - 1)?.[0]; if (f) return f.replace(/(^|\s)\p{L}/gu, x => x.toUpperCase()); const p = pasqua(d.getFullYear()), n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - p) / 864e5); return n === 0 ? Tr('Pasqua') : n === 1 ? Tr('Pasquetta') : ''; }
+/** Che festa è quel giorno, se è una festa. In inglese solo quelle che si festeggiano un po' ovunque: il Ferragosto è cosa nostra. */
+const HOLIDAYS = { natale: 'Christmas Day', 'santo stefano': 'Boxing Day', capodanno: 'New Year\'s Day', epifania: 'Epiphany', halloween: 'Halloween', ognissanti: 'All Saints\' Day', 'san valentino': 'Valentine\'s Day', 'san silvestro': 'New Year\'s Eve', 'primo maggio': 'May Day' };
+export function festa(d = new Date()) { const f = Object.entries(FESTE).find(([k, [g, m]]) => d.getDate() === g && d.getMonth() === m - 1 && (IT || HOLIDAYS[k]))?.[0]; if (f) return !IT ? HOLIDAYS[f] : f.replace(/(^|\s)\p{L}/gu, x => x.toUpperCase()); const p = pasqua(d.getFullYear()), n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - p) / 864e5); return n === 0 ? Tr('Pasqua') : n === 1 ? Tr('Pasquetta') : ''; }
 export function calendario(testo, ora = new Date()) {
   const t = liscia(testo).replace(/\b(prossimo|quest'anno)\b/g, '').replace(/\s+/g, ' '), oggi = new Date(ora.getFullYear(), ora.getMonth(), ora.getDate()), scrivi = d => d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), giorni = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
   if (!/\b(che|quale) (giorno|data)\b|\bquant[oiae]\b.{0,20}\b(manca|mancano|giorni|settimane|mesi)\b|\bquando (cade|e|sara)\b/.test(t)) return null;

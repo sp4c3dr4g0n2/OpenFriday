@@ -11,7 +11,7 @@ OpenFryday è ispirato a due progetti liberi, entrambi con licenza Apache 2.0: *
 ## Avvio
 
 - **Linux**: installa `openfryday_…_amd64.deb` dall'[ultima versione](https://github.com/sp4c3dr4g0n2/OpenFryday/releases/latest).
-- **Windows 10 e 11**: esegui `OpenFryday-Setup-….exe`, dalla stessa pagina. Si installa solo per il tuo utente, senza chiedere l'amministratore. Il file non è firmato: se SmartScreen avvisa, scegli "Ulteriori informazioni" e poi "Esegui comunque". Le differenze da Linux sono nella tabella del [README inglese](README.md#linux-and-windows).
+- **Windows 10 e 11**: esegui `OpenFryday-Setup-….exe`, dalla stessa pagina. Si installa solo per il tuo utente, senza chiedere l'amministratore. Il file non è firmato: se SmartScreen avvisa, scegli "Ulteriori informazioni" e poi "Esegui comunque". Al primo avvio il firewall può chiedere se lasciargli usare la rete: serve per aprirlo dal telefono in casa, e puoi rifiutare. Le differenze da Linux sono nella tabella del [README inglese](README.md#linux-and-windows).
 - **Lingua**: una nuova installazione parte in inglese. Si cambia in Impostazioni → Aspetto (Settings → Appearance).
 - Chiudendo la finestra il motore resta attivo nell'icona del vassoio; "Esci" lo ferma.
 - **Dai sorgenti**: `npm install`, poi `npm start`. Solo il server: `npm run ui && npm run server`.

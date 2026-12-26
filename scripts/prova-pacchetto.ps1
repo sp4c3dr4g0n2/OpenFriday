@@ -6,7 +6,7 @@ Start-Process $setup -ArgumentList '/S' -Wait
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter OpenFryday.exe -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $exe) { throw 'The program was not installed' }; Write-Host "Installed in $($exe.DirectoryName)"
 foreach ($f in 'Mano.exe', 'Mano.cs') { if (-not (Test-Path (Join-Path $exe.DirectoryName "resources\app.asar.unpacked\server\windows\$f"))) { throw "Missing $f" } }
 Get-Process OpenFryday -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
-$env:OPENFRYDAY_HOME = Join-Path $env:RUNNER_TEMP 'fryday-casa'; $env:OPENFRYDAY_PORTA = '17991'; $p = Start-Process $exe.FullName -PassThru -RedirectStandardError "$fuori\errori.txt" -RedirectStandardOutput "$fuori\uscita.txt"
+$env:OPENFRYDAY_HOME = Join-Path $env:RUNNER_TEMP 'fryday-casa'; $env:OPENFRYDAY_PORTA = '17991'; $env:OPENFRYDAY_SCORCIATOIE = '1'; $p = Start-Process $exe.FullName -PassThru -RedirectStandardError "$fuori\errori.txt" -RedirectStandardOutput "$fuori\uscita.txt"
 $ok = $false; foreach ($i in 1..60) { Start-Sleep 1; try { $r = Invoke-WebRequest 'http://127.0.0.1:17991/' -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {} }
 if (-not $ok) { Get-Content "$fuori\*.txt"; throw 'The engine does not answer' }; Write-Host "Engine ready after $i s"; Start-Sleep 12
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -18,7 +18,7 @@ function Chiama($nome, $dati) { $r = (Invoke-WebRequest "http://127.0.0.1:17991/
 function Finestre { (Chiama 'schermi' @{} | ConvertFrom-Json).dati.finestre | ForEach-Object { "$($_.app) $($_.x),$($_.y) $($_.w)x$($_.h)" } | Write-Host }
 Chiama 'salva_globo' @{ attivo = $true } | Out-Null; Start-Sleep 6; Foto companion
 [Windows.Forms.SendKeys]::SendWait('^%f'); Start-Sleep 6; Foto popup; Finestre
-if ((Chiama 'scorciatoie' @{}) -notmatch '"ok":true') { throw 'No shortcut registered' }
+$sc = (Chiama 'scorciatoie' @{} | ConvertFrom-Json).dati.voci; Write-Host "Shortcuts: $(($sc | Where-Object ok).tasti -join ', ')"; if (-not ($sc | Where-Object ok)) { throw 'No shortcut registered' }
 $r = Chiama 'apri_plancia' @{ fai = 'apri' }; Start-Sleep 7; Foto plancia; if ($r -notmatch '"ok":true') { throw 'The deck did not open' }; Chiama 'apri_plancia' @{ fai = 'chiudi' } | Out-Null; Start-Sleep 2
 $w = Get-Process OpenFryday | Where-Object MainWindowTitle; Write-Host "Windows: $($w.MainWindowTitle -join ', ')"; if (-not $w) { throw 'No window' }
 Get-Process OpenFryday | Select-Object Id, @{ n = 'MB'; e = { [math]::Round($_.WorkingSet64 / 1MB) } } | Format-Table | Out-String | Write-Host

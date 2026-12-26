@@ -16,7 +16,7 @@ export async function giornata(S, radice, F) {
   }
   const scegli = o => { scelta = o; giornoIntero(); azioni(); };
   async function azioni() {
-    let l = await api('cronologia'); if (scelta !== null) l = l.filter(a => a.quando >= giorno0() && new Date(a.quando).getHours() === scelta); azT.textContent = scelta === null ? Tr('Ultime azioni') : `Azioni delle ${scelta}:00`;
+    let l = await api('cronologia'); if (scelta !== null) l = l.filter(a => a.quando >= giorno0() && new Date(a.quando).getHours() === scelta); azT.textContent = scelta === null ? Tr('Ultime azioni') : Tr`Azioni delle ${scelta}:00`;
     cambia(az, l.length ? l.slice(0, 9).map(a => { let args = {}; try { args = JSON.parse(a.args || '{}'); } catch {} return h('li', { 'data-s': a.ok ? 'su' : 'att' }, h('i'), h('span', { title: dettagli(args, 600) }, titolo(a.nome), h('small', {}, a.ok ? dettagli(args, 90).replace(/\n/g, ' · ') : Tr('non riuscita'))), h('time', {}, quando(a.quando)), a.annulla && h('button.piccolo', { onclick: prova(async () => { await api('annulla_azione', { id: a.id }); avviso(Tr('Annullata')); azioni(); }) }, Tr('Annulla'))); }) : h('li.vuoto', {}, scelta === null ? Tr('Ancora nessuna azione.') : Tr('Nessuna azione in quest\'ora.')));
   }
   /* Un timer si guarda scendere: qui il conto cambia ogni secondo. */

@@ -1,6 +1,6 @@
 // La lingua: ogni testo ha la sua traduzione, i segnaposto combaciano, e in inglese il programma parte, capisce e risponde in inglese.
 import { avvia, finto, conOllama } from './aiuto.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { transformSync } from 'esbuild';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { transformSync } from 'esbuild'; import { spawnSync } from 'node:child_process';
 import { ordine, tempo } from '../server/inglese.js'; import { leggiTempo, durata, calendario } from '../server/tempo.js'; import { promessa, vuoleFonti, chiedePromemoria, vuoleChiamata, daRicordare, vantato } from '../server/agente.js'; import { decidi } from '../server/lingua.js';
 const R = fileURLToPath(new URL('../', import.meta.url)), leggi = f => JSON.parse(fs.readFileSync(R + 'lingue/' + f, 'utf8')), DIZ = leggi('en.json'), UI = leggi('en-ui.json');
 const file = d => fs.readdirSync(R + d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? file(d + '/' + e.name) : /\.c?js$/.test(e.name) && !/^lingua\./.test(e.name) ? [d + '/' + e.name] : []);
@@ -40,6 +40,7 @@ test('in inglese il programma parte, si presenta e risponde in inglese', async (
     const { config } = await f.api('avvio'); assert.equal(config.lingua, 'en'); assert.match(config.agenti.find(a => a.id === 'fryday').carattere, /^You are Fryday/); assert.equal(config.provider.gemini.lingua || 'en-US', 'en-US');
     const di = async x => (await f.chiedi(x)).testo;
     assert.match(await di('Set a timer for 10 minutes'), /^Timer started: 10 minutes/); assert.match(await di('How much time is left?'), /left|remaining/i); assert.match(await di('Add milk and bread to the shopping list'), /shopping list: milk, bread/); assert.match(await di('forget everything'), /memor/i); await di('Hello there, how are you?');
+    const feste = spawnSync(process.execPath, ['--input-type=module', '-e', "const { festa } = await import('./server/tempo.js'); console.log([new Date(2026, 11, 26), new Date(2026, 7, 15), new Date(2027, 2, 28)].map(d => festa(d)).join('|'))"], { cwd: R, env: { ...process.env, OPENFRYDAY_LINGUA: 'en' }, encoding: 'utf8' }); assert.equal(feste.stdout.trim(), 'Boxing Day||Easter', feste.stderr);
     const sys = JSON.stringify(o.richieste.at(-1)); assert.doesNotMatch(sys, /l'utente|perché|Rispondi |quando serve|gli strumenti|è già/); await assert.rejects(f.api('salva_lingua', { lingua: 'xx' }), /not available/);
   } finally { await f.chiudi(); o.chiudi?.(); }
 });

@@ -18,7 +18,7 @@ export function racconta(n, a = {}) {
 }
 /** Gli argomenti di uno strumento, uno per riga: chi dà il consenso deve poter leggere che cosa approva. */
 export function dettagli(args, max = 3000) {
-  if (Array.isArray(args?.passi) && args.sito) return `Su ${args.sito}:\n` + args.passi.map(x => `- ${{ clicca: Tr('clicca'), scrivi: Tr('scrive in'), scegli: Tr('sceglie in'), premi: Tr('preme'), scorri: Tr('scorre'), indietro: Tr('torna indietro'), aspetta: Tr('aspetta'), leggi: Tr('legge') }[x.azione] || x.azione}${x.su ? ` «${x.su}»` : x.numero ? ` n. ${x.numero}` : ''}${x.testo ? `: ${String(x.testo).slice(0, 400)}` : ''}${x.invio ? Tr(' e invia') : ''}`).join('\n').slice(0, max);
+  if (Array.isArray(args?.passi) && args.sito) return Tr`Su ${args.sito}:` + '\n' + args.passi.map(x => `- ${{ clicca: Tr('clicca'), scrivi: Tr('scrive in'), scegli: Tr('sceglie in'), premi: Tr('preme'), scorri: Tr('scorre'), indietro: Tr('torna indietro'), aspetta: Tr('aspetta'), leggi: Tr('legge') }[x.azione] || x.azione}${x.su ? ` «${x.su}»` : x.numero ? ` n. ${x.numero}` : ''}${x.testo ? `: ${String(x.testo).slice(0, 400)}` : ''}${x.invio ? Tr(' e invia') : ''}`).join('\n').slice(0, max);
   const { comando, ...altri } = args || {}, v = x => typeof x === 'string' ? x : JSON.stringify(x), t = [comando && v(comando), ...Object.entries(altri).filter(([, x]) => x !== '' && x !== null && x !== undefined).map(([k, x]) => `${k.replace(/_/g, ' ')}: ${v(x)}`)].filter(Boolean).join('\n');
   return t.length > max ? Tr`${t.slice(0, max)}\n… e altri ${t.length - max} caratteri` : t;
 }

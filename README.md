@@ -21,7 +21,7 @@ The ideas come from there, and so do the names of two of the agents. The code do
 
 Get the file for your system from the [latest release](https://github.com/sp4c3dr4g0n2/OpenFryday/releases/latest).
 
-**Windows 10 and 11 (64-bit).** Run `OpenFryday-Setup-….exe`. It installs for your user only and does not ask for administrator rights. The file is not signed, so SmartScreen may warn you: choose *More info*, then *Run anyway*. If you want to check the download first, compare it with `SHA256SUMS.txt`.
+**Windows 10 and 11 (64-bit).** Run `OpenFryday-Setup-….exe`. It installs for your user only and does not ask for administrator rights. The file is not signed, so SmartScreen may warn you: choose *More info*, then *Run anyway*. If you want to check the download first, compare it with `SHA256SUMS.txt`. At the first start Windows Firewall may ask whether to let OpenFryday use the network: it is for opening it from your phone at home, and you can refuse.
 
 **Linux (Debian, Ubuntu, 64-bit).** Install `openfryday_…_amd64.deb`. Window, mouse and shortcut control is built for KDE Plasma on Wayland; the rest works on other desktops too.
 

@@ -60,7 +60,7 @@ export function voceDiUnTotale(s, b, testi) {
   const k = x / y; if (k > 1.99 && k < 12.01 && Math.abs(k - Math.round(k)) < .004) return Tr`${dillo(x)} è ${Math.round(k)} volte ${dillo(y)}`;
   const p = nudi(testi); for (const m of p.matchAll(CIFRE)) if (unico(m[0]) === [...s][0]) {
     const l = [...new Set([...p.slice(Math.max(0, m.index - 400), m.index + 400).matchAll(CIFRE)].map(n => +unico(n[0])))].filter(n => n > x * .02 && n < x);
-    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (Math.abs(l[i] + l[j] - x) < .011) return `${dillo(x)} è ${dillo(l[i])} + ${dillo(l[j])}`;
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (Math.abs(l[i] + l[j] - x) < .011) return Tr`${dillo(x)} è ${dillo(l[i])} + ${dillo(l[j])}`;
   } return null;
 }
 /** Lo strumento di chi controlla. Un errore vale solo con la prova: da un testo libero non si capisce con certezza se un controllo è andato bene. */

@@ -93,8 +93,10 @@ const plance = new Map(); const chiudiPlancia = () => { for (const w of [...plan
 function apriPlancia(l) {
   for (const [n, w] of [...plance]) if (!l.some(x => x.nome === n && x.zona === w.zona && x.lato === w.lato)) { w.destroy(); plance.delete(n); }
   for (const x of l) { if (plance.has(x.nome)) { if (x.davanti) plance.get(x.nome).show(); continue; }
-    const w = new BrowserWindow({ width: x.w, height: x.h, title: x.titolo, frame: false, backgroundColor: '#05070a', skipTaskbar: true, icon: path.join(ICONE, '256x256.png'), show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } }); Object.assign(w, { zona: x.zona, lato: x.lato }); plance.set(x.nome, w);
-    w.on('page-title-updated', e => e.preventDefault()); w.once('ready-to-show', () => { if (w.isDestroyed()) return; x.davanti ? w.show() : w.showInactive(); }); w.on('closed', () => { if (plance.get(x.nome) === w) plance.delete(x.nome); }); proteggi(w); w.loadURL(`${ORIGINE}/plancia.html?zona=${x.zona}&lato=${x.lato}&finestra#g=${leggi('gettone-locale').trim()}`).catch(() => {}); }
+    // Su Windows la finestra nasce già sul suo monitor, e a schermo intero la barra delle applicazioni si fa da parte.
+    const posto = WIN ? screen.getDisplayNearestPoint(screen.screenToDipPoint({ x: Math.round(x.x + x.w / 2), y: Math.round(x.y + x.h / 2) })).bounds : { width: x.w, height: x.h };
+    const w = new BrowserWindow({ ...posto, title: x.titolo, frame: false, backgroundColor: '#05070a', skipTaskbar: true, icon: path.join(ICONE, '256x256.png'), show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } }); Object.assign(w, { zona: x.zona, lato: x.lato }); plance.set(x.nome, w);
+    w.on('page-title-updated', e => e.preventDefault()); w.once('ready-to-show', () => { if (w.isDestroyed()) return; x.davanti ? w.show() : w.showInactive(); if (WIN) w.setFullScreen(true); }); w.on('closed', () => { if (plance.get(x.nome) === w) plance.delete(x.nome); }); proteggi(w); w.loadURL(`${ORIGINE}/plancia.html?zona=${x.zona}&lato=${x.lato}&finestra#g=${leggi('gettone-locale').trim()}`).catch(() => {}); }
 }
 let piccola; function rapida(x, agente, quieta) {
   const dai = () => x && di(piccola, x); if (piccola) { piccola.show(); piccola.focus(); return dai(); }

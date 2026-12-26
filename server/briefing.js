@@ -27,7 +27,7 @@ function vicine(agente, sera) { const o = new Date(); o.setHours(0, 0, 0, 0); re
 const INVENTATI = new Set(['verso', 'sognare']);
 export async function raccogli(tipo, da) {
   const adesso = Date.now(), sera = tipo === 'sera', f = [], fine = new Date(); fine.setDate(fine.getDate() + (sera ? 1 : 0)); fine.setHours(23, 59, 59, 0); const metti = (t, l) => { l = l.filter(Boolean); if (l.length) f.push({ t, l }); };
-  { const d = new Date(); if (sera) d.setDate(d.getDate() + 1); const x = festa(d); metti(Tr('Che giorno è'), [x && `${sera ? Tr('Domani') : Tr('Oggi')} è ${x}`]); }
+  { const d = new Date(); if (sera) d.setDate(d.getDate() + 1); const x = festa(d); metti(Tr('Che giorno è'), [x && Tr`${sera ? Tr('Domani') : Tr('Oggi')} è ${x}`]); }
   metti(sera ? Tr('Da adesso a domani sera') : Tr('Oggi in agenda'), agenda.lista().filter(x => x.attiva && x.prossima && x.prossima <= fine.getTime() && x.prossima > adesso).sort((a, b) => a.prossima - b.prossima).slice(0, 10).map(x => `${ora(x.prossima)}${sera ? giornoDi(x.prossima) !== giornoDi() ? Tr(' di domani') : Tr(' di oggi, deve ancora succedere') : ''}: ${x.titolo}${x.tipo === 'promemoria' && x.compito ? ` (${taglia(x.compito, 80)})` : ''}`));
   const { delGiorno } = await import('./obiettivi.js'); metti(Tr('Obiettivi che porta avanti da solo'), delGiorno(da).slice(0, 6).map(o => `"${o.titolo}": ${o.stato === 'raggiunto' ? Tr`raggiunto. ${taglia(o.esito, 300)}` : o.stato === 'aspetta' ? Tr`aspetta una risposta dell'utente: ${taglia(o.domanda, 300)}` : Tr`${o.n === 1 ? Tr('una tappa') : Tr`${o.n} tappe`} da allora. ${taglia(o.ultima, 250)}`}`));
   metti(Tr('Date che lo riguardano'), vicine(cfg.briefing.agente || cfg.agente, sera)); metti(Tr('Tempo'), [await meteo(sera).catch(() => null)]);
@@ -68,7 +68,7 @@ export async function fai(tipo, { prova = false } = {}) {
 async function consegna(tipo, a, testo, prova) {
   const titolo = NOMI[tipo], breve = taglia(testo.replace(/[*_#`]/g, ''), 220), t = cfg.bot.telegram; let dove = 'app';
   if (cfg.briefing.telegram && t.attivo && t.token && t.utenti.length) try { const { recapita, ricordaA } = await import('./bot.js'); await recapita(testo); ricordaA(testo); dove = 'telegram'; } catch (e) { emetti('avviso', { testo: Tr('Il briefing non è arrivato su Telegram: ') + pulisci(e.message) }); }
-  if (prova) return dove; if (cfg.briefing.chiama) { const { squilla } = await import('./chiamate.js'); const r = await squilla({ agente: a.id, motivo: titolo, testo, chiesta: true }).catch(() => null); if (r?.ok) dove += ' e voce'; }
+  if (prova) return dove; if (cfg.briefing.chiama) { const { squilla } = await import('./chiamate.js'); const r = await squilla({ agente: a.id, motivo: titolo, testo, chiesta: true }).catch(() => null); if (r?.ok) dove += Tr(' e voce'); }
   emetti('agenda.avviso', { titolo, testo: breve, conv: null, tipoAttivita: 'briefing', ...(dove !== 'app' && { senzaPush: true }) }); if (dove === 'app' && !process.env.OPENFRYDAY_MUTO) corri('notify-send', ['-a', 'OpenFryday', '-i', 'openfryday-desktop', '--', titolo, breve]); return dove;
 }
 /** Un briefing è dovuto dall'ora scelta e per quattro ore: se il PC era spento arriva quando si accende. */
