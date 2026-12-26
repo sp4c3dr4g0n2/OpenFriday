@@ -49,6 +49,8 @@ Some features use other programs, if they are there:
 
 - **Chat and voice.** Write, talk, or call it like a phone call. It answers to a wake word, and you can train your own in about a minute, on your PC.
 - **Brain Mode.** A coordinator splits a complex request into parts and gives them to different models: research, reasoning, code, vision, memory, criticism. You see each part working, and you can stop it, redo it or hand it to another model.
+- **It learns from you.** Say "too long" or "nothing arrived", and it draws a short rule and follows it in later chats. You can read, edit and delete every rule.
+- **It checks before answering.** Programs are run, not just written. Answers with figures taken from files are redone by the critic role and compared.
 - **Your PC.** It opens programs, arranges windows across monitors, uses mouse and keyboard, reads what is on the screen, runs commands, and creates and edits files. Every changed file keeps its previous version.
 - **Web.** It searches, reads pages with their sources, and uses websites like a person would, in a browser of its own.
 - **Documents.** It reads PDF, Word, Excel, PowerPoint and code, and it produces Word, PDF, Excel and PowerPoint files that are ready to hand over.

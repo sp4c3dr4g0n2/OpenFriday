@@ -43,7 +43,7 @@ let lavoro = null; const visto = () => lavoro && { ...lavoro.v }; const dice = x
 export const chiusi = ['scartata', 'annullata', 'tolta', 'superata', 'fallita', 'impossibile'];
 export function guarda() {
   const usi = Object.fromEntries(Object.keys(AREE).map(a => [a, stato.cambi.filter(c => c.area === a && stato.attivi[c.modulo] === c.id).length]));
-  return { inCorso: visto(), guardia: stato.guardia, buoni: Math.min(stato.buoni, BUONI), servono: BUONI, piccole: !!cfg.rinnovo.piccole, aree: Object.entries(AREE).map(([id, a]) => ({ id, nome: a.nome, che: a.che, moduli: a.moduli, inUso: usi[id] })), cambi: stato.cambi.slice(0, 40).map(({ impronta: i, base, ...c }) => ({ ...c, inUso: stato.attivi[c.modulo] === c.id })) };
+  return { inCorso: visto(), coda: stato.coda.filter(c => c !== lavoro?.c).map(({ id, richiesta, quando, riporta }) => ({ id, richiesta, quando, riporta: !!riporta })), guardia: stato.guardia, buoni: Math.min(stato.buoni, BUONI), servono: BUONI, piccole: !!cfg.rinnovo.piccole, aree: Object.entries(AREE).map(([id, a]) => ({ id, nome: a.nome, che: a.che, moduli: a.moduli, inUso: usi[id] })), cambi: stato.cambi.slice(0, 40).map(({ impronta: i, base, ...c }) => ({ ...c, inUso: stato.attivi[c.modulo] === c.id })) };
 }
 export const codice = id => { cambio(id); return { pezzi: JSON.parse(leggi(id, 'pezzi.json') || '[]'), prova: leggi(id, 'prova.mjs') }; };
 /** La cartella con tutto ciò che è già in uso più il modulo in prova. */
@@ -51,6 +51,8 @@ function copia(modulo, testo, altri) { const d = banco.cartella(modulo, testo, a
 const RIPROVA = Tr('Riscrivi la risposta completa, con tutti i blocchi rispetto al file di partenza e la prova.'), cade = (che, dove) => Object.assign(new Error(che), { dove });
 const giaRotte = new Set(); // prove che su questo PC non passano nemmeno con il codice di adesso
 
+/** Le prove del programma sulla copia. Quelle che qui non passavano nemmeno prima non contano contro la modifica. */
+async function tutteLeProve(d, modulo, segnale) { for (;;) { const g = await banco.giro(d, { modulo, segnale, ignora: [...giaRotte], passo: (fatte, totale) => dice({ fatte, totale }) }); if (!g.male) return g; const prima_ = copia(null), x = await banco.corri(g.male.file, prima_, { segnale }); fs.rmSync(prima_, { recursive: true, force: true }); if (x.ok) throw cade(Tr`con la modifica non passa più una prova del programma (${g.male.file}):\n${g.male.errore.slice(0, 1500)}`, 'prove'); giaRotte.add(g.male.file); } }
 async function unTentativo({ modulo, prima, base, segnale, n, c }) {
   dice({ fase: 'scrive', tentativo: n, chi: '' }); const r = await scrivi({ sistema: SCRITTURA, messaggi: base, segnale }); base.push({ ruolo: 'modello', testo: r.testo }); const p = leggiPezzi(r.testo); dice({ chi: nome(r.modello), titolo: p.titolo || lavoro.v.titolo });
   let a; try { a = applicaPezzi(prima, p.pezzi); } catch (e) { throw cade(e.message, 'pezzi'); } if (!p.titolo || !p.spiegazione) throw cade(Tr('mancano TITOLO o SPIEGAZIONE'), 'pezzi'); if (!/\btest\s*\(/.test(p.prova)) throw cade(Tr('manca la PROVA, dentro un blocco ```js'), 'pezzi');
@@ -58,7 +60,7 @@ async function unTentativo({ modulo, prima, base, segnale, n, c }) {
   const nuova = copia(modulo, a.testo, { 'prova.mjs': p.prova }), vecchia = copia(modulo, prima, { 'prova.mjs': p.prova }); try {
     dice({ fase: 'prova', fatte: 0, totale: 0 }); const [dopo, ora] = await Promise.all([banco.corri(nuova + '/prova.mjs', nuova, { segnale, secondi: 40 }), banco.corri(vecchia + '/prova.mjs', vecchia, { segnale, secondi: 40 })]); segnale.throwIfAborted();
     if (!dopo.ok) throw cade(Tr('la tua prova non passa con il codice nuovo:\n') + dopo.errore.slice(0, 1500), 'prova'); const dimostrata = !ora.ok; if (!dimostrata && n < TENTATIVI - 1) throw cade(Tr('la tua prova passa anche con il codice di prima: deve verificare proprio ciò che cambia'), 'prova');
-    let g; for (;;) { g = await banco.giro(nuova, { modulo, segnale, ignora: [...giaRotte], passo: (fatte, totale) => dice({ fatte, totale }) }); if (!g.male) break; const prima_ = copia(null), x = await banco.corri(g.male.file, prima_, { segnale }); fs.rmSync(prima_, { recursive: true, force: true }); if (x.ok) throw cade(Tr`con la modifica non passa più una prova del programma (${g.male.file}):\n${g.male.errore.slice(0, 1500)}`, 'prove'); giaRotte.add(g.male.file); }
+    const g = await tutteLeProve(nuova, modulo, segnale);
     dice({ fase: 'rilegge' }); let par = null; try { const q = await scrivi({ sistema: PARERE, json: true, segnale, evita: new Set([r.modello]), messaggi: [{ testo: Tr`Richiesta dell'utente: ${c.richiesta}\n\nSpiegazione di chi ha scritto: ${p.spiegazione}\n\nModulo ${modulo}. Pezzi cambiati:\n${a.pezzi.map(x => Tr`--- prima\n${x.prima}\n+++ dopo\n${x.dopo}`).join('\n\n')}\n\nIl modulo intero, dopo la modifica:\n${a.testo}` }] }), j = daJson(q.testo); if (j && typeof j.approvi === 'boolean') par = { chi: nome(q.modello), approvi: j.approvi, rischio: ['basso', 'medio', 'alto'].includes(j.rischio) ? j.rischio : 'medio', breve: pulisci(String(j.in_breve || '')).slice(0, 300), problemi: (Array.isArray(j.problemi) ? j.problemi : []).map(x => pulisci(String(x)).slice(0, 300)).slice(0, 5) }; } catch (e) { segnale.throwIfAborted(); }
     if (par && !par.approvi && n < TENTATIVI) throw cade(Tr('chi ha riletto ha trovato questi difetti: ') + (par.problemi.join('; ') || par.breve), 'parere'); if (par && !par.approvi) throw Object.assign(new Error(Tr('Il secondo lettore non l\'ha approvata: ') + (par.problemi[0] || par.breve)), { basta: true });
     return { ...p, testo: a.testo, pezzi: a.pezzi, attenzione: v.attenzione, dimostrata, prove: { passate: g.passate + dopo.passate, file: g.file + 1 }, parere: par, autore: nome(r.modello) };
@@ -76,18 +78,42 @@ async function lavora(c, segnale) {
   } catch (e) { segnale.throwIfAborted(); if (!e.dove) throw e; ultimo = e; (c.inciampi ||= []).push({ dove: e.dove, che: pulisci(e.message).slice(0, 300) }); dice({ intoppo: pulisci(e.message).split('\n')[0].replace(/:$/, '').slice(0, 200) }); base.splice(1, base.length, base.at(-1)?.ruolo === 'modello' ? base.at(-1) : { ruolo: 'modello', testo: Tr('(risposta non valida)') }, { testo: Tr`Non va ancora bene: ${e.message}\n\n${RIPROVA}` }); }
   throw new Error(Tr`Non ci sono riuscita in ${TENTATIVI} tentativi. L'ultima volta ${ultimo.message.split('\n')[0].slice(0, 200)}`);
 }
-/** Comincia una modifica. Una per volta: due modifiche insieme non si potrebbero provare davvero. */
+/** Il programma è stato aggiornato: una modifica che avevi già accettato si rimette sulla versione nuova, con la sua prova e tutte le altre. Se i pezzi non combaciano più si riscrive, e allora decidi di nuovo tu. */
+async function riporta(c, segnale) {
+  const v = stato.cambi.find(x => x.id === c.riporta), modulo = v?.modulo; if (!v || !MODULI.includes(modulo)) return Object.assign(c, { stato: 'impossibile', motivo: Tr('nella versione nuova quel modulo non c\'è più') });
+  const prima = corrente(modulo), pezzi = JSON.parse(leggi(v.id, 'pezzi.json') || '[]'), prova = leggi(v.id, 'prova.mjs'), dove = { modulo, area: areaDi(modulo), base: impronta(originale(modulo)), su: stato.attivi[modulo] || null, titolo: v.titolo }; dice({ modulo, area: dove.area, titolo: v.titolo, fase: 'prova', fatte: 0, totale: 0 });
+  if (pezzi.length && pezzi.every(p => p.dopo.trim() && prima.includes(p.dopo) && !prima.split(p.dopo).join('').includes(p.prima))) return Object.assign(c, dove, { stato: 'superata', motivo: Tr('ora fa già parte del programma') });
+  let d; try {
+    const a = applicaPezzi(prima, pezzi.map(p => ({ cerca: p.prima, metti: p.dopo }))); if (vaglia(prima, a.testo).no.length) throw cade('', 'vaglio'); d = copia(modulo, a.testo, { 'prova.mjs': prova }); const r = await banco.corri(d + '/prova.mjs', d, { segnale, secondi: 40 }); if (!r.ok) throw cade(r.errore, 'prova');
+    const g = await tutteLeProve(d, modulo, segnale); deposita(c.id, { 'nuovo.js': a.testo, 'prova.mjs': prova, 'pezzi.json': JSON.stringify(a.pezzi) });
+    return Object.assign(c, dove, { stato: 'pronta', spiegazione: v.spiegazione, impronta: impronta(a.testo), attenzione: v.attenzione, dimostrata: v.dimostrata, prove: { passate: g.passate + r.passate, file: g.file + 1 }, parere: v.parere, autore: v.autore, tentativi: 1, grandezza: misura(a.pezzi), riportata: true });
+  } catch (e) { segnale.throwIfAborted(); return lavora(c, segnale); } finally { if (d) fs.rmSync(d, { recursive: true, force: true }); }
+}
+const FILA = 5, parole = t => new Set(t.toLowerCase().match(/\p{L}{4,}|\d+/gu) || []), stessa = (a, b) => { const x = parole(a), y = parole(b), n = [...x].filter(w => y.has(w)).length; return a === b || n >= 3 && n / (x.size + y.size - n) >= 0.75; };
+/** La stessa richiesta, se c'è già: in lavorazione o in fila. */
+export const gia = t => stato.coda.find(c => stessa(c.richiesta, String(t || '').trim()));
+/** A che punto è una richiesta: 0 se la sta scrivendo adesso, altrimenti quante ne ha davanti. */
+export const posto = id => stato.coda.findIndex(c => c.id === id);
+/** Una modifica per volta, perché due insieme non si potrebbero provare davvero: le altre aspettano in fila, e la fila resta anche dopo un riavvio. */
 export function chiedi({ richiesta, conv = null, da, agente, sicura = true }) {
-  const t = String(richiesta || '').trim().slice(0, 4000); if (t.length < 8) throw new Error(Tr('Descrivi che cosa deve cambiare')); if (lavoro) throw new Error(Tr('Sto già scrivendo una modifica: aspetta che finisca oppure fermala'));
-  const c = { id: crypto.randomBytes(5).toString('hex'), richiesta: t, conv, quando: Date.now(), ...(da && { nata: da, agente, sicura }) }, via = new AbortController(); lavoro = { via, v: { id: c.id, richiesta: t, fase: 'comincia', inizio: c.quando } };
-  lavora(c, AbortSignal.any([via.signal, AbortSignal.timeout(20 * 60e3)])).catch(e => Object.assign(c, { stato: via.signal.aborted ? 'fermata' : 'fallita', motivo: pulisci(e.message || String(e)).slice(0, 400) })).then(async () => {
-    lavoro = null; if (c.stato !== 'fermata') { c.fine = Date.now(); stato.cambi.unshift(c); for (const v of stato.cambi.splice(60)) if (stato.attivi[v.modulo] === v.id) stato.cambi.push(v); salva(); }
+  const t = String(richiesta || '').trim().slice(0, 4000); if (t.length < 8) throw new Error(Tr('Descrivi che cosa deve cambiare')); const g = gia(t); if (g) return g.id; if (stato.coda.length > FILA) throw new Error(Tr`Ci sono già ${FILA} modifiche in fila: aspetta che ne finisca una oppure toglila`);
+  const c = { id: crypto.randomBytes(5).toString('hex'), richiesta: t, conv, quando: Date.now(), ...(da && { nata: da, agente, sicura }) }; stato.coda.push(c); salva(); if (lavoro) dice({}); else parti(); return c.id;
+}
+let spento = false;
+function parti() {
+  if (lavoro || spento) return; const c = stato.coda[0]; if (!c) return; const via = new AbortController(); c.volte = (c.volte || 0) + 1; salva(); lavoro = { via, c, v: { id: c.id, richiesta: c.richiesta, fase: 'comincia', inizio: Date.now() } }; const segnale = AbortSignal.any([via.signal, AbortSignal.timeout(20 * 60e3)]);
+  (c.volte > 2 ? Promise.reject(new Error(Tr('Il programma si è chiuso due volte mentre la scrivevo'))) : (c.riporta ? riporta : lavora)(c, segnale)).catch(e => Object.assign(c, { stato: via.signal.aborted ? 'fermata' : 'fallita', motivo: pulisci(e.message || String(e)).slice(0, 400) })).then(async () => {
+    lavoro = null; if (spento) return; stato.coda = stato.coda.filter(x => x !== c); delete c.volte; salva(); setTimeout(parti, 50); if (c.stato !== 'fermata') { c.fine = Date.now(); stato.cambi.unshift(c); for (const v of stato.cambi.splice(60)) if (stato.attivi[v.modulo] === v.id) stato.cambi.push(v); salva(); }
     // Le modifiche nate da un battito entrano da sole se l'hai lasciato acceso: al massimo due al giorno, e mai se l'idea viene da una pagina web.
     const oggi = stato.cambi.filter(x => x.nata && x.sola && Date.now() - x.quando < 864e5).length, fiducia = c.nata ? cfg.battito.evolvi === 'piccole' && c.sicura && oggi < 2 : cfg.rinnovo.piccole && stato.buoni >= BUONI;
-    const sola = c.stato === 'pronta' && fiducia && c.grandezza <= PICCOLA && c.dimostrata && !c.attenzione.length && c.parere?.approvi && c.parere.rischio === 'basso';
-    if (sola) try { c.sola = true; await applica(c.id); return; } catch (e) { console.error(Tr('rinnovo:'), e.message); } emetti('rinnovo', { fase: c.stato, id: c.id, titolo: c.titolo, area: c.area, motivo: c.motivo, conv });
-  }); return c.id;
+    const sola = c.stato === 'pronta' && c.riportata && c.inUso || c.stato === 'pronta' && fiducia && c.grandezza <= PICCOLA && c.dimostrata && !c.attenzione.length && c.parere?.approvi && c.parere.rischio === 'basso';
+    if (sola) try { c.sola = true; await applica(c.id); return; } catch (e) { console.error(Tr('rinnovo:'), e.message); } emetti('rinnovo', { fase: c.stato, id: c.id, titolo: c.titolo, area: c.area, motivo: c.motivo, conv: c.conv });
+  });
 }
-export function scarta(id) { const c = cambio(id); if (!['pronta', 'fila'].includes(c.stato)) throw new Error(Tr('Questa modifica non è in attesa')); Object.assign(c, { stato: 'scartata', motivo: Tr('l\'hai scartata tu'), fine: Date.now() }); salva(); emetti('rinnovo', { fase: 'scartata', id, titolo: c.titolo }); return true; }
+/** All'avvio riprende la fila, e ci mette le modifiche accettate prima di un aggiornamento. Aspetta un poco: prima viene l'accensione. */
+export function avvia(ms = +process.env.OPENFRIDAY_RIPORTO || 90e3) { setTimeout(() => { for (const v of [...stato.cambi].reverse()) if (v.riportare) { stato.coda.push({ id: crypto.randomBytes(5).toString('hex'), richiesta: v.richiesta, conv: null, quando: Date.now(), riporta: v.id, inUso: v.riportare === 'uso' }); delete v.riportare; v.motivo = Tr('il programma è stato aggiornato, e la modifica è stata riportata sulla versione nuova'); } salva(); parti(); }, ms).unref(); }
+export function scarta(id) { if (stato.coda.some(c => c.id === id && c !== lavoro?.c)) { stato.coda = stato.coda.filter(c => c.id !== id); salva(); emetti('rinnovo', { fase: 'scartata', id }); return true; } const c = cambio(id); if (!['pronta', 'fila'].includes(c.stato)) throw new Error(Tr('Questa modifica non è in attesa')); Object.assign(c, { stato: 'scartata', motivo: Tr('l\'hai scartata tu'), fine: Date.now() }); salva(); emetti('rinnovo', { fase: 'scartata', id, titolo: c.titolo }); return true; }
 export const riscrivi = id => chiedi({ richiesta: cambio(id).richiesta });
 export const ferma = () => { lavoro?.via.abort(new Error(Tr('Fermata'))); return true; };
+/** Il programma si chiude: ciò che stava scrivendo resta primo in fila. */
+export const spegni = () => { spento = true; if (lavoro) { lavoro.c.volte--; salva(); } ferma(); };

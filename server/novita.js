@@ -3,6 +3,14 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['3.24.0', Tr('Impara da te'), [
+    [Tr('Le tue correzioni restano'), Tr('Quando dici che una cosa non andava, o come la vuoi da ora in poi, ne ricava una regola e la segue nelle chat dopo, anche a voce e su Telegram. Sotto la risposta vedi che cosa ha imparato; in Brain Mode le regole si cambiano, si tolgono o si scrivono.'), { impostazioni: 'cervello' }],
+    [Tr('Ricontrolla prima di risponderti'), Tr('Se scrive un programma lo prova. Se la risposta contiene conti o dati presi dai file, il critico rifà il lavoro e li confronta: molti errori si correggono prima che tu li legga.'), null],
+    [Tr('Divide solo quando serve'), Tr('Domande brevi, conti e file da leggere li fa in un colpo solo; il cervello si apre per le ricerche e i lavori lunghi. Un programma e i suoi test li fa la stessa parte.'), null],
+    [Tr('Lavori lunghi fino in fondo'), Tr('Dopo quattro correzioni allo stesso file si fermava, convinta di girare a vuoto: adesso continua finché il lavoro è finito.'), null],
+    [Tr('Le schermate arrivano'), Tr('"Mandami uno screenshot" adesso ti consegna l\'immagine, una per monitor, in chat e su Telegram. E se dal telefono chiedi l\'indirizzo della dashboard ricevi quello che si apre da lì.'), { scrivi: Tr('Mandami uno screenshot di ogni monitor') }],
+    [Tr('Modifiche in fila'), Tr('Più richieste di cambiare il suo codice si mettono in fila invece di essere rifiutate, e dopo un aggiornamento le modifiche che avevi accettato tornano da sole.'), { impostazioni: 'rinnovo' }],
+  ]],
   ['3.23.0', Tr('Il nome giusto: Friday'), [
     [Tr('Friday e OpenFriday'), Tr('Il nome era scritto con la y: adesso è Friday ovunque, anche nelle cartelle. Chat, memoria, impostazioni e copie di sicurezza sono passate da sole.'), null],
     [Tr('Friday o venerdì?'), Tr('In inglese "Friday" è anche il giorno: "Friday, wake me up at 8" parla con l\'agente, "Friday at 8 wake me up" è venerdì.'), null],

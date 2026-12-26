@@ -23,13 +23,13 @@ test('Brain Mode: il critico aspetta sempre il lavoro da controllare', async () 
   try { assert.match((await s.chiedi('valuta', { cervello: true })).testo, /\(critico\)\nletto/); } finally { await s.chiudi(); f.chiudi(); }
 });
 test('Brain Mode: il codice scritto dal coordinatore da solo passa comunque dal critico, una volta', async () => {
-  let esito = 'Con un file vuoto divide per zero.', letti = 0; const f = await finto(j => {
+  let esito = 'Con un file vuoto divide per zero.', letti = 0, detto = ''; const f = await finto(j => {
     if (/regione "critico"/.test(j.messages[0].content)) { letti++; assert.match(j.messages[1].content, /def media/); return { testo: esito }; } const u = j.messages.at(-1);
-    if (u.role === 'tool') return { testo: /or 1/.test(JSON.stringify(j.messages.at(-2))) ? 'Ora gestisce il file vuoto.' : 'Fatto.' }; return { chiamate: [['scrivi_file', { percorso: 'media.py', contenuto: /Un revisore/.test(u.content) ? 'def media(l):\n    return sum(l) / (len(l) or 1)\n' : 'def media(l):\n    return sum(l) / len(l)\n' }]] };
+    if (/mai provato/.test(u.content)) return { testo: detto }; if (u.role === 'tool') return { testo: detto = /or 1/.test(JSON.stringify(j.messages.at(-2))) ? 'Ora gestisce il file vuoto.' : 'Fatto.' }; return { chiamate: [['scrivi_file', { percorso: 'media.py', contenuto: /Un revisore/.test(u.content) ? 'def media(l):\n    return sum(l) / (len(l) or 1)\n' : 'def media(l):\n    return sum(l) / len(l)\n' }]] };
   }), s = await avvia({ config: conOllama(f) });
   try {
-    assert.equal((await s.chiedi('scrivi media.py', { cervello: true })).testo, 'Fatto.\n\nOra gestisce il file vuoto.'); assert.equal(letti, 1); assert.match(fs.readFileSync(s.lavoro + '/media.py', 'utf8'), /or 1/); assert.ok(s.eventi.some(e => e.tipo === 'segnale' && e.da === 'critico'));
-    esito = 'OK.'; assert.equal((await s.chiedi('scrivi media.py', { cervello: true })).testo, 'Fatto.'); assert.equal(letti, 2); assert.equal((await s.chiedi('scrivi media.py')).testo, 'Fatto.'); assert.equal(letti, 2, 'fuori da Brain Mode nessuna rilettura');
+    assert.equal((await s.chiedi('scrivi media.py', { cervello: true })).testo, 'Ora gestisce il file vuoto.', 'la risposta corretta prende il posto di quella sbagliata'); assert.equal(letti, 1); assert.match(fs.readFileSync(s.lavoro + '/media.py', 'utf8'), /or 1/); assert.ok(s.eventi.some(e => e.tipo === 'segnale' && e.da === 'critico'));
+    esito = 'OK.'; assert.equal((await s.chiedi('scrivi media.py', { cervello: true })).testo, 'Fatto.'); assert.equal(letti, 2); assert.equal((await s.chiedi('scrivi media.py', { cervello: 'singolo' })).testo, 'Fatto.'); assert.equal(letti, 2, 'con un modello solo nessuna rilettura'); assert.equal((await s.chiedi('scrivi media.py', { cervello: 'auto' })).testo, 'Fatto.'); assert.equal(letti, 3, 'in automatico si rilegge il codice che nessuno ha eseguito');
   } finally { await s.chiudi(); f.chiudi(); }
 });
 test('ogni strumento ha un nome che una persona capisce', async () => {

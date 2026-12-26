@@ -39,10 +39,16 @@ async function scrivi({ giro, a, msg, richiesta, passi, esistente }) {
   const m = conv.messaggio(msg), s = { id, nome: v.nome, ...(esistente || ce ? { migliorata: true } : {}) }; if (m) conv.modifica(m.id, m.testo, { ...m.extra, imparata: s }); emetti('skill.nuova', { conv: giro.conv, msg, skill: { ...s, descrizione: v.descrizione } }); return id;
 }
 let coda = Promise.resolve();
+/** "Perfetto!" dopo un lavoro di qualche passo: è il procedimento giusto, e vale la pena tenerlo anche se era corto. */
+export function lodato({ agente, conv: c, msg, richiesta }) {
+  const l = lavori.recenti(agente, 40).find(x => x.conv === c && x.richiesta === richiesta.slice(0, 2000)), buoni = (l?.passi || []).filter(x => x.ok && !POCO.has(x.n)); if (cfg.skill.impara === false || !l || l.skill || buoni.length < 3 || !buoni.some(x => !LEGGE.has(x.n)) || conv.messaggio(msg)?.extra?.imparata) return coda;
+  if (skill.lista().filter(s => s.tipo === 'imparata' && Date.now() - s.quando < 864e5).length >= 3) return coda; const a = cfg.agenti.find(x => x.id === agente); if (!a) return coda;
+  return coda = coda.then(() => scrivi({ giro: { conv: c, nonFidato: l.passi.some(x => LEGGE.has(x.n)) }, a, msg, richiesta, passi: l.passi })).catch(e => emetti('registro', { testo: Tr('Skill non imparata: ') + pulisci(e.message) }));
+}
 /** Annota il lavoro e, se è il caso, lo trasforma in skill in silenzio, dopo la risposta. */
 export function annota(giro, { a, msg, richiesta, liberi }) {
   const passi = (giro.passi || []).slice(0, 60), usate = [...giro.skill?.keys() || []], prima = lavori.recenti(a.id); if (passi.length || usate.length) lavori.aggiungi(a.id, giro.conv, richiesta, passi, usate.join(',') || null);
-  if (cfg.skill.impara === false || giro.origine !== 'app' || !richiesta.trim()) return coda;
+  if (cfg.skill.impara === false || giro.ospite || !['app', 'voce', 'telegram', 'discord'].includes(giro.origine) || !richiesta.trim()) return coda;
   const l = skill.lista(), mie = usate.map(i => l.find(s => s.id === i)).filter(Boolean), sua = mie.find(s => s.tipo === 'imparata'), simili = prima.filter(x => x.conv !== giro.conv && somiglia(x.richiesta, richiesta) && x.passi.filter(p => p.ok && !POCO.has(p.n)).length >= 2).length, perche = valeLaPena(passi, simili);
   if (!perche || mie.length && !(sua && perche === 'inciampo') || !sua && l.filter(s => s.tipo === 'imparata' && Date.now() - s.quando < 864e5).length >= 3) return coda;
   return coda = coda.then(async () => {

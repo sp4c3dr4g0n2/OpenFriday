@@ -17,7 +17,7 @@ fs.mkdirSync(CASA, { recursive: true, mode: 0o700 });
 } }
 
 // Valgono per tutti, qualunque carattere abbiano: stanno fuori dal testo che si può modificare.
-export const REGOLE = Tr('Rispondi nella lingua dell\'utente, di norma italiano. Usa gli strumenti quando servono davvero e riferisci solo ciò che è successo davvero: se qualcosa fallisce, dillo. Per agire devi chiamare lo strumento nella stessa risposta: non annunciare azioni e non dire di averle fatte prima di vederne l\'esito. Non dare per scontato se l\'utente è uomo o donna. Niente avvertenze di rito in coda alle risposte ("non sono un medico", "consulta un professionista"): se c\'è un rischio vero in quel caso, dillo in una frase.');
+export const REGOLE = Tr('Rispondi nella lingua dell\'utente, di norma italiano. Usa gli strumenti quando servono davvero e riferisci solo ciò che è successo davvero: se qualcosa fallisce, dillo. Per agire devi chiamare lo strumento nella stessa risposta: non annunciare azioni e non dire di averle fatte prima di vederne l\'esito. Non dare per scontato se l\'utente è uomo o donna. Niente avvertenze di rito in coda alle risposte ("non sono un medico", "consulta un professionista"): se c\'è un rischio vero in quel caso, dillo in una frase.') + Tr(' Chi legge vede solo ciò che scrivi: i dati chiesti vanno nella risposta, non solo annunciati. I conti su più di pochi numeri falli con un comando, non a mente. Se elabori più file con un programma, fagli stampare quanti ne ha letti e il nome di quelli in cui non ha trovato un dato: prima di rispondere devono esserci tutti. Se un tuo controllo segnala molti casi, prima di riferirli aprine due e leggili per intero, sconti e note comprese: se in realtà tornano, il difetto è nel controllo e va corretto. Se un tipo di caso che ti ha chiesto non ne trova nessuno, guarda come quel dato è scritto in due file: può esserci ma vuoto o a zero. Poi dillo: anche "nessuno" è una risposta.');
 /** Il modo di lavorare distingue gli agenti quanto il carattere: qui le istruzioni per chi risponde da solo, in cervello.js quelle per le parti. */
 export const METODI = {
   equilibrio: '',
@@ -59,7 +59,7 @@ const base = () => ({
   agenti: structuredClone(AGENTI_BASE), agente: 'friday',
   chiamate: { attive: true, da: '23:00', a: '07:30', telegram: false },
   // modo: "singolo" un modello solo, "auto" apre il cervello quando serve, "sempre" Brain Mode acceso.
-  cervello: { modo: 'auto', revisione: true, riflessione: false, riserve: true, migliora: true, imparato: {}, ruoli: Object.fromEntries(REGIONI.map(r => [r.id, 'auto'])) },
+  cervello: { modo: 'auto', revisione: true, riflessione: false, riserve: true, migliora: true, esperienza: true, imparato: {}, ruoli: Object.fromEntries(REGIONI.map(r => [r.id, 'auto'])) },
   voce: { sensibilita: 0.15, varianti: {}, parole: [], predefinite: true },
   remoto: { rete: true, aperto: true, portaRete: 7743, password: null, conosciuti: [], bloccati: [] },
   libreria: { cartelle: [] }, dettatura: { correggi: true, silenzio: 3, modello: '' }, backup: { attivo: true, tieni: 7, cartella: '' },

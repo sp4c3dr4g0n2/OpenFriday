@@ -8,9 +8,9 @@ if (!process.env.OPENFRIDAY_HOME) { const d = fs.mkdtempSync(path.join(os.tmpdir
 /** Sotto l'intervallo che il sistema usa per i collegamenti in uscita: così nessuno la occupa tra la scelta e l'uso. */
 const libera = async () => { for (;;) { const p = 12000 + Math.floor(Math.random() * 19000); if (await new Promise(r => { const s = net.createServer(); s.once('error', () => r(false)); s.listen(p, '127.0.0.1', () => s.close(() => r(true))); })) return p; } };
 // Il riordino della memoria parte da solo e interroga il modello: nelle prove che contano le richieste non deve capitare in mezzo.
-export async function avvia({ config = {}, env = {} } = {}) {
+export async function avvia({ config = {}, env = {}, semina } = {}) {
   const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-')), porta = await libera(), lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'lavoro-'));
-  fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: lavoro, remoto: { rete: false }, backup: { attivo: false }, memoria: { riordina: false }, ...config }));
+  fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: lavoro, remoto: { rete: false }, backup: { attivo: false }, memoria: { riordina: false }, ...config })); semina?.(casa);
   const p = spawn(process.execPath, [fileURLToPath(new URL('../server/avvio.js', import.meta.url))], { env: { ...process.env, OPENFRIDAY_HOME: casa, OPENFRIDAY_PORTA: porta, OPENFRIDAY_MUTO: '1', OPENFRIDAY_BATTITO: '200', OPENFRIDAY_VECCHIO: path.join(casa, 'v1'), OPENFRIDAY_SKILL: 'http://127.0.0.1:1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const via = () => p.kill('SIGKILL'); process.on('exit', via); for (const g of ['SIGTERM', 'SIGINT']) process.once(g, () => process.exit(1));
   let log = ''; p.stderr.on('data', d => log += d); await new Promise((ok, no) => { p.stdout.on('data', d => /pronto/.test(d) && ok()); p.on('exit', c => no(new Error('uscito ' + c + log))); });

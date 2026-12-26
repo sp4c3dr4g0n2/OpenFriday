@@ -1,4 +1,4 @@
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; process.env.OPENFRIDAY_HOME = fs.mkdtempSync('/tmp/prom-'); process.on('exit', () => fs.rmSync(process.env.OPENFRIDAY_HOME, { recursive: true, force: true }));
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; process.env.OPENFRIDAY_HOME = fs.mkdtempSync('/tmp/prom-'); process.on('exit', () => fs.rmSync(process.env.OPENFRIDAY_HOME, { recursive: true, force: true }));
 const { promessa, annunciato, daRicordare, vuoleFonti, cuci } = await import('../server/agente.js'); const { avvia, finto, conOllama } = await import('./aiuto.js');
 test('riconosce le promesse e non disturba le risposte normali', () => {
   for (const t of ['L\'acconto è 487 euro.\n\nTi programmo la consegna per il 7 marzo:', 'Va bene. Ora cerco il file.', 'Procedo con la modifica.', 'Ti ricorderò la riunione alle 9.', 'Ho impostato il promemoria per domani.', 'Controllo subito...', 'L\'acconto è 487,50 €.\n\nGli fisso un promemoria per il 7 marzo alle 09:00.', 'Ho aggiunto un promemoria in agenda. Buona giornata!']) assert.ok(promessa(t), t);
@@ -50,4 +50,14 @@ test('tempo in italiano', async () => {
 });
 test('lo stesso strumento che dà sempre la stessa risposta si ferma, anche se cambiano i parametri', async () => {
   const { sentinella } = await import('../server/agente.js'), o = sentinella(); let n = 0; for (let i = 0; i < 20; i++) { const c = { name: 'ultimi_minuti', args: { secondi: i } }; if (o.uguali(c.name)) break; assert.ok(o.passa(c)); o.esito(c, { content: 'Niente.' }); n++; } assert.equal(n, 4); const p = sentinella(); for (let i = 0; i < 10; i++) { assert.ok(!p.uguali('leggi_file')); p.esito({ name: 'leggi_file' }, { content: 'riga ' + i }); }
+});
+test('correggere lo stesso file molte volte è lavorare, non girare a vuoto', async () => {
+  const f = await finto((j, n) => n > 8 ? { testo: 'Fatto: il file è a posto.' } : { chiamate: [['modifica_file', { percorso: 'a.txt', vecchio: 'riga ' + (n - 1) + '\n', nuovo: 'riga ' + n + '\n' }]] }), s = await avvia({ config: conOllama(f) });
+  try {
+    fs.writeFileSync(path.join(s.lavoro, 'a.txt'), 'riga 0\n'); await s.chiedi('Porta avanti il numero nel file a.txt'); assert.equal(fs.readFileSync(path.join(s.lavoro, 'a.txt'), 'utf8'), 'riga 8\n', 'tutte e otto le modifiche sono arrivate'); assert.ok(!f.richieste.some(j => /Non chiamarlo più/.test(JSON.stringify(j.messages))));
+  } finally { await s.chiudi(); f.chiudi(); }
+});
+test('chi riscrive lo stesso file da capo all\'infinito viene fatto chiudere', async () => {
+  let scritture = 0; const f = await finto(j => { if (/regione "critico"/.test(j.messages[0].content)) return { testo: 'OK' }; return j.messages.some(m => /Non riscriverlo più/.test(m.content)) ? { testo: 'Relazione scritta: 330 parole, dieci più del previsto.' } : { chiamate: [['scrivi_file', { percorso: 'relazione.md', contenuto: 'versione ' + 'x'.repeat(++scritture) }]] }; }), s = await avvia({ config: conOllama(f, { autonomia: 'piena' }) });
+  try { assert.match((await s.chiedi('Scrivi relazione.md con 320 parole')).testo, /330 parole/); assert.equal(scritture, 5); } finally { await s.chiudi(); f.chiudi(); }
 });

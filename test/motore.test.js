@@ -38,15 +38,15 @@ test('altri agenti contattati solo se nominati', () => con(r => { const jarvis =
 test('subagenti: lavorano, riferiscono e non creano altri subagenti', () => con(r => { if (/Sei un subagente/.test(sistema(r))) { assert.ok(!r.tools.some(t => t.function.name === 'crea_subagenti')); return { testo: 'risultato ' + ultimo(r).content }; } return ultimo(r).role === 'tool' ? { testo: 'Unisco: ' + ultimo(r).content } : { chiamate: [['crea_subagenti', { compiti: [{ nome: 'uno', compito: 'AAA' }, { nome: 'due', compito: 'BBB' }] }]] }; }, {}, async s => {
   const r = await s.chiedi('dividi'); assert.match(r.testo, /AAA/); assert.match(r.testo, /BBB/); assert.equal(s.eventi.filter(e => e.tipo === 'subagente.fine' && e.ok).length, 2);
 }));
-test('Brain Mode: dipendenze, domande tra regioni, revisione automatica, una sola voce', () => con(r => {
+test('Brain Mode: dipendenze, domande tra regioni, una sola voce', () => con(r => {
   const reg = sistema(r).match(/regione "(\w+)"/)?.[1], t = ultimo(r).role === 'tool';
   if (reg === 'ricerca') return { testo: 'FATTO-42' }; if (reg === 'codice') return t ? { testo: 'CODICE con ' + ultimo(r).content } : { chiamate: [['chiedi_regione', { regione: 'ragione', domanda: 'perché?' }]] };
-  if (reg === 'ragione') { assert.ok(!(r.tools || []).some(x => x.function.name === 'chiedi_regione')); return { testo: 'PERCIÒ' }; } if (reg === 'critico') { assert.match(ultimo(r).content, /CODICE con PERCIÒ/); return { testo: 'tutto giusto' }; }
+  if (reg === 'ragione') { assert.ok(!(r.tools || []).some(x => x.function.name === 'chiedi_regione')); return { testo: 'PERCIÒ' }; }
   return t ? { testo: 'Risposta unica' } : { chiamate: [['consulta_regioni', { compiti: [{ regione: 'ricerca', compito: 'cerca' }, { regione: 'codice', compito: 'scrivi', dopo: [0] }] }]] };
 }, { cervello: { attivo: true } }, async (s, o) => {
   const r = await s.chiedi('progetto complesso'); assert.equal(r.testo, 'Risposta unica'); assert.equal(r.messaggi.length, 2);
   assert.match(ultimo(o.richieste.find(x => /regione "codice"/.test(sistema(x)))).content, /FATTO-42/); const v = s.eventi.filter(e => e.tipo === 'segnale').map(e => e.da + '>' + e.a);
-  for (const x of ['coordinatore>ricerca', 'ricerca>codice', 'codice>ragione', 'ragione>codice', 'codice>critico', 'critico>coordinatore']) assert.ok(v.includes(x), x);
+  for (const x of ['coordinatore>ricerca', 'ricerca>codice', 'codice>ragione', 'ragione>codice']) assert.ok(v.includes(x), x);
 }));
 test('interruzione e isolamento della conversazione occupata', () => con(async () => { await new Promise(r => setTimeout(r, 8000)); return { testo: 'tardi' }; }, {}, async s => {
   const c = await s.api('nuova'); await s.api('parla', { conv: c.id, testo: 'x' }); await assert.rejects(s.api('parla', { conv: c.id, testo: 'y' }), /ancora rispondendo/); const t = Date.now(); await s.api('ferma', { conv: c.id }); await s.aspetta(e => e.stato === 'fermato'); assert.ok(Date.now() - t < 4000, 'fermarsi non aspetta il modello, che qui ci mette 8 secondi');

@@ -1,11 +1,16 @@
-**The name is now spelled right: Friday, and OpenFriday.** Up to 3.22 it was written with a *y* everywhere, folders included.
+**It learns from your corrections, and it checks its work before answering.**
 
-If you have 3.22, install this one over it. It removes the previous version, and the first time it starts it moves your chats, memory, settings and backups to the new name. On Linux, close the previous version first.
+- **Rules learned from you.** Say "too long", "nothing arrived" or "from now on do it like this": it draws a short rule and follows it in later chats, by voice and on Telegram too. Settings → Brain Mode shows every rule with the words it came from. You can edit, remove or write them.
+- **Checked answers.** Programs are run, not just written. When an answer has sums or data taken from files, the critic role redoes the work and compares, and errors are fixed before you read them. It reduces errors, it does not rule them out.
+- **Brain Mode splits less, and better.** Short questions, sums and files to read are done in one go. A program and its tests go to the same part.
+- **Long jobs get finished.** After four edits to the same file it used to stop, believing it was going round in circles. Fixed.
+- **Screenshots reach you.** "Send me a screenshot" now delivers the picture, one per monitor, in the chat and on Telegram.
+- **Code changes queue up** instead of being refused, and the ones you had accepted come back by themselves after an update.
 
-- **Windows 10 and 11**: `OpenFriday-Setup-….exe`. It is not signed, so SmartScreen may warn you: choose *More info*, then *Run anyway*. The Windows version is new. It passes its tests on a Windows machine, but it has had little real use.
+Install it over the previous version: chats, memory and settings stay.
+
+- **Windows 10 and 11**: `OpenFriday-Setup-….exe`. It is not signed, so SmartScreen may warn you: choose *More info*, then *Run anyway*. The Windows version passes its tests on a Windows machine, but it has had little real use.
 - **Linux**: `openfriday_…_amd64.deb`, built for KDE Plasma on Wayland.
-
-"Friday" is also a day: "Friday, wake me up at 8" talks to the agent, "Friday at 8 wake me up" means the day.
 
 You need Ollama, a Gemini key or an NVIDIA key. A new installation starts in English; Italian is in Settings → Appearance.
 

@@ -113,6 +113,18 @@ In modo "Automatico" il cervello si apre quando la richiesta ha più parti; in "
 - **Immagini**: partono dal modello sul PC. Se non può guardarle passano a Gemini o NVIDIA, senza chiedere.
 - **Imparare dagli errori**: quando una parte sbaglia più volte, o la fai rifare, un modello propone istruzioni migliori per lei. Vecchie e nuove si provano sugli stessi lavori e un giudice le confronta senza sapere quali sono; le nuove restano solo se vanno meglio e non peggiorano ciò che andava bene. Succede a PC libero, al massimo una volta al giorno per parte. Impostazioni → Brain Mode mostra che cosa ha imparato e perché, con "Torna a prima".
 
+- **Controllo della risposta**: prima di arrivarti, una risposta con conti o dati presi dai file viene riscontrata dal critico, che rifà il lavoro per conto suo e confronta. Se il suo ruolo è su "Automatico" usa, quando può, un servizio diverso da quello che ha risposto, e gli arrivano anche i documenti citati; se gli hai assegnato un modello usa quello. Se segnala un errore, la segnalazione si riscontra caso per caso prima di cambiare la risposta, e se la correzione perde cifre che nessuno contestava resta la risposta di prima. Un programma viene eseguito, non solo scritto. In "Brain Mode" succede sempre, in "Automatico" quando ci sono dati da riscontrare, in "Singolo" mai: costa di solito fra 5 e 40 secondi. Riduce gli errori, non li esclude.
+
+## Impara dalle tue correzioni
+
+Quando scrivi "non mi è arrivato niente", "troppo lungo" o "da ora in poi fai così", un modello legge quello scambio e ne ricava una regola breve, per esempio "Quando fa una domanda su un fatto: rispondi in due righe". Le regole che c'entrano con la richiesta valgono nelle chat dopo, a voce, su Telegram, su Discord e nelle parti del cervello.
+
+- Nessuna regola nasce senza le tue parole: il modello deve citarle e il programma controlla che ci siano davvero.
+- Una regola parla di come lavorare. Se nomina permessi, consensi, chiavi, password o indirizzi viene scartata.
+- Se la segue e ti lamenti lo stesso, alla seconda volta la regola sparisce.
+- In Impostazioni → Brain Mode vedi ogni regola con la frase da cui è nata e quante volte è servita. Puoi cambiarla, toglierla, scriverne una tua o spegnere tutto.
+- Le conversazioni per questo le legge Gemini, se lo usi in chat, oppure il modello sul PC. NVIDIA no.
+
 ## Skill
 
 Una skill è un procedimento già scritto. Prima di rispondere il programma riconosce quella adatta e la passa al modello; sotto la risposta vedi quale ha usato.
@@ -163,7 +175,7 @@ Se un modello annuncia un'azione senza eseguirla, o scrive male la chiamata a un
 - **Gemini Live** per chat e voce. A voce si usa 4 Live; per iscritto 3.8 Live, molto più rapido. Si cambiano in Impostazioni → Modelli. Nei ruoli di Brain Mode conviene 3.8: 4 Live è fatto per la voce e a volte detta il risultato invece di scriverlo, e allora lo scrive 3.8. Produce solo audio: il testo è la trascrizione, mentre codice e tabelle arrivano esatti con uno strumento dedicato. Il piano gratuito ha un limite di token al minuto e Google può usare i contenuti per migliorare i prodotti: per i dati riservati usa Ollama.
 - **Ollama** per i modelli locali. In Impostazioni → Modelli ogni modello si apre e ha valori suoi: contesto, temperatura, Top P, Top K, Min P, penalità, lunghezza, seme, strati sulla scheda video, minuti in memoria, ragionamento. Un modello fermo da 15 minuti si chiude da solo e libera la scheda video, anche se Ollama è impostato per tenerlo aperto. I campi vuoti seguono la libertà dell'agente oppure i valori scritti nel modello, a scelta. "Salva e prova" dice quanti token al secondo fa e quanta parte sta nella scheda video.
 - **Le istruzioni scritte nei tuoi modelli restano**: se scegli tu un modello per un agente, le sue istruzioni vengono prima e il carattere dell'agente non le copre. Se il modello lo sceglie OpenFriday, vale il carattere dell'agente. Si può anche dire "solo quelle del modello": allora non si aggiunge nulla.
-- In Brain Mode i modelli locali lavorano uno alla volta; usare lo stesso modello in più ruoli evita di ricaricarlo. Con la revisione attiva, il codice scritto dal coordinatore passa sempre dal critico.
+- In Brain Mode i modelli locali lavorano uno alla volta; usare lo stesso modello in più ruoli evita di ricaricarlo. Con la revisione attiva, in "Brain Mode" il codice passa sempre dal critico.
 - **NVIDIA**: se c'è la chiave, con la scelta automatica fa le parti impegnative di Brain Mode e, senza Gemini, le risposte in chat. Quei testi vanno ai server NVIDIA; le immagini solo se il PC e Gemini non possono guardarle. Si disattiva in Impostazioni → Modelli.
 - **Tutto in casa**: per non far uscire nulla scegli un modello Ollama sia per l'agente sia per ogni ruolo di Brain Mode. Un modello Ollama non viene mai sostituito da un servizio online.
 - **Altre API compatibili OpenAI**, facoltative, assegnabili a ogni ruolo.

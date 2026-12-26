@@ -52,3 +52,7 @@ test('il briefing dice quali file, le date vicine e le feste; un racconto non pa
   } finally { await s.chiudi(); o.chiudi(); }
   const { festa } = await import('../server/tempo.js'); assert.equal(festa(new Date(2026, 11, 26)), 'Santo Stefano'); assert.equal(festa(new Date(2027, 2, 29)), 'Pasquetta'); assert.equal(festa(new Date(2027, 2, 10)), '');
 });
+test('una schermata arriva come foto, e l\'indirizzo della dashboard chiesto dal telefono non è quello che si apre solo dal PC', () => con(r => r.messages.at(-1).role === 'tool' ? { testo: 'Ecco' } : /foto del vaso/.test(r.messages.at(-1).content) ? { chiamate: [['scrivi_file', { percorso: 'Schermate/vaso.jpg', contenuto: 'JPEG' }]] } : { testo: 'Eccolo' }, async (t, s, o) => {
+  t.scrivi(7, { text: 'mandami la foto del vaso' }); let f; for (let i = 0; i < 200 && !f; i++) { f = t.altri.find(([n]) => n === 'sendPhoto'); if (!f) await dorme(40); } assert.match(f[1], /filename="vaso\.jpg"[\s\S]*JPEG/); assert.ok(!t.altri.some(([n]) => n === 'sendDocument'));
+  t.scrivi(7, { text: 'dammi l\'indirizzo della dashboard' }); await t.fino(x => /Eccolo/.test(x.text)); const u = JSON.stringify(o.richieste.at(-1).messages.at(-1).content); assert.match(u, /https?:\/\/|rete/); assert.doesNotMatch(u, /127\.0\.0\.1|localhost/);
+}));

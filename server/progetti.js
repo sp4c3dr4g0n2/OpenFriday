@@ -30,6 +30,8 @@ export async function apri(f) {
   f = lecito(f); const s = await fs.stat(f).catch(() => null); if (!s?.isFile()) throw new Error(Tr('File inesistente')); if (s.size > 40e6) throw new Error(Tr('File troppo grande'));
   const pagine = IMPAGINATI.test(f), testo = (await testoDi(f).catch(e => { if (pagine) return ''; throw e; })).replace(/\f/g, '\n\n'), modificabile = !IMPACCHETTATI.test(f) && testo.length < 1e6; return { percorso: f, nome: path.basename(f), testo: testo.slice(0, 1e6), modificabile, pagine, visto: s.mtimeMs, tipo: /\.md$/i.test(f) ? 'markdown' : /\.html?$/i.test(f) ? 'pagina' : TESTO.test(f) ? 'testo' : 'altro' };
 }
+/** Un'immagine da mostrare nella chat. */
+export async function foto(f) { f = lecito(f); const t = f.match(/\.(png|jpe?g|webp|gif)$/i)?.[1].toLowerCase(), s = await fs.stat(f).catch(() => null); if (!t || !s?.isFile() || s.size > 12e6) throw new Error(Tr('File inesistente')); return `data:image/${t.replace('jpg', 'jpeg')};base64,${(await fs.readFile(f)).toString('base64')}`; }
 export async function scrivi({ percorso, testo, visto }) {
   const f = lecito(percorso), s = await fs.stat(f).catch(() => null); if (!s) throw new Error(Tr('Il file non esiste più')); if (visto && Math.abs(s.mtimeMs - visto) > 1) throw new Error(Tr('Il file è cambiato nel frattempo: riaprilo per non perdere le modifiche'));
   const id = (await conserva(f)).id; await fs.writeFile(f, String(testo)); registra({ nome: 'modifica_documento', args: f, esito: Tr('Salvato dal pannello'), annulla: { tipo: 'copia', id } }); return (await fs.stat(f)).mtimeMs;

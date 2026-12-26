@@ -17,14 +17,14 @@ import { leggiTempo, anticipo, orario, verificaEvento, iso } from './tempo.js';
 import { inserisci } from './documenti.js';
 import { personali } from './regole.js'; import { indoleDi } from './battito.js';
 import { comuni, correggiCitazioni } from './libreria.js';
-import { istruzioni as delProgetto } from './progetti.js';
+import { istruzioni as delProgetto } from './progetti.js'; import * as esperienza from './esperienza.js'; import { vuoleSchermata } from './consegna.js';
 import { catalogo, esegui, riconosci, recupera } from './strumenti/index.js'; import * as ologrammi from './ologrammi.js'; import * as diretti from './diretti.js'; const fatti = async (...x) => (await import('./conosci.js')).fatti(...x);
-import { strumentiCervello, istruzioniCervello, capo, rileggi, consulta, conviene, aggancia, fontiWeb } from './cervello.js';
+import { strumentiCervello, istruzioniCervello, capo, rileggi, consulta, conviene, aggancia, fontiWeb, suCodice, confronta } from './cervello.js';
 import { fermaPiani } from './parti.js'; import * as verb from './verbale.js'; import * as proto from './protocolli.js';
 import { collega, elenca, veri, attinenti } from './collegamenti.js'; import { inventati } from './controllo.js';
 
 export const attivi = new Map();               // conversazione → giro in corso
-const MAX_PASSI = 24;
+const MAX_PASSI = 30;
 
 export class Giro {
   constructor({ conv, agente, origine = 'app', segnale, padre, nodo, parte }) {
@@ -43,8 +43,12 @@ export class Giro {
   /** Skill in uso. Se le istruzioni le ha scritte qualcun altro e tu non le hai approvate, valgono le stesse cautele di una pagina web. */
   get daApprovare() { return !!this._sk || !!this.padre?.daApprovare; }
   usa(l) { if (l.some(s => s.raccolta && !s.fidata)) { this._sk = true; this.contamina(); } if (this.padre) return this.padre.usa(l); this.skill ||= new Map(); const n = this.skill.size; for (const s of l) this.skill.set(s.id, { id: s.id, nome: s.nome }); if (this.skill.size > n) emetti('skill', { conv: this.conv, giro: this.id, skill: [...this.skill.values()] }); }
-  segna(p) { if (this.padre) return this.padre.segna(p); (this.passi ||= []).push(p); }
-  produce(f) { if (this.padre) return this.padre.produce(f); (this.file ||= new Set()).add(f); }
+  segna(p) { (this.suoi ||= []).push(p); if (this.padre) return this.padre.segna(p); (this.passi ||= []).push(p); }
+  /** Che cosa hanno risposto gli strumenti: è la prova su cui si ricontrolla la risposta. Si tengono gli ultimi, entro una misura. */
+  referta(n, a, t) { if (this.padre) return this.padre.referta(n, a, t); const l = this.referti ||= []; l.push({ n, a, t: String(t).slice(0, 7000) }); while (l.length > 1 && l.reduce((s, x) => s + x.t.length, 0) > 60000) l.shift(); }
+  produce(f) { (this.fatti ||= new Set()).add(f); if (this.padre) return this.padre.produce(f); (this.file ||= new Set()).add(f); }
+  /** Le regole imparate che hanno guidato il lavoro, comprese quelle date alle parti. */
+  segue(l) { if (this.padre) return this.padre.segue(l); for (const x of l) (this.esperienze ||= new Set()).add(x.id); }
   scolpisce(o) { if (this.padre) return this.padre.scolpisce(o); (this.ologrammi ||= new Map()).set(o.id, o); }
   // `qui` dice che sta lavorando un modello di questo PC: la plancia rallenta e gli lascia la scheda video.
   stato(s) { const qui = this.scelta?.id === 'ollama' && /\/\/(127\.|localhost|\[::1\])/.test(cfg.provider.ollama.url) || undefined; if (this.ultimo === s && this.qui === qui) return; this.ultimo = s; this.qui = qui; emetti('stato', { giro: this.id, conv: this.conv, agente: this.agente, nodo: this.nodo, padre: this.padre?.id, parte: this.parte, stato: s, qui }); }
@@ -75,6 +79,7 @@ const gesto = c => ['leggi', 'quanto'].includes(c.args?.fai) ? c.name + ':leggi'
 /* Aver letto, o imparato una skill, non è aver fatto ciò che era stato chiesto. */
 const LEGGE = new Set(['crea_skill', 'conosci_openfriday', 'elenca_cartella', 'cerca_file', 'leggi_file', 'stato_pc', 'diagnosi_pc', 'usa_skill', 'consulta_libreria']);
 const VANTI = [
+  [t => vuoleSchermata(t), 'guarda_schermo', ['guarda_schermo', 'consulta_regioni']],
   [t => /(?<!\p{L})(metti(mi)?|imposta(mi)?|fai partire|avvia|fammi)(?!\p{L}).{0,40}(?<!\p{L})timer(?!\p{L})/iu.test(t) && !/python|javascript|codice|script|html|react|css/iu.test(t) || VANTI_EN[0].test(t) && !/python|javascript|code|script|html|react|css/iu.test(t), 'timer', ['timer', 'programma', 'crea_automazione', 'chiama_utente', 'protocollo']],
   [t => /(?<!\p{L})(quando|appena|ogni volta che)(?!\p{L}).{3,90}(?<!\p{L})(fai|avvia|apri|sposta|copia|metti|manda|avvisami|chiudi|spegni|chiamami)(?!\p{L})/iu.test(t) || VANTI_EN[1].test(t), 'crea_automazione', ['crea_automazione', 'programma', 'protocollo', 'nuovo_obiettivo', 'chiama_utente']],
   [t => /(?<!\p{L})protocoll[oi](?!\p{L})/iu.test(t) && /(?<!\p{L})(crea|creami|fammi|metti|cambia|modifica|aggiungi|togli|elimina|cancella|rinomina|abbassa|alza|sostituisci|salva)(?!\p{L})/iu.test(t) || VANTI_EN[2].test(t), 'protocollo', ['protocollo', 'crea_automazione', 'programma']],
@@ -166,21 +171,36 @@ function prove(giro, richiesta, testo, prima) {
   const l = inventati(testo, [base, ...prima.map(m => m.content || ''), ...[...giro.pagine?.values() || []].map(p => `${p.titolo} ${p.estratto || ''} ${p.testo || ''}`)].join('\n'), base); if (!l.length) return null;
   return { intera: Tr`[Controllo automatico, non è l'utente] Questi valori non compaiono in nessun risultato: ${l.slice(0, 8).join(', ')}. Riscrivi la risposta intera senza di loro: usa solo cifre trovate dalle ricerche e, dove mancano, scrivi che non le hai trovate. Una fonte va accanto solo a ciò che quella pagina dice davvero.` };
 }
+/** I controlli sulla risposta, uno dopo l'altro e ognuno al massimo una volta: una risposta corretta non deve far ripartire quello di prima. */
+const unaVolta = l => { const fatti = new Set(); return async t => { for (const [k, f] of l) { if (fatti.has(k)) continue; const nota = await f(t); if (nota) { fatti.add(k); if (k === 'rilettura') fatti.delete('provato'); return nota; } } return null; }; };
+const PROGRAMMA = /\.(py|js|mjs|cjs|ts|sh|bash|rb|pl|php|lua|go|rs|c|cpp|java)$/i;
+/** Ha scritto un programma e non l'ha mai fatto girare: "dovrebbe funzionare" non basta. Conta solo ciò che è successo dopo l'ultima scrittura. */
+export function maiProvato(giro, tools, richiesta) {
+  if (!tools?.some(t => t.name === 'esegui_comando')) return null; const l = giro.passi || [], scritto = l.findLastIndex(p => p.ok && /^(scrivi|modifica)_file$/.test(p.n)), file = [...giro.file || []].filter(f => PROGRAMMA.test(f)); if (scritto < 0 || !file.length || l.slice(scritto + 1).some(p => p.n === 'esegui_comando' && p.ok && !p.x)) return null;
+  const nomi = file.slice(-4).map(f => f.split('/').at(-1)).join(', '); if (richiesta && !suCodice(richiesta)) return { intera: Tr`[Controllo automatico, non è l'utente] Hai scritto ${nomi} ma dopo l'ultima modifica non l'hai eseguito: i dati della tua risposta non vengono da lì. Eseguilo adesso, guarda che cosa stampa e poi scrivi da capo la risposta intera con quei dati. Non parlare di questo messaggio.` };
+  return Tr`[Controllo automatico, non è l'utente] Hai scritto ${nomi} ma non l'hai mai provato. Usa adesso esegui_comando: rileggi la richiesta e verifica ogni cosa che chiede con un esempio, più i casi limite e gli errori previsti. Se qualcosa non torna correggi il file e riprova finché passa tutto. Poi chiudi con due o tre frasi: che cosa fa e che cosa hai verificato.`;
+}
+/** "I totali sono pronti", e i totali non ci sono: chi legge ha solo il testo. */
+export function promessaVuota(richiesta, testo, giro) {
+  if (!giro.referti?.length || testo.length > 700 || /\?\s*$/.test(testo) || [...giro.file || []].some(f => !PROGRAMMA.test(f)) || /(?<!\p{L})(script|programma|funzione|codice|program|function|code)(?!\p{L})/iu.test(richiesta) || (testo.match(/\d/g) || []).length > 6) return null;
+  if (!/(?<!\p{L})(pront[ioae]|completat[oaie]|conclus[oaie]|elaborat[oaie]|identificat[oaie]|raccolt[oaie]|calcolat[oaie]|analizzat[oaie]|mancano solo|manca solo|resta(?:no)? da|devo ancora|i dati ci sono|ho (?:estratto|trovato|completato|calcolato|analizzato|raccolto|verificato)|ready|completed|done analy|i(?:'ve| have) (?:found|completed|calculated|analy))(?!\p{L})/iu.test(testo) || !/(?<!\p{L})(quant|total|elenc|list|confront|dimmi|quali|somm|calcol|trova|tell me|how m|which|compare)/iu.test(richiesta)) return null;
+  return { intera: Tr('[Controllo automatico, non è l\'utente] Dici di avere i risultati, ma nella risposta non ci sono: chi legge vede solo ciò che scrivi. Scrivi adesso la risposta intera, con tutti i dati chiesti. Se il lavoro non è finito finiscilo prima, con gli strumenti: ne hai ancora.') };
+}
 /** Chi rifà la stessa identica mossa senza aver scoperto nulla di nuovo nel frattempo gira a vuoto: capita ai modelli piccoli, e può durare cinquanta passi. */
 const RIPETIBILI = new Set(['timer', 'lista', 'stato_pc', 'guarda_schermo', 'guarda_sito', 'usa_sito', 'scorri', 'premi_tasti', 'clicca', 'clicca_su', 'digita', 'trascina', 'agisci', 'usa_computer', 'esegui_comando', 'leggi_finestra', 'finestre_aperte']);
 export function sentinella() {
   const viste = new Map(), esiti = new Map(); let nuove = 0, vuoto = 0; const max = n => RIPETIBILI.has(n) || n.startsWith('mcp') ? 8 : 2;
-  // Chiamate diverse che tornano sempre la stessa risposta: è girare a vuoto anche quello.
+  // Chiamate diverse che tornano sempre la stessa risposta: è girare a vuoto anche quello. Non per chi scrive: "file modificato" dieci volte sono dieci passi avanti.
   return { get vuoto() { return vuoto; }, uguali: n => (esiti.get(n)?.n || 0) >= 4 && ++vuoto > 0, esito(c, r) { if (RIPETIBILI.has(c.name) || !r?.content) return; const e = esiti.get(c.name), t = String(r.content).slice(0, 4000); esiti.set(c.name, e?.t === t ? { t, n: e.n + 1 } : { t, n: 1 }); }, passa(c) { const k = c.name + JSON.stringify(c.args || {}), v = viste.get(k); if (!v) { viste.set(k, { n: 1, a: ++nuove }); return true; } if (v.a !== nuove) { v.a = nuove; v.n = 1; } if (v.n >= max(c.name)) { vuoto++; return false; } v.n++; return true; } };
 }
-let lavori = 0; const META = 6, INSIEME = new Set(['cerca_web', 'leggi_pagina', 'leggi_file', 'elenca_cartella', 'cerca_file', 'cerca_memoria', 'cerca_libreria']);
+let lavori = 0; const RILETTURE = 5, META = 6, INSIEME = new Set(['cerca_web', 'leggi_pagina', 'leggi_file', 'elenca_cartella', 'cerca_file', 'cerca_memoria', 'cerca_libreria']);
 /** Ogni lavoro tiene aperta la sua sessione con il modello finché dura: rifarla a ogni passo costa tempo e, con Gemini, il limite del minuto. */
 export async function ciclo(giro, o) {
   const sessione = o.sessione || `lavoro:${++lavori}`; try { return await gira(giro, { ...o, sessione }); } catch (e) { lascia(sessione); throw e; } finally { if (!o.sessione) lascia(sessione); }
 }
 /** Ciclo modello ↔ strumenti. Restituisce il testo completo. */
 async function gira(giro, { scelta, system, messages, tools, onTesto, onAzzera, sessione, voce, pensa, richiesta = '', passi = MAX_PASSI, rivedi, consegna, onCambio, liberta, basta, persona }) {
-  giro.scelta = scelta; let tutto = '', coda = '', uso = {}, richiami = 0, allora = 0, messo, rivisto = false, storte = 0, spinto = null; const occhio = sentinella(), fai = async c => occhio.uguali(c.name) ? { role: 'tool', toolCallId: c.id, name: c.name, ok: false, content: Tr`Errore: ${c.name} ha già dato quattro volte la stessa risposta, anche cambiando i parametri. Non chiamarlo più: rispondi con quello che sai e di' che cosa manca.` } : occhio.passa(c) ? esegui(giro, c, tools).then(r => (occhio.esito(c, r), r)) : { role: 'tool', toolCallId: c.id, name: c.name, ok: false, content: Tr('Errore: hai già fatto questa identica chiamata e il risultato è quello di prima. Non rifarla: usa ciò che hai già letto e vai avanti con il passo dopo, oppure concludi.') }; const fatti = [], agenda = m => m.content.replace(/^(?:Programmato \(n|Scheduled \(no)\. \d+\)/, Tr('**Aggiunto all\'agenda**')), conAgenda = tools?.some(t => t.name === 'programma') && chiedePromemoria(richiesta); let ricordo = !conAgenda && tools?.some(t => t.name === 'ricorda') && daRicordare(richiesta);
+  giro.scelta = scelta; let tutto = '', coda = '', uso = {}, richiami = 0, allora = 0, messo, rivisto = 0, storte = 0, spinto = null; const riscritti = new Map(), occhio = sentinella(), fai = async c => occhio.uguali(c.name) ? { role: 'tool', toolCallId: c.id, name: c.name, ok: false, content: Tr`Errore: ${c.name} ha già dato quattro volte la stessa risposta, anche cambiando i parametri. Non chiamarlo più: rispondi con quello che sai e di' che cosa manca.` } : occhio.passa(c) ? esegui(giro, c, tools).then(r => (r.ok && !['lettura', undefined].includes(tools?.find(t => t.name === c.name)?.classe) || occhio.esito(c, r), r)) : { role: 'tool', toolCallId: c.id, name: c.name, ok: false, content: Tr('Errore: hai già fatto questa identica chiamata e il risultato è quello di prima. Non rifarla: usa ciò che hai già letto e vai avanti con il passo dopo, oppure concludi.') }; const fatti = [], agenda = m => m.content.replace(/^(?:Programmato \(n|Scheduled \(no)\. \d+\)/, Tr('**Aggiunto all\'agenda**')), conAgenda = tools?.some(t => t.name === 'programma') && chiedePromemoria(richiesta); let ricordo = !conAgenda && tools?.some(t => t.name === 'ricorda') && daRicordare(richiesta);
   for (let n = 0; n < passi; n++) {
     if (giro.segnale?.aborted) throw giro.segnale.reason; giro.stato('pensa');
     let primo = true; const prima = tutto;
@@ -198,6 +218,8 @@ async function gira(giro, { scelta, system, messages, tools, onTesto, onAzzera, 
     messages.push({ role: 'assistant', content: r.testo, toolCalls: r.chiamate });
     if (r.chiamate.length && r.testo.trim()) { const resto = senzaAnnuncio(r.testo); tutto = prima + (resto ? cuci(prima, resto) : '') + resto; }
     if (!r.chiamate.length) {
+      // Dopo un controllo può ripetere parola per parola ciò che aveva già scritto: si tiene una volta sola.
+      const ripetuto = r.testo.trim(); if (ripetuto && prima.trim().endsWith(ripetuto)) { onAzzera?.(tutto.length - prima.length); tutto = prima; }
       if (ricordo && !fatti.some(f => f === 'ricorda' || f === 'programma' || f === 'crea_automazione')) {
         const m = await esegui(giro, { id: 'r' + crypto.randomBytes(4).toString('hex'), name: 'ricorda', args: { fatto: ricordo } }, tools); if (m.ok) { fatti.push('ricorda'); messages.push({ role: 'user', content: Tr('[Controllo automatico, non è l\'utente] Ciò che l\'utente ha chiesto di ricordare ora è in memoria.') }); } ricordo = null;
       }
@@ -223,7 +245,7 @@ async function gira(giro, { scelta, system, messages, tools, onTesto, onAzzera, 
       if (vanto) { const n = Tr('\n\n**Attenzione:** in realtà non è stato cambiato niente. Riprova con altre parole') + (/ologramma/.test(vanto) ? Tr(', oppure apri l\'ologramma e scrivi lì che cosa cambiare.') : Tr(', oppure fallo dalla sezione Automazioni.')); tutto += n; onTesto?.(n); return { testo: tutto.trim(), uso, fatti }; }
       // Chi si è fermato all'annuncio, è stato richiamato, ha lavorato e si ferma a un altro annuncio va richiamato ancora.
       const assente = annunciato(tutto); if (richiami && !(richiami < 3 && !consegna && fatti.length > allora) || !assente && (!tools?.length || !promessa(r.testo, fatti))) {
-        const nota = rivedi && !rivisto && (rivisto = true, await rivedi(tutto, fatti)); if (nota) { if (consegna) tutto = ''; else if (nota.intera) { onAzzera?.(tutto.length); tutto = coda = ''; } messages.push({ role: 'user', content: nota.intera || nota }); continue; }
+        const nota = rivedi && rivisto < RILETTURE && (rivisto++, await rivedi(tutto, fatti)); if (nota?.ripristina) { onAzzera?.(tutto.length); onTesto?.(nota.ripristina); return { testo: nota.ripristina.trim(), uso, fatti }; } if (nota) { if (consegna) tutto = ''; else if (nota.intera) { onAzzera?.(tutto.length); tutto = coda = ''; } messages.push({ role: 'user', content: nota.intera || nota }); continue; }
         return { testo: tutto.trim(), uso, fatti };
       }
       richiami++; allora = fatti.length; if (assente) { if (consegna) tutto = ''; messages.push({ role: 'user', content: Tr`[Controllo automatico, non è l'utente] Hai annunciato ${assente}, ma nella risposta non c'è: chi legge vede soltanto ciò che scrivi. ${scelta.id === 'gemini' ? Tr('Usa adesso mostra_testo e scrivi') : Tr('Scrivi adesso')} ${consegna ? Tr('il risultato intero') : Tr('ciò che manca, completo e senza ripetere il resto')}.` }); continue; }
@@ -236,13 +258,16 @@ async function gira(giro, { scelta, system, messages, tools, onTesto, onAzzera, 
       if (k - i > 1) { const l = await Promise.all(r.chiamate.slice(i, k).map(fai)); l.forEach((m, j) => { if (m.ok) fatti.push(gesto(r.chiamate[i + j])); messages.push(m); }); i = k - 1; continue; }
       const c = r.chiamate[i];
       if (c.name === 'programma' && conAgenda && scelta.rif?.startsWith('ollama:') && r.chiamate.filter(x => x.name === 'programma').length === 1 && !fatti.includes('programma')) c.args = await compilaAgenda(giro, scelta, messages.slice(0, -1), richiesta, c.args).catch(e => { if (giro.segnale?.aborted) throw e; return c.args; });
-      const m = await fai(c); if (m.ok) { fatti.push(gesto(c)); if (c.name === 'programma') messo = m; } messages.push(m); }
+      const m = await fai(c); if (m.ok) { fatti.push(gesto(c)); if (c.name === 'programma') messo = m; } messages.push(m);
+      // Rifare da capo lo stesso file per inseguire un dettaglio può non finire mai: alla quinta volta si corregge il punto e si chiude.
+      if (m.ok && c.name === 'scrivi_file') { const f = String(c.args?.percorso), v = (riscritti.get(f) || 0) + 1; riscritti.set(f, v); if (v >= 5) m.content += Tr`\n(Hai già scritto da capo questo file ${v} volte. Non riscriverlo più: se manca poco correggi solo quel punto con modifica_file, poi rispondi all'utente e di' che cosa eventualmente non torna.)`; } }
     if (basta?.()) return { testo: tutto.trim(), uso, fatti }; if (occhio.vuoto >= 4) break;
+    if (!consegna && (n === 15 || n === 22)) messages.at(-1).content += Tr`\n(Hai già fatto ${n + 1} passaggi: se il risultato c'è consegnalo adesso, altrimenti fai soltanto ciò che manca.)`;
     if (consegna && n === META - 1 && passi > META) messages.at(-1).content += Tr`\n(Hai già fatto ${META} passaggi: se hai i dati che contano consegna adesso, altrimenti cerca solo ciò che manca.)`;
   }
   // Limite raggiunto: si chiude con ciò che c'è, senza altri strumenti.
   if (tutto && !/\s$/.test(tutto)) { tutto += '\n\n'; onTesto?.('\n\n'); }
-  messages.push({ role: 'user', content: consegna ? Tr('Hai finito i passaggi disponibili: consegna adesso il risultato completo con ciò che hai trovato, e di\' che cosa manca. Non usare altri strumenti.') : Tr('Hai raggiunto il limite di passi. Riassumi cosa hai fatto e cosa manca, senza altri strumenti.') });
+  messages.push({ role: 'user', content: consegna ? Tr('Hai finito i passaggi disponibili: consegna adesso il risultato completo con ciò che hai trovato, e di\' che cosa manca. Non usare altri strumenti.') : Tr('Hai raggiunto il limite di passi. Scrivi adesso la risposta per l\'utente, senza altri strumenti: tutti i dati che hai già trovato, per intero e non riassunti, e in fondo una frase su ciò che manca. Non parlare di passi o di limiti.') });
   const r = await chat(scelta, { system, messages, tools: [], segnale: giro.segnale, sessione, consegna, onCambio, liberta, persona, onTesto: t => { tutto += t; onTesto?.(t); } });
   return { testo: tutto.trim() || r.testo, uso, fatti };
 }
@@ -251,7 +276,7 @@ const incipit = a => `${a.carattere} ${indoleDi(a.id) ? Tr`Come sei adesso, a pa
 /** Serve ai modelli locali con istruzioni proprie, che il carattere dell'agente non deve coprire. */
 const persona = a => ({ testo: incipit(a), voluto: a.modello });
 export function carattere(a, extra = '') {
-  return Tr`${incipit(a)}\n\n${REGOLE}${METODI[a.metodo] ? '\n' + METODI[a.metodo] : ''}\n\nPC: ${os.hostname()}, ${WIN ? 'Windows (PowerShell)' : 'Linux'}, utente ${os.userInfo().username}. Cartella di lavoro: ${cfg.cartella}.${Object.entries(personali()).map(([n, p], i) => `${i ? ',' : Tr(' Cartelle dell\'utente:')} ${n} = ${p}`).join('')}`
+  return Tr`${incipit(a)}\n\n${REGOLE}${METODI[a.metodo] ? '\n' + METODI[a.metodo] : ''}\n\nPC: ${os.hostname()}, ${WIN ? 'Windows (PowerShell)' : 'Linux'}, utente ${os.userInfo().username}. Cartella di lavoro: ${cfg.cartella}. File e cartelle nominati senza percorso stanno lì.${Object.entries(personali()).map(([n, p], i) => `${i ? ',' : Tr(' Cartelle dell\'utente:')} ${n} = ${p}`).join('')}`
     + dove() + skill.elenco() + extra;
 }
 
@@ -270,11 +295,11 @@ export const contatta = (altri, permesso = () => true) => ({
   async esegui({ agente: id, messaggio }, giro) {
     const a = altri.find(x => x.id === id); if (!a || !permesso(a)) throw new Error(Tr('L\'utente non ha chiesto di contattare questo agente')); const g = new Giro({ conv: giro.conv, agente: a.id, origine: giro.origine, segnale: giro.segnale, padre: giro, nodo: 'agente:' + a.id });
     emetti('contatto', { da: giro.agente, a: a.id, conv: giro.conv, giro: g.id, testo: messaggio.slice(0, 300) });
-    const m = mem.perTurno(a.id, messaggio), r = await ciclo(g, { scelta: await scegli(a.modello, 'coordina'), voce: a.voce, liberta: a.liberta, persona: persona(a), system: carattere(a, Tr`\n\nTi scrive ${trova(giro.agente).nome}, un altro agente, per conto dell'utente.`), messages: [{ role: 'user', content: conMemoria(messaggio, m) }], tools: LIBERI(), passi: 14 });
+    const m = mem.perTurno(a.id, messaggio), e = esperienza.perTurno(a.id, messaggio), r = await ciclo(g, { scelta: await scegli(a.modello, 'coordina'), voce: a.voce, liberta: a.liberta, persona: persona(a), system: carattere(a, Tr`\n\nTi scrive ${trova(giro.agente).nome}, un altro agente, per conto dell'utente.`), messages: [{ role: 'user', content: conMemoria(messaggio, m, e) }], tools: LIBERI(), passi: 14 });
     emetti('contatto.fine', { da: a.id, a: giro.agente, conv: giro.conv, giro: g.id, testo: r.testo.slice(0, 300) }); return `${a.nome} risponde:\n${r.testo}`;
   },
 });
-export const conMemoria = (t, m) => (m.length ? `<ricordi>\n${m.map(x => '- ' + x.testo).join('\n')}\n</ricordi>\n` : '') + `<ora>${new Date().toLocaleString(LOC, { dateStyle: 'full', timeStyle: 'short' })}</ora>\n${t}`;
+export const conMemoria = (t, m, e = []) => esperienza.inserto(e) + (m.length ? `<ricordi>\n${m.map(x => '- ' + x.testo).join('\n')}\n</ricordi>\n` : '') + `<ora>${new Date().toLocaleString(LOC, { dateStyle: 'full', timeStyle: 'short' })}</ora>\n${t}`;
 
 export function strumentiPer(giro, testo, modo) {
   const altri = nominati(testo, giro.agente);
@@ -317,10 +342,10 @@ export async function parla({ conv: id, testo, images = [], documenti = [], orig
     const scelta = giro.scelta = await scegli(capo(a, modo), 'coordina', { visione: images.length > 0 });
     emetti('modello', { giro: giro.id, conv: id, nodo: giro.nodo, modello: scelta.rif });
     suGiro?.(giro); const sk = strumenti ? [] : skill.adatte(detto); if (!sk.length && !strumenti) { const s = await automatica(detto, ctl.signal).catch(e => { if (ctl.signal.aborted) throw e; return null; }); if (s) sk.push(s); } if (sk.length) giro.usa(sk);
-    const ricordi = mem.perTurno(a.id, detto); giro.ricordi = ricordi.filter(x => !x.fissa).map(x => x.id); const r = await ciclo(giro, { scelta, voce: a.voce, liberta: Math.min(1.2, a.liberta + brio), persona: persona(a), richiesta: ['agenda', 'battito', 'briefing', 'obiettivo'].includes(origine) ? '' : testo, sessione: senzaStoria ? undefined : `${id}:${modo}`, system: carattere(a, (modo !== 'singolo' ? istruzioniCervello(modo, a) : '') + await delProgetto(c.progetto) + nota), messages: [...prima, { role: 'user', content: conMemoria(skill.inserto(sk, scelta.rif.startsWith('ollama:') ? 3000 : 9000) + (documenti.length ? inserisci(documenti, scelta.rif.startsWith('ollama:') ? Math.max(4000, (contestoDi(cfg.provider.ollama, scelta.modello) - 7000) * 2.2) : 60000) : '') + testo + contorno + (strumenti ? '' : ologrammi.davanti(testo.match(/^Ologramma n\. (\d+)/)?.[1], conv.messaggi(id).slice(-9), scelta.rif.startsWith('ollama:') ? 3500 : 9000)) + (strumenti || esterno ? '' : await fatti(detto, giro, a.id)) + (modo !== 'singolo' && conviene(testo) ? Tr('\n\n[Suggerimento del programma: la richiesta ha più parti distinte, usa consulta_regioni con una parte per ognuna.]') : ''), ricordi), images }],
-      tools: [...(strumenti || strumentiPer(giro, detto, modo)).filter(t => !senza?.has(t.name) && (!soloProto || ['protocollo', 'conosci_openfriday', 'ricorda', 'cerca_memoria'].includes(t.name))), ...aggiunti], rivedi: async t => controlla?.(giro, t) || prove(giro, testo, t, prima) || (modo === 'sempre' ? rileggi(giro, testo, t) : null), onTesto: t => { risposta += t; attivi.get(id).testo = risposta; emetti('testo', { conv: id, giro: giro.id, testo: t }); },
+    const ricordi = mem.perTurno(a.id, detto), regole = strumenti ? [] : esperienza.perTurno(a.id, detto); giro.ricordi = ricordi.filter(x => !x.fissa).map(x => x.id); if (regole.length) giro.esperienze = new Set(regole.map(x => x.id)); const tools = [...(strumenti || strumentiPer(giro, detto, modo)).filter(t => !senza?.has(t.name) && (!soloProto || ['protocollo', 'conosci_openfriday', 'ricorda', 'cerca_memoria'].includes(t.name))), ...aggiunti]; const r = await ciclo(giro, { scelta, voce: a.voce, liberta: Math.min(1.2, a.liberta + brio), persona: persona(a), richiesta: ['agenda', 'battito', 'briefing', 'obiettivo'].includes(origine) ? '' : testo, sessione: senzaStoria ? undefined : `${id}:${modo}`, system: carattere(a, (modo !== 'singolo' ? istruzioniCervello(modo, a) : '') + await delProgetto(c.progetto) + nota), messages: [...prima, { role: 'user', content: conMemoria(skill.inserto(sk, scelta.rif.startsWith('ollama:') ? 3000 : 9000) + (documenti.length ? inserisci(documenti, scelta.rif.startsWith('ollama:') ? Math.max(4000, (contestoDi(cfg.provider.ollama, scelta.modello) - 7000) * 2.2) : 60000) : '') + testo + contorno + (strumenti ? '' : ologrammi.davanti(testo.match(/^Ologramma n\. (\d+)/)?.[1], conv.messaggi(id).slice(-9), scelta.rif.startsWith('ollama:') ? 3500 : 9000)) + (strumenti || esterno ? '' : await fatti(detto, giro, a.id)) + (modo !== 'singolo' && conviene(testo) ? Tr('\n\n[Suggerimento del programma: la richiesta ha più parti distinte, usa consulta_regioni con una parte per ognuna.]') : ''), ricordi, regole), images }],
+      tools, rivedi: unaVolta([['confronto', t => confronta(giro, t)], ['controlla', t => controlla?.(giro, t)], ['prove', t => prove(giro, testo, t, prima)], ['provato', t => maiProvato(giro, tools, testo)], ['vuota', t => promessaVuota(testo, t, giro)], ['rilettura', t => rileggi(giro, testo, t, modo)]]), onTesto: t => { risposta += t; attivi.get(id).testo = risposta; emetti('testo', { conv: id, giro: giro.id, testo: t }); },
       onAzzera: n => { if (!n) return; risposta = risposta.slice(0, -n); attivi.get(id).testo = risposta; emetti('testo', { conv: id, giro: giro.id, testo: '', taglia: n }); } }); r.testo = senzaRito(r.testo, testo); r.testo = veri(collega(r.testo, giro.piano), [...giro.visti || [], ...giro.pagine?.keys() || [], ...giro.piano?.pagine?.keys() || [], ...elenca([...prima.map(m => m.content), testo].join('\n'))], !!giro.piano?.pagine?.size); r.testo = attinenti(r.testo, giro.pagine, testo, comuni, (giro.piano?.parti || []).map(p => p.esito || '').join('\n')); r.testo = correggiCitazioni(r.testo, [...giro.fonti?.values() || []]); if (scelta.id === 'gemini') r.testo = nomiEsatti(r.testo, [...giro.nomi || [], ...testo.match(/[^\s/"'`(),;:]+\.\w{1,5}(?!\w)/g) || []]);
-    const piano = giro.piano, m = conv.aggiungi(id, 'assistant', r.testo || Tr('(nessuna risposta)'), { modello: scelta.rif, cervello: modo === 'sempre' || !!piano?.parti.some(p => p.regione !== 'sub'), uso: r.uso, ...(giro.skill ? { skill: [...giro.skill.values()] } : {}), ...(giro.ricordi?.length ? { ricordi: giro.ricordi } : {}), ...raccolto(giro, r.testo), ...(piano ? { piano: piano.id, parti: piano.pubblica().parti } : {}) });
+    const piano = giro.piano, m = conv.aggiungi(id, 'assistant', r.testo || Tr('(nessuna risposta)'), { modello: scelta.rif, cervello: modo === 'sempre' || !!piano?.parti.some(p => p.regione !== 'sub'), uso: r.uso, ...(giro.skill ? { skill: [...giro.skill.values()] } : {}), ...(giro.ricordi?.length ? { ricordi: giro.ricordi } : {}), ...(giro.esperienze ? { esperienze: [...giro.esperienze] } : {}), ...raccolto(giro, r.testo), ...(piano ? { piano: piano.id, parti: piano.pubblica().parti } : {}) });
     if (piano) aggancia(piano, m.id); emetti('messaggio', { conv: id, agente: a.id, giro: giro.id, messaggio: m }); giro.stato('fatto'); annota(giro, { a, msg: m.id, richiesta: testo, liberi: () => !attivi.size }); return r.testo;
   } catch (e) {
     const stop = ctl.signal.aborted, piano = giro.piano, pronte = piano?.parti.filter(p => p.stato === 'fatta').length;

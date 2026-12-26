@@ -39,7 +39,7 @@ const DA_CONSEGNARE = /\.(docx|pdf|xlsx|pptx|odt|ods|csv|stl|obj|png|jpe?g|webp|
 /** Chi scrive dal telefono non ha davanti il PC: ciò che è stato creato per lui gli arriva nella chat. */
 async function consegne(x, consegna, invia) {
   for (const o of x?.ologrammi || []) try { await consegna({ nome: o.titolo.replace(/[\\/:*?"<>|]+/g, ' ') + '.png', dati: immagine(o.id), foto: true, testo: o.titolo }); } catch {}
-  for (const f of (x?.file || []).filter(f => DA_CONSEGNARE.test(f) && !sensibile(f)).slice(0, 5)) try { const s = fs.statSync(f); if (s.size > 45e6) { await invia(Tr`${path.basename(f)} è troppo grande per la chat: lo trovi sul PC.`); continue; } await consegna({ nome: path.basename(f), dati: fs.readFileSync(f) }); } catch (e) { if (e.code !== 'ENOENT') await invia(Tr`Non sono riuscito a mandarti ${path.basename(f)}: è sul PC.`).catch(() => {}); }
+  for (const f of (x?.file || []).filter(f => DA_CONSEGNARE.test(f) && !sensibile(f)).slice(0, 5)) try { const s = fs.statSync(f); if (s.size > 45e6) { await invia(Tr`${path.basename(f)} è troppo grande per la chat: lo trovi sul PC.`); continue; } await consegna({ nome: path.basename(f), dati: fs.readFileSync(f), foto: /\.(png|jpe?g)$/i.test(f) && s.size < 9e6 }); } catch (e) { if (e.code !== 'ENOENT') await invia(Tr`Non sono riuscito a mandarti ${path.basename(f)}: è sul PC.`).catch(() => {}); }
 }
 
 async function ricevi(bot, chat, utente, testo, invia, { allegati = [], prendi, consegna, scrivendo = () => {} } = {}) {

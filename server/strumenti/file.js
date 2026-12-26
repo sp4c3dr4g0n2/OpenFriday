@@ -1,10 +1,10 @@
 import { WIN } from '../casa.js'; import * as win from '../windows/comandi.js';
 import { Tr, LOC } from '../lingua.js';
 import fs from 'node:fs/promises';
-import path from 'node:path';
+import path from 'node:path'; import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { cfg, CASA } from '../config.js';
-import { espandi, reale } from '../regole.js';
+import { espandi, reale, dentro } from '../regole.js';
 import { copie } from '../db.js';
 
 const S = (d, extra) => ({ type: 'string', description: d, ...extra }), ogg = (p, r = Object.keys(p)) => ({ type: 'object', properties: p, required: r });
@@ -25,7 +25,7 @@ let _bwrap; const isolabile = async () => _bwrap ??= (await corri('bwrap', ['--r
 export function esegui(comando, { cartella, segnale, isolato, secondi = 120 }) {
   return new Promise(ok => {
     const C = reale(cfg.cartella);
-    const a = isolato ? ['bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs', CASA, '--bind', C, C, '--unshare-net', '--unshare-pid', '--die-with-parent', '--chdir', cartella, 'bash', '-c', comando]] : WIN ? win.shell(comando) : ['bash', ['-c', comando]];
+    const a = isolato ? ['bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', ...(process.env.OPENFRIDAY_FERMO ? ['--tmpfs', os.homedir()] : []), '--tmpfs', CASA, '--bind', C, C, '--unshare-net', '--unshare-pid', '--die-with-parent', '--chdir', cartella, 'bash', '-c', comando]] : WIN ? win.shell(comando) : ['bash', ['-c', comando]];
     const amb = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|PASSWORD|ELECTRON_RUN/i.test(k)));
     const p = spawn(...a, { cwd: cartella, env: amb, detached: !WIN, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', tolto = false, finito = false; const add = d => { if (o.length < 400_000) o += d; }; p.stdout.on('data', add); p.stderr.on('data', add);
@@ -40,6 +40,13 @@ export function esegui(comando, { cartella, segnale, isolato, secondi = 120 }) {
 
 /** Un modello che prova a installare librerie per fare un documento va rimesso sulla strada corta. */
 const suggerisci = t => /No module named ['"]?(openpyxl|docx|pptx|xlsxwriter|reportlab|fpdf|weasyprint)|(pandoc|wkhtmltopdf): (command )?not found/i.test(t) ? t + Tr('\n[Non installare niente: per Word, PDF, Excel e PowerPoint c\'è lo strumento crea_documento]') : t;
+/** I file di una cartella con quel nome, o con quel testo dentro. */
+export async function trova(f, nome, testo) {
+  await fs.stat(f); const salta = ['node_modules', '.git', '.cache', '.ssh', '.gnupg'];
+  const r = testo ? await corri('grep', ['-rIlF', '-m1', ...salta.map(s => '--exclude-dir=' + s), ...(nome ? ['--include=' + nome] : []), '--', testo, f], { timeout: 40000 })
+    : await corri('find', [f, '-maxdepth', '9', ...salta.flatMap(s => ['-name', s, '-prune', '-o']), '-iname', nome || '*', '-print'], { timeout: 40000 });
+  return r.out.split('\n').filter(Boolean);
+}
 export default [
   { name: 'leggi_file', classe: 'lettura', description: Tr('Legge un file di testo, un documento (PDF, Word, Excel, presentazioni), un audio breve (lo trascrive) o un\'immagine. Percorsi relativi = cartella di lavoro.'), parameters: ogg({ percorso: S(Tr('Percorso')), da_riga: { type: 'integer' }, righe: { type: 'integer' } }, ['percorso']),
     async esegui({ percorso, da_riga = 1, righe = 800 }) {
@@ -54,10 +61,8 @@ export default [
     async esegui({ percorso }) { const f = espandi(percorso), l = await fs.readdir(f, { withFileTypes: true }); return f + '\n' + (l.map(d => (d.isDirectory() ? d.name + '/' : d.name)).sort((a, b) => a.localeCompare(b, LOC)).slice(0, 400).join('\n') || Tr('(vuota)')) + (l.length > 400 ? Tr`\n[altri ${l.length - 400}]` : ''); } },
   { name: 'cerca_file', classe: 'lettura', description: Tr('Cerca file per nome (es. *.pdf) oppure per testo contenuto.'), parameters: ogg({ cartella: S(Tr('Dove cercare')), nome: S(Tr('Schema del nome')), testo: S(Tr('Testo contenuto nei file')) }, ['cartella']), percorso: a => a.cartella,
     async esegui({ cartella, nome, testo }) {
-      const f = espandi(cartella); await fs.stat(f); const salta = ['node_modules', '.git', '.cache', '.ssh', '.gnupg'];
-      const r = testo ? await corri('grep', ['-rIlF', '-m1', ...salta.map(s => '--exclude-dir=' + s), ...(nome ? ['--include=' + nome] : []), '--', testo, f], { timeout: 40000 })
-        : await corri('find', [f, '-maxdepth', '9', ...salta.flatMap(s => ['-name', s, '-prune', '-o']), '-iname', nome || '*', '-print'], { timeout: 40000 });
-      const l = r.out.split('\n').filter(Boolean); return l.length ? l.slice(0, 150).join('\n') + (l.length > 150 ? Tr`\n[altri ${l.length - 150}]` : '') : Tr('Nessun risultato');
+      const f = espandi(cartella), l = await trova(f, nome, testo); if (l.length || dentro(reale(f), reale(cfg.cartella))) return l.length ? l.slice(0, 150).join('\n') + (l.length > 150 ? Tr`\n[altri ${l.length - 150}]` : '') : Tr('Nessun risultato');
+      const qui = await trova(espandi('.'), nome, testo).catch(() => []); return qui.length ? Tr`Lì niente, ma nella cartella di lavoro sì:\n${qui.slice(0, 150).join('\n')}` : Tr('Nessun risultato');
     } },
   { name: 'scrivi_file', classe: 'scrittura', description: Tr('Crea o sovrascrive un file di testo, creando anche le cartelle che mancano; con in_fondo aggiunge soltanto, senza toccare ciò che c\'è già.'), parameters: ogg({ percorso: S(Tr('Percorso')), contenuto: S(Tr('Contenuto completo, oppure con in_fondo solo la parte da aggiungere')), in_fondo: { type: 'boolean', description: Tr('Vero per aggiungere in fondo a un file che esiste') } }, ['percorso', 'contenuto']),
     async esegui({ percorso, contenuto, in_fondo }, g) {
@@ -74,6 +79,6 @@ export default [
     async esegui({ percorso }) { const f = espandi(percorso), r = await corri('gio', ['trash', '--', f]); if (!r.ok) throw new Error(r.err); return { testo: Tr('Spostato nel cestino: ') + f, annulla: { tipo: 'cestino', percorso: f } }; } },
   { name: 'esegui_comando', classe: 'comando', description: WIN ? Tr('Esegue un comando PowerShell nella cartella di lavoro e restituisce l\'uscita.') : Tr('Esegue un comando bash nella cartella di lavoro e restituisce l\'uscita.'), parameters: ogg({ comando: S(Tr('Comando')), cartella: S(Tr('Cartella (facoltativa)')), secondi: { type: 'integer', description: Tr('Tempo massimo, predefinito 120') } }, ['comando']), percorso: () => null, comando: a => a.comando,
     // In modalità "cartella" il comando gira isolato: vede il disco in sola lettura, scrive solo lì e non ha rete.
-    isolato: async a => cfg.autonomia === 'cartella' && await isolabile() && reale(a.cartella || '.').startsWith(reale(cfg.cartella)),
+    isolato: async (a, prova) => (cfg.autonomia === 'cartella' || prova) && await isolabile() && reale(a.cartella || '.').startsWith(reale(cfg.cartella)),
     esegui: async ({ comando, cartella, secondi }, g, isolato) => suggerisci(await esegui(comando, { cartella: cartella ? (await fs.stat(espandi(cartella)), espandi(cartella)) : espandi('.'), segnale: g.segnale, secondi, isolato })) },
 ];

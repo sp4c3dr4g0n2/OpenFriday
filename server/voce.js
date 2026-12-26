@@ -8,7 +8,7 @@ import { istruzioniCervello, aggancia, racconta } from './cervello.js';
 import { conFoto, apri, preparazione, spiega, nomeSicuro, ricercaOra, rifiutaRicerca, chiudiLibere, senzaSegni } from './providers/gemini-live.js';
 import { esegui, riconosci } from './strumenti/index.js';
 import { scegli } from './providers/index.js';
-import { apertura } from './chiamate.js';
+import { apertura } from './chiamate.js'; import { inserto, perTurno } from './esperienza.js';
 import { apertura as daAscolto } from './ascolto.js';
 
 /** "Passami Jarvis": la linea va a lui in una chat nuova. Se nessuno la raccoglie, la chat vuota sparisce. */
@@ -40,8 +40,8 @@ export async function voce(cl, idConv, idChiamata, ospite = false) {
     esegui({ agente: id, argomento }) { const x = altri.find(x => x.id === id); if (!x) throw new Error(Tr('Agente inesistente')); if (ceduta) return Tr('Già fatto: saluta e basta.'); ceduta = cedi(a, x, argomento); saluto = true; setTimeout(riattacca, 9000).unref(); return risposta.trim() ? Tr`Risponde ${x.nome} appena hai finito. Hai già parlato: non aggiungere altro.` : Tr`Risponde ${x.nome} appena hai finito: di' solo che gli passi la linea, in poche parole.`; } };
   const tools = [riaggancia, ...(altri.length && !ospite ? [passa] : []), ...strumentiPer(giro, '', modo), ...(altri.length ? [contatta(altri, x => nominati(ultimoDetto + ' ' + detto, a.id).some(n => n.id === x.id))] : [])];
   const passati = conv.messaggi(idConv).slice(-12).map(m => `${m.ruolo === 'user' ? Tr('Utente') : a.nome}: ${(m.testo || '').slice(0, 600)}`).join('\n');
-  const ricordi = mem.perTurno(a.id, passati).map(m => '- ' + m.testo).join('\n');
-  const system = carattere(a, Tr`${modo !== 'singolo' ? istruzioniCervello(modo, a) + Tr(' Prima di chiamare consulta_regioni di\' in poche parole che ti serve un momento.') : ''}\n\nState parlando a voce: frasi brevi. ${a.tono || Tr('Tono naturale.')}${ricordi ? Tr`\n\nRicordi:\n${ricordi}` : ''}${passati ? Tr`\n\nConversazione finora:\n${passati}` : ''}`);
+  const ricordi = mem.perTurno(a.id, passati).map(m => '- ' + m.testo).join('\n'), regole = inserto(perTurno(a.id, passati));
+  const system = carattere(a, Tr`${modo !== 'singolo' ? istruzioniCervello(modo, a) + Tr(' Prima di chiamare consulta_regioni di\' in poche parole che ti serve un momento.') : ''}\n\nState parlando a voce: frasi brevi. ${a.tono || Tr('Tono naturale.')}${ricordi ? Tr`\n\nRicordi:\n${ricordi}` : ''}${regole ? '\n\n' + regole : ''}${passati ? Tr`\n\nConversazione finora:\n${passati}` : ''}`);
   let daTenere = null; const fattiOra = new Set(); // ciò che ha chiesto di ricordare, e gli strumenti usati in questo turno
   let daLegare = null; // il lavoro del cervello si lega alla risposta che lo racconta, non al "un attimo" detto prima
   const lega = m => { const k = daLegare; if (!k) return; daLegare = null; m.extra.piano = k.id; m.extra.parti = k.pubblica().parti; if (ctl.signal.aborted) { k.msg = m.id; k.salva(); conv.modifica(m.id, m.testo, m.extra); } else { aggancia(k, m.id); k.dilla = () => { if (chiuso || ws?.readyState !== 1) return false; manda({ realtimeInput: { text: Tr`[Sono arrivati i risultati che mancavano: dilli all'utente in poche parole]\n${racconta(k)}` } }); return true; }; } };
