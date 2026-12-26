@@ -45,7 +45,7 @@ jobs:
       - run: npm ci
       - run: npm run ui
       - name: Tests
-        run: node --import ./test/prima.mjs --test --test-concurrency=2 --test-timeout=240000 "test/*.test.js"
+        run: node --import ./test/prima.mjs --test --test-concurrency=4 --test-timeout=240000 "test/*.test.js"
         env: { CI: '1' }
       - run: npx electron-builder --linux deb --publish never
       - uses: actions/upload-artifact@v7

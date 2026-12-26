@@ -49,3 +49,6 @@ test('le pagine di un PDF si vedono come immagini, a gruppi di sei', { skip: spa
   t += `xref\n0 ${o.length + 1}\n0000000000 65535 f \n${pos.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size ${o.length + 1}/Root 1 0 R>>\nstartxref\n${via}\n%%EOF`; const f = d + '/otto.pdf'; fs.writeFileSync(f, t);
   const { pagine } = await import('../server/anteprima.js'), a = await pagine(f), b = await pagine(f, a.resta); assert.deepEqual([a.pagine.length, a.tutte, a.resta, b.pagine.map(p => p.n), b.resta], [6, 8, 7, [7, 8], null]); assert.equal(misure(Buffer.from(a.pagine[0].img, 'base64')).w, 1000); await assert.rejects(pagine(d + '/logo.png'), /pagine/);
 });
+test('una tabella subito sotto il titolo della presentazione ha la sua diapositiva', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-slide-')); try { const r = await crea({ percorso: d + '/c.pptx', contenuto: '# Spesa\n\n| Voce | Euro |\n|---|---|\n| Pane | 3 |' }); await posa(r.f, r.dati); const t = (await (await import('../server/documenti.js')).testoDi(r.f)).split('\f'); assert.equal(t.length, 2); assert.match(t[0], /Spesa/); assert.match(t[1], /Pane/); } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

@@ -256,7 +256,7 @@ static class Mano {
         if (++n > tetto || q.ElapsedMilliseconds > ms || prof > 60) return; AutomationElement x; try { x = e.GetUpdatedCache(c); } catch { return; }
         var k = x.Cached; string t = k.ControlType == null ? "" : k.ControlType.ProgrammaticName.Replace("ControlType.", ""), nome = (string.IsNullOrEmpty(k.Name) ? k.HelpText : k.Name) ?? ""; if (k.IsOffscreen && prof > 0 && !sciolto) { if (t != "Pane" && t != "Group" && t != "Custom") return; }
         ValuePattern v = null; bool campo = false, area = false; string valore = "";
-        if (t == "Edit" || t == "Document" || t == "ComboBox" || t == "Spinner") { v = Modo<ValuePattern>(x, ValuePattern.Pattern); campo = t == "Edit" || (t == "ComboBox" || t == "Spinner" || t == "Document") && v != null && !v.Current.IsReadOnly; if (t == "Document" && !campo) { string kl = k.ClassName ?? ""; campo = area = kl.Contains("Edit") || kl.Contains("TextBox"); } area |= campo && (t == "Document" || k.BoundingRectangle.Height > 70); if (v != null && !k.IsPassword) try { valore = v.Current.Value ?? ""; } catch { } if (campo && valore == "" && !k.IsPassword) valore = Testo(x, 6000); }
+        if (t == "Edit" || t == "Document" || t == "ComboBox" || t == "Spinner") { v = Modo<ValuePattern>(x, ValuePattern.Pattern); campo = t == "Edit" || (t == "ComboBox" || t == "Spinner" || t == "Document") && v != null && !v.Current.IsReadOnly; if (t == "Document" && !campo) { string kl = k.ClassName ?? ""; campo = area = Scrivibile(kl); } area |= campo && (t == "Document" || k.BoundingRectangle.Height > 70); if (v != null && !k.IsPassword) try { valore = v.Current.Value ?? ""; } catch { } if (campo && valore == "" && !k.IsPassword) valore = Testo(x, 6000); }
         string segno = ""; if (t == "CheckBox" || t == "Button") { var g = Modo<TogglePattern>(x, TogglePattern.Pattern); if (g != null) { if (g.Current.ToggleState == ToggleState.On) segno = "spuntata"; if (t == "Button") t = "Toggle"; } } else if (t == "RadioButton" || t == "TabItem" || t == "ListItem" || t == "TreeItem") { var g = Modo<SelectionItemPattern>(x, SelectionItemPattern.Pattern); if (g != null) try { if (g.Current.IsSelected) segno = "scelta"; } catch { } }
         bool eMenu = false, svela = false; if (t == "MenuItem") { var g = Modo<ExpandCollapsePattern>(x, ExpandCollapsePattern.Pattern); eMenu = g != null && g.Current.ExpandCollapseState != ExpandCollapseState.LeafNode; if (eMenu && menu.Contains(nome.Trim())) { svela = true; try { if (g.Current.ExpandCollapseState != ExpandCollapseState.Expanded) { g.Expand(); Thread.Sleep(150); x = e.GetUpdatedCache(c); } } catch { } } }
         System.Windows.Rect b = k.BoundingRectangle; bool vuoto = b.IsEmpty || double.IsInfinity(b.Width);
@@ -266,6 +266,7 @@ static class Mano {
       }; giro(r, 0, false, false); lock (visti) visti = trovati; return new Dati().Con("elementi", l).Con("testo", scritte).Con("parziale", n > tetto || q.ElapsedMilliseconds > ms);
     }
     static readonly HashSet<string> Utili = new HashSet<string> { "Button", "Toggle", "CheckBox", "RadioButton", "ComboBox", "MenuItem", "TabItem", "Hyperlink", "ListItem", "TreeItem", "Slider", "Spinner", "SplitButton" };
+    static bool Scrivibile(string classe) { return classe != null && (classe.IndexOf("edit", StringComparison.OrdinalIgnoreCase) >= 0 || classe.IndexOf("textbox", StringComparison.OrdinalIgnoreCase) >= 0); }
     static string Testo(AutomationElement e, int max) { var t = Modo<TextPattern>(e, TextPattern.Pattern); if (t == null) return ""; try { return t.DocumentRange.GetText(max) ?? ""; } catch { return ""; } }
     static AutomationElement Suo(int k) { lock (visti) { if (k < 0 || k >= visti.Count) throw new Exception("?"); return visti[k]; } }
     /** Vero se il programma ha accettato. Un pulsante che apre una finestra può non rispondere finché non la chiudi: si aspetta un secondo e mezzo e basta. */
@@ -277,7 +278,12 @@ static class Mano {
         } catch { } risposto = true;
       }); t.IsBackground = true; t.Start(); t.Join(1500); return ok || !risposto;
     }
-    public static object Scrivi(int k, string testo) { AutomationElement e = Suo(k); if (e.Current.IsPassword) throw new Exception("password"); var v = Modo<ValuePattern>(e, ValuePattern.Pattern); if (v == null || v.Current.IsReadOnly) return false; try { v.SetValue(testo ?? ""); return (v.Current.Value ?? "").Replace("\r\n", "\n").Replace('\r', '\n') == (testo ?? "").Replace("\r\n", "\n"); } catch { return false; } }
+    /** I campi a più righe non hanno un "valore" da impostare: si scrive nella finestra del campo, e si rilegge. */
+    static bool Riempi(AutomationElement e, string testo) {
+      IntPtr h = new IntPtr(e.Current.NativeWindowHandle), r; if (h == IntPtr.Zero || !Scrivibile(e.Current.ClassName) || !e.Current.IsEnabled || (GetWindowLongPtr(h, -16).ToInt64() & 0x800) != 0) return false;
+      SendMessageTimeoutTesto(h, 0x000C, IntPtr.Zero, testo.Replace("\r\n", "\n").Replace("\n", "\r\n"), 2, 2000, out r); return Testo(e, testo.Length + 1000).Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd('\n') == testo.Replace("\r\n", "\n").TrimEnd('\n');
+    }
+    public static object Scrivi(int k, string testo) { AutomationElement e = Suo(k); if (e.Current.IsPassword) throw new Exception("password"); var v = Modo<ValuePattern>(e, ValuePattern.Pattern); if (v == null) return Riempi(e, testo ?? ""); if (v.Current.IsReadOnly) return false; try { v.SetValue(testo ?? ""); return (v.Current.Value ?? "").Replace("\r\n", "\n").Replace('\r', '\n') == (testo ?? "").Replace("\r\n", "\n"); } catch { return false; } }
   }
 
   /* ---------- user32 e compagni ---------- */
@@ -313,6 +319,7 @@ static class Mano {
   [DllImport("user32")] static extern bool AttachThreadInput(uint a, uint b, bool si);
   [DllImport("kernel32")] static extern uint GetCurrentThreadId();
   [DllImport("user32")] static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr SendMessageTimeoutTesto(IntPtr h, uint m, IntPtr w, string l, uint come, uint ms, out IntPtr r);
   [DllImport("user32")] static extern bool ShowWindowAsync(IntPtr h, int c);
   [DllImport("user32")] static extern bool SetWindowPos(IntPtr h, IntPtr dopo, int x, int y, int w, int a, uint f);
   [DllImport("user32")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);

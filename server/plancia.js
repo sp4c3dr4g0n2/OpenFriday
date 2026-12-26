@@ -39,7 +39,7 @@ export async function programmi() {
 }
 /** Ciò che serve alla zona del PC. `dopo` è l'ora dell'ultima misura che chi chiede ha già. */
 export async function misure({ dopo = 0, giorno = false } = {}, locale) {
-  visto = Date.now(); if (!ultimo || Date.now() - ultimo.x.t > 4000) ultimo = await campiona(); const l = giorno ? rade : fitte; return { ora: Date.now(), storia: l.filter(x => x.t > dopo), adesso: ultimo.s, gradiCpu: ultimo.x.gradiCpu, nuclei: os.cpus().length, acceso: Math.round(os.uptime()), ...(locale ? { programmi: await programmi() } : {}) };
+  const comincia = !guardata(); visto = Date.now(); if (!ultimo || comincia || Date.now() - ultimo.x.t > 4000) ultimo = await campiona(); const l = giorno ? rade : fitte; return { ora: Date.now(), storia: l.filter(x => x.t > dopo), adesso: ultimo.s, gradiCpu: ultimo.x.gradiCpu, nuclei: os.cpus().length, acceso: Math.round(os.uptime()), ...(locale ? { programmi: await programmi() } : {}) };
 }
 
 /* ---------- finestre ---------- */
