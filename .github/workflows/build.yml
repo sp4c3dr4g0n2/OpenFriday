@@ -24,6 +24,8 @@ jobs:
       - run: npm run ui
       - name: Build the installer
         run: npx electron-builder --win nsis --x64 --publish never
+      - name: Only what is needed is in the package
+        run: node scripts/contenuto.mjs
       - name: Install it, open it, close it, remove it
         shell: pwsh
         run: ./scripts/prova-pacchetto.ps1
@@ -61,6 +63,8 @@ jobs:
         run: node --import ./test/prima.mjs --test --test-concurrency=4 --test-timeout=240000 "test/*.test.js"
         env: { CI: '1' }
       - run: npx electron-builder --linux deb --publish never
+      - name: Only what is needed is in the package
+        run: node scripts/contenuto.mjs
       - uses: actions/upload-artifact@v7
         with: { name: linux, path: release/*.deb }
   release:

@@ -64,7 +64,9 @@
       "LICENSE",
       "NOTICE.md",
       "!**/*.map",
-      "!node_modules/**/{test,tests,example,examples,docs}/**"
+      "!node_modules/**/{test,tests,example,examples,docs}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/!(${platform})/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/*/arm64/**"
     ],
     "asar": true,
     "asarUnpack": [
@@ -136,11 +138,7 @@
           }
         }
       },
-      "syncDesktopName": true,
-      "files": [
-        "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**"
-      ]
+      "syncDesktopName": true
     },
     "win": {
       "target": [
@@ -152,11 +150,7 @@
         }
       ],
       "icon": "desktop/icone/256x256.png",
-      "executableName": "OpenFryday",
-      "files": [
-        "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
-      ]
+      "executableName": "OpenFryday"
     },
     "nsis": {
       "oneClick": true,
