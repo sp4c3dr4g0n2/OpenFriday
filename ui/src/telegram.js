@@ -11,4 +11,6 @@ export const vibra = (tipo = 'light') => manda('web_app_trigger_haptic_feedback'
 export function pronta(fondo) {
   manda('iframe_ready', { reload_supported: false }); manda('web_app_ready'); manda('web_app_expand'); for (const t of ['web_app_set_header_color', 'web_app_set_background_color', 'web_app_set_bottom_bar_color']) manda(t, { color: fondo }); manda('web_app_setup_swipe_behavior', { allow_vertical_swipe: false }); manda('web_app_request_viewport');
 }
+/** Un indirizzo esterno: Telegram lo apre nel browser, senza chiudere questa pagina. */
+export const fuori = url => { if (P || window.parent !== window) manda('web_app_open_link', { url }); else window.open(url, '_blank', 'noopener'); };
 export const indietro = si => manda('web_app_setup_back_button', { is_visible: si });

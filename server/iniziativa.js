@@ -1,4 +1,4 @@
-// Quando Friday ti telefona senza che tu glielo abbia chiesto. Poche ragioni, un tetto al giorno, mai nelle ore di silenzio e mai se sei davanti al PC.
+// Quando Friday ti telefona senza che tu glielo abbia chiesto. Poche ragioni, un tetto al giorno che si può togliere, mai nelle ore di silenzio e mai se sei davanti al PC.
 // Decide il programma, non il modello: chi parla sa solo perché chiama.
 import { Tr } from './lingua.js';
 import { db } from './db.js'; import { cfg, salva, agente as trova } from './config.js'; import { bus } from './bus.js';
@@ -9,12 +9,12 @@ export const MOTIVI = { decisione: { nome: Tr('Mi serve una tua decisione'), che
 const oggi = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
 export const fatteOggi = () => p('SELECT count(*) n FROM chiamate_sue WHERE quando>=?').get(oggi()).n, ultima = () => p('SELECT * FROM chiamate_sue ORDER BY id DESC LIMIT 1').get();
 export const stato = () => ({ ...cfg.chiamate.sola, oggi: fatteOggi(), ragioni: Object.entries(MOTIVI).map(([id, m]) => ({ id, ...m, accesa: cfg.chiamate.sola.motivi[id] !== false })), storia: p('SELECT quando, perche, motivo FROM chiamate_sue ORDER BY id DESC LIMIT 8').all() });
-export function imposta({ attiva, max, motivi }) { const s = cfg.chiamate.sola; if (typeof attiva === 'boolean') s.attiva = attiva; if (max !== undefined) { const n = Math.round(+max); if (!(n >= 1 && n <= 10)) throw new Error(Tr('Da 1 a 10 chiamate al giorno')); s.max = n; } for (const k in MOTIVI) if (typeof motivi?.[k] === 'boolean') s.motivi[k] = motivi[k]; salva(); return stato(); }
+export function imposta({ attiva, max, motivi }) { const s = cfg.chiamate.sola; if (typeof attiva === 'boolean') s.attiva = attiva; if (max !== undefined) { const n = Math.round(+max); if (!(n >= 0 && n <= 10)) throw new Error(Tr('Da 1 a 10 chiamate al giorno, oppure 0 per nessun limite')); s.max = n; } for (const k in MOTIVI) if (typeof motivi?.[k] === 'boolean') s.motivi[k] = motivi[k]; salva(); return stato(); }
 /** true: è davanti al PC. null: non si può sapere. */
 const alPc = async () => { try { return (await import('./presenza.js')).alPc(); } catch { return null; } };
 /** Restituisce { ok } oppure il perché no: chi la usa ha già dato l'avviso normale, quindi non si perde niente. */
 export async function chiamaDaSola({ perche, agente, motivo, testo = '', conv = null }) {
-  const s = cfg.chiamate.sola, no = x => ({ ok: false, perche: x }); if (!MOTIVI[perche] || !s.attiva || s.motivi[perche] === false) return no(Tr('per questo non chiama')); if (silenzio(cfg.chiamate)) return no(Tr('sono ore di silenzio')); if (fatteOggi() >= s.max) return no(Tr`ha già chiamato ${s.max} volte oggi`);
+  const s = cfg.chiamate.sola, no = x => ({ ok: false, perche: x }); if (!MOTIVI[perche] || !s.attiva || s.motivi[perche] === false) return no(Tr('per questo non chiama')); if (silenzio(cfg.chiamate)) return no(Tr('sono ore di silenzio')); if (s.max && fatteOggi() >= s.max) return no(Tr`ha già chiamato ${s.max} volte oggi`);
   const qui = await alPc(); if (qui || qui === null && ['impegno', 'finito'].includes(perche)) return no(Tr('l\'utente è al PC')); const r = await squilla({ agente: trova(agente)?.id || cfg.agente, motivo, testo, conv, sua: perche });
   if (r.ok) p('INSERT INTO chiamate_sue(quando,perche,motivo) VALUES(?,?,?)').run(Date.now(), perche, String(motivo).slice(0, 160)); return r;
 }

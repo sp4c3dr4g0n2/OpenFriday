@@ -13,7 +13,7 @@ const pulito = (t, n) => String(t || '').replace(/[#*_`>|]/g, '').replace(/\s+/g
 export async function squilla({ agente, motivo, testo = '', conv: c = null, chiesta = false, sua = '' }) {
   const no = perche => ({ ok: false, perche }), ora = Date.now(); if (!cfg.chiamate.attive) return no(Tr('le chiamate sono spente nelle impostazioni')); if (!cfg.provider.gemini.chiave) return no(Tr('per parlare serve la chiave di Gemini'));
   const { attivi } = await motore(); if (viva || [...attivi.values()].some(x => x.giro.origine === 'voce')) return no(Tr('c\'è già una chiamata'));
-  if (!chiesta) { if (silenzio(cfg.chiamate)) return no(Tr`sono ore di silenzio (${cfg.chiamate.da}-${cfg.chiamate.a})`); while (spontanee[0] < ora - 36e5) spontanee.shift(); if (spontanee.length >= 4) return no(Tr('ha già chiamato quattro volte nell\'ultima ora')); spontanee.push(ora); }
+  if (!chiesta) { if (silenzio(cfg.chiamate)) return no(Tr`sono ore di silenzio (${cfg.chiamate.da}-${cfg.chiamate.a})`); while (spontanee[0] < ora - 36e5) spontanee.shift(); if (cfg.chiamate.sola.max && spontanee.length >= 4) return no(Tr('ha già chiamato quattro volte nell\'ultima ora')); spontanee.push(ora); }
   const v = viva = { id: crypto.randomBytes(6).toString('hex'), agente: cfg.agenti.some(a => a.id === agente) ? agente : cfg.agente, motivo: pulito(motivo, 160) || Tr('Ho qualcosa da dirti'), testo: String(testo || '').slice(0, 6000), conv: c, sua, stato: 'squilla', timer: [] };
   emetti('chiamata', { ...mostra(v), stato: 'squilla' }); console.log('@squilla ' + JSON.stringify(mostra(v)));
   // Una notifica suona una volta sola: per farla squillare la si ripete, sempre sullo stesso avviso.

@@ -1,4 +1,10 @@
-**It rings your real phone, and it opens inside Telegram.**
+**Set up phone calls while you are away from the PC.**
+
+- **`/telefono` in the bot** guides you through connecting Linphone, and opens the form inside Telegram. It tells you at once whether the name and password are right.
+- **`/apri` turns the Mini App on** if it is off, after asking you. `/spegni_app` turns it off.
+- **No limit on calls, if you want.** Settings → Calls has "No limit" next to the daily number, and quiet hours can be removed with one button or by asking.
+
+New in 3.25:
 
 - **Real calls, without Tailscale.** Connect a VoIP app such as Linphone (free): Friday rings your phone on any network, even with the screen locked, and you can call it back. Settings → Calls walks you through it. It can call only your address and answers only that one.
 - **It can call on its own**, at most three times a day and never in quiet hours: when a goal is stuck until you decide, when something is wrong with the PC, when a reminder goes off while you are away, when a long job is done. You choose the reasons. Say "don't call me for this" and it stops.

@@ -3,6 +3,10 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['3.26.0', Tr('Si collega anche da fuori casa'), [
+    [Tr('Linphone dal telefono'), Tr('Scrivi /telefono al bot di Telegram: ti guida e apre il modulo lì dentro. Se la Mini App è spenta, chiede se accenderla.'), { impostazioni: 'chiamate' }],
+    [Tr('Chiamate senza limiti'), Tr('Puoi togliere il tetto al giorno e le ore di silenzio, dalle impostazioni o a parole.'), { scrivi: Tr('Togli le ore di silenzio alle chiamate') }],
+  ]],
   ['3.25.0', Tr('Ti chiama davvero'), [
     [Tr('Squilla il telefono vero'), Tr('Con un\'app VoIP come Linphone, gratuita, Friday ti chiama su qualsiasi rete, anche a schermo bloccato e senza Tailscale. Puoi chiamarla anche tu. Servono due account: la pagina ti guida.'), { impostazioni: 'chiamate' }],
     [Tr('Chiama di sua iniziativa'), Tr('Solo quando serve: una tua decisione, un problema del PC, un promemoria mentre sei via, un lavoro lungo finito. Al massimo tre volte al giorno, mai nelle ore di silenzio. Se una chiamata non serviva, dille "per questo non chiamarmi".'), { impostazioni: 'chiamate' }],

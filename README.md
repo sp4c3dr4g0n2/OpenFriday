@@ -62,7 +62,7 @@ Some features use other programs, if they are there:
 - **Deck.** A full-screen dashboard on every monitor: the PC, the bridge, the day.
 - **Companion.** The core in miniature, always on top. One click opens a small chat, and it can look at what you are looking at.
 - **Phone, Telegram, Discord.** The same assistant from the browser on your phone, installable as an app, or from a bot. A light version opens inside the Telegram chat, from any network: chat, PC remote control, agenda and voice.
-- **Real phone calls, for free.** With a VoIP app such as Linphone, Friday rings your phone on any network, even with the screen locked, and you can call it back. It can also call on its own when it needs a decision, when something is wrong with the PC or when a long job is done: at most three times a day, never in quiet hours, and you choose the reasons.
+- **Real phone calls, for free.** With a VoIP app such as Linphone, Friday rings your phone on any network, even with the screen locked, and you can call it back. It can also call on its own when it needs a decision, when something is wrong with the PC or when a long job is done: at most three times a day unless you remove the limit, never in quiet hours, and you choose the reasons.
 
 ![Ultron with Brain Mode open: each region is a role, with the model assigned to it](docs/brain.jpg)
 
@@ -92,7 +92,7 @@ Read this part. The defaults favour convenience.
 - **Your home network is trusted by default.** From another device on the same local network, OpenFriday opens without a password, and whoever opens it can command your PC. Addresses outside private networks are refused. If you share your network with others, set a password or turn it off in Settings → Remote access.
 - **A web page can contain hidden instructions** aimed at the agent. With full autonomy that is a real risk.
 - **Your data stays on your PC**: `~/.local/share/openfriday` on Linux, `%APPDATA%\OpenFriday\dati` on Windows. What you write goes to the services you choose as models. To keep everything local, assign an Ollama model to the agent and to every role in Brain Mode.
-- **The Telegram Mini App is off by default.** When you turn it on, OpenFriday downloads `cloudflared` and opens a temporary Cloudflare address for that page only. Only the Telegram IDs you authorised get in, checked with Telegram's signature. Cloudflare runs the connection and can technically read the traffic. Settings, keys and room recordings cannot be reached from there.
+- **The Telegram Mini App is off by default.** When you turn it on, OpenFriday downloads `cloudflared` and opens a temporary Cloudflare address for that page only. Only the Telegram IDs you authorised get in, checked with Telegram's signature. Cloudflare runs the connection and can technically read the traffic. Settings, keys and room recordings cannot be reached from there, except for connecting the VoIP phone. An authorised person can also turn the page on and off from the bot (`/apri`, `/spegni_app`).
 - **VoIP calls** go through the SIP service you choose. Friday can call only your address and answers only that one. Audio is encrypted when the app allows it; you can require it.
 - **There is no telemetry.**
 

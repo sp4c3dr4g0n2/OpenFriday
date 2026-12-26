@@ -67,6 +67,8 @@ export function imposta(d) {
   if (d.utente !== undefined) { const u = String(d.utente).trim().replace(/^sips?:/i, ''), [nome, dom] = u.split('@'); if (dom && dom.toLowerCase() !== n.server) { if (!/^[a-z0-9.-]{3,120}$/i.test(dom)) throw new Error(Tr('L\'indirizzo di Friday non è scritto bene')); n.server = dom.toLowerCase(); } if (nome && !indirizzo(nome, n.server)) throw new Error(Tr('L\'indirizzo di Friday non è scritto bene')); n.utente = nome; }
   if (d.password) n.password = String(d.password); if (d.tu !== undefined) { n.tu = d.tu ? indirizzo(d.tu, n.server) : ''; if (d.tu && !n.tu) throw new Error(Tr('Il tuo indirizzo non è scritto bene: per esempio nome@sip.linphone.org')); }
   if (['tls', 'tcp'].includes(d.trasporto)) n.trasporto = d.trasporto; if (d.porta !== undefined) { n.porta = d.porta ? Math.round(+d.porta) : 0; if (n.porta && !(n.porta > 0 && n.porta < 65536)) throw new Error(Tr('La porta va da 1 a 65535')); } if (['possibile', 'sempre'].includes(d.cifra)) n.cifra = d.cifra;
+  // Su Linphone i nomi sono minuscoli, ma le tastiere dei telefoni mettono la maiuscola da sole.
+  if (n.server === 'sip.linphone.org') n.utente = n.utente.toLowerCase(); if (/@sip\.linphone\.org$/.test(n.tu)) n.tu = n.tu.toLowerCase();
   if (n.tu && n.tu === `sip:${n.utente}@${n.server}`) throw new Error(Tr('Servono due account diversi: uno per Friday e uno per te')); if (n.attivo && (!n.utente || !(n.password))) throw new Error(Tr('Prima scrivi nome e password dell\'account di Friday'));
-  const riparte = ['attivo', 'server', 'utente', 'password', 'trasporto', 'porta'].some(k => n[k] !== c[k]); Object.assign(c, n); salva(); if (riparte) { esito = null; avvia(); } else cambiato(); return stato();
+  const riparte = ['attivo', 'server', 'utente', 'password', 'trasporto', 'porta'].some(k => n[k] !== c[k]) || n.attivo && (!t || !!t.errore); Object.assign(c, n); salva(); if (riparte) { esito = null; avvia(); } else cambiato(); return stato();
 }

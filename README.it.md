@@ -216,7 +216,8 @@ Impostazioni → Telegram e Discord: incolli il token del bot e il tuo ID, che i
 Impostazioni → Telegram e Discord → "Apri OpenFriday da Telegram". Nella chat col bot compare un pulsante che apre una versione leggera del programma, da qualsiasi rete e senza Tailscale: chat con gli agenti, foto, consensi, telecomando del PC (schermi, volume, lettore, blocco, protocolli), agenda, liste e chiamata a voce.
 
 - **Chi entra**: solo gli ID già autorizzati nel bot. Telegram firma l'identità di chi apre la pagina e il PC controlla la firma a ogni ingresso; chi viene tolto dall'elenco resta fuori subito.
-- **Che cosa non si può fare da lì**: cambiare impostazioni, chiavi, connettori e autonomia, o ascoltare le registrazioni della stanza.
+- **Che cosa non si può fare da lì**: cambiare chiavi, connettori, autonomia e le altre impostazioni, o ascoltare le registrazioni della stanza. L'unica eccezione è il telefono VoIP, che si può collegare anche da fuori casa.
+- **Accenderla da fuori casa**: scrivi `/apri` al bot. Se è spenta ti chiede se accenderla; `/spegni_app` la spegne.
 - **Come passa il traffico**: attraverso un collegamento temporaneo di Cloudflare. La prima volta il programma scarica `cloudflared` (circa 40 MB) e ne controlla l'impronta. Il tratto è cifrato, ma Cloudflare, che lo gestisce, tecnicamente può leggerlo. L'indirizzo cambia a ogni avvio e il pulsante si aggiorna da solo.
 - È un servizio gratuito senza garanzie: se cade, il programma lo riapre. Il PC deve essere acceso.
 
@@ -240,16 +241,18 @@ Con un'app VoIP Friday ti chiama su qualsiasi rete, anche a schermo bloccato, co
 2. Installa Linphone sul telefono ed entra con il tuo.
 3. In Impostazioni → Chiamate → Telefono VoIP scrivi l'account di Friday, la sua password e il tuo indirizzo, poi premi "Chiamami adesso".
 
+Non sei al PC? Scrivi `/telefono` al bot: ti guida e apre il modulo dentro Telegram.
+
 Puoi anche chiamarla tu, dall'app. Friday può chiamare solo il tuo indirizzo e risponde solo a quello. Il collegamento al server è cifrato, e l'audio lo è quando l'app lo permette; con "Solo cifrato" rifiuta le chiamate in chiaro. Con un altro servizio SIP cambi server, porta e collegamento.
 
 ### Quando ti chiama
 
 - **Ti chiama lei**: "chiamami alle 18 per la palestra", "svegliami domani alle 7", "chiamami quando hai finito". Vale anche per Agenda e Automazioni, con l'interruttore "Chiamami". Squillano il PC, anche a finestra chiusa, e i telefoni con le notifiche attive; il primo che risponde prende la chiamata.
-- **Ti chiama di sua iniziativa**, al massimo tre volte al giorno, solo quando serve: un obiettivo è fermo finché non decidi, qualcosa non va sul PC, un promemoria scatta mentre sei via, è finito un lavoro lungo. Non lo fa nelle ore di silenzio né mentre sei al PC, dove basta un avviso. Motivi e tetto si scelgono in Impostazioni → Chiamate. Se una chiamata non serviva, dille "per questo non chiamarmi".
+- **Ti chiama di sua iniziativa** solo quando serve, al massimo tre volte al giorno se non togli il limite: un obiettivo è fermo finché non decidi, qualcosa non va sul PC, un promemoria scatta mentre sei via, è finito un lavoro lungo. Non lo fa nelle ore di silenzio né mentre sei al PC, dove basta un avviso. Motivi e tetto si scelgono in Impostazioni → Chiamate. Se una chiamata non serviva, dille "per questo non chiamarmi".
 - **La chiami tu**: pulsante con la cornetta, oppure tieni premuta l'icona dell'app sul telefono → "Chiama Friday".
 - **Rispondi o rifiuti** anche dalla notifica del PC. Se rifiuti, il messaggio non si perde: arriva scritto.
 - **Se non rispondi** entro 45 secondi resta una notifica di chiamata persa, a scelta anche su Telegram. "Tra 10 minuti" la fa richiamare.
-- **Ore di silenzio** (23:00–7:30): automazioni e compiti non chiamano. Le chiamate a un'ora scelta da te arrivano sempre.
+- **Ore di silenzio** (23:00–7:30): automazioni e compiti non chiamano. Si cambiano o si tolgono anche a parole: "togli le ore di silenzio". Le chiamate a un'ora scelta da te arrivano sempre.
 
 Serve il PC acceso. Senza telefono VoIP deve anche essere raggiungibile, in casa o con Tailscale, e sul telefono lo squillo è una notifica che si ripete, non una suoneria continua: con "Non disturbare" non suona, quindi non affidarle da sola una sveglia importante. Durante la chiamata lo schermo deve restare acceso.
 
