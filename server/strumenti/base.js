@@ -6,16 +6,22 @@ import { carica } from '../raccolte.js';
 import { corri } from './file.js';
 import { sistema } from '../sistema.js';
 /** Comanda i lettori aperti con lo standard MPRIS, lo stesso dei tasti multimediali. */
+/** Un lettore chiuso in uno snap, come Firefox su Ubuntu, obbedisce solo a chi non ha un proprio profilo di sicurezza: se ci rifiuta, la stessa richiesta passa dal gestore dei servizi dell'utente. */
+async function lettore(...a) { const c = ['--user', ...a], r = await corri('busctl', c); if (r.ok || !/denied|negat/i.test(r.err + r.out)) return r; const x = await corri('systemd-run', ['--user', '--quiet', '--pipe', '--wait', '--collect', 'busctl', ...c]); return x.ok ? x : r; }
+const lettori = async () => (await corri('busctl', ['--user', '--list', '--no-legend', '--no-pager'])).out.split('\n').map(r => r.split(/\s+/)[0]).filter(n => n.startsWith('org.mpris.MediaPlayer2.'));
 /** Che cosa sta suonando: lo dicono i lettori stessi (browser compresi), senza ascoltare niente. */
 async function suona() {
-  const l = (await corri('busctl', ['--user', '--list', '--no-legend', '--no-pager'])).out.split('\n').map(r => r.split(/\s+/)[0]).filter(n => n.startsWith('org.mpris.MediaPlayer2.')), r = await Promise.all(l.map(async n => { const x = async k => { const o = await corri('busctl', ['--user', '--json=short', 'get-property', n, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', k]); try { return JSON.parse(o.out).data; } catch { return null; } }, [s, m] = await Promise.all([x('PlaybackStatus'), x('Metadata')]), v = k => [].concat(m?.[k]?.data ?? []).join(', '); return { da: n.slice(23).split('.')[0], s, titolo: v('xesam:title'), artista: v('xesam:artist'), album: v('xesam:album') }; }));
+  const l = await lettori(), r = await Promise.all(l.map(async n => { const x = async k => { const o = await lettore('--json=short', 'get-property', n, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', k); try { return JSON.parse(o.out).data; } catch { return null; } }, [s, m] = await Promise.all([x('PlaybackStatus'), x('Metadata')]), v = k => [].concat(m?.[k]?.data ?? []).join(', '); return { da: n.slice(23).split('.')[0], s, titolo: v('xesam:title'), artista: v('xesam:artist'), album: v('xesam:album') }; }));
   const c = r.filter(x => x.titolo).sort((a, b) => (b.s === 'Playing') - (a.s === 'Playing')); if (!c.length) return Tr('Nessun lettore dice che cosa sta suonando. Per riconoscere un brano che si sente nella stanza non c\'è uno strumento: dillo, senza accendere l\'ascolto.');
   return c.map(x => Tr`${x.s === 'Playing' ? Tr('Sta suonando') : Tr('In pausa')}: ${x.titolo}${x.artista ? Tr` di ${x.artista}` : ''}${x.album ? ` (${x.album})` : ''}, da ${x.da}`).join('\n');
 }
 async function media(metodo) {
-  const l = (await corri('busctl', ['--user', '--list', '--no-legend', '--no-pager'])).out.split('\n').map(r => r.split(/\s+/)[0]).filter(n => n.startsWith('org.mpris.MediaPlayer2.')); if (!l.length) throw new Error(Tr('Nessun lettore aperto'));
-  const stato = async n => (await corri('busctl', ['--user', 'get-property', n, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'PlaybackStatus'])).out, s = await Promise.all(l.map(stato)), i = Math.max(0, s.findIndex(x => x.includes('Playing')));
-  const r = await corri('busctl', ['--user', 'call', l[i], '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', metodo]); if (!r.ok) throw new Error(r.err); return Tr('Fatto: ') + l[i].slice(23);
+  const l = await lettori(); if (!l.length) throw new Error(Tr('Nessun lettore aperto'));
+  const stato = async n => (await lettore('get-property', n, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'PlaybackStatus')).out, s = await Promise.all(l.map(stato)), suona = l.filter((_, i) => /Playing/.test(s[i])), muto = s.every(x => !x);
+  // La pausa vale per tutto ciò che suona; se non suona niente non c'è niente da fermare.
+  if (metodo === 'Pause' && !suona.length && !muto) throw new Error(Tr('Nessun lettore sta suonando'));
+  const chi = metodo === 'Pause' && suona.length ? suona : [suona[0] || l[Math.max(0, s.findIndex(x => /Paused/.test(x)))]], esiti = await Promise.all(chi.map(n => lettore('call', n, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', metodo))), ok = chi.filter((_, i) => esiti[i].ok);
+  if (!ok.length) throw new Error(esiti[0].err); return Tr('Fatto: ') + ok.map(n => n.slice(23)).join(', ');
 }
 const S = d => ({ type: 'string', description: d }), ogg = (p, r = Object.keys(p)) => ({ type: 'object', properties: p, required: r });
 /** "Crea una cartella Ricette con dentro la carbonara": un modello piccolo ne fa una skill e poi dice che il file c'è. */

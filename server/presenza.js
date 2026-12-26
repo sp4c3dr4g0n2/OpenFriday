@@ -24,6 +24,8 @@ async function tornato(da, come) {
 const soglia = () => +process.env.OPENFRIDAY_ASSENZA || cfg.presenza.minuti * 60e3;
 export function vivo() { const da = mosso, ora = Date.now(); if (bloccato) return; mosso = ora; if (ora - da >= soglia()) return tornato(da, 'mossa'); }
 export function blocco(si) { const ora = Date.now(); if (si) { bloccato ||= ora; return; } if (!bloccato) return; const da = Math.min(mosso, bloccato); bloccato = 0; mosso = ora; if (ora - da >= soglia()) return tornato(da, 'blocco'); }
+/** È davanti al PC adesso? null se qui non si può sapere. */
+export const alPc = () => !viva || !guardia && !togli ? null : !bloccato && Date.now() - mosso < 3 * 60e3;
 export const recente = (ora = Date.now()) => ultimo?.voci.length && ora - ultimo.a < 2 * 36e5 ? ultimo : null;
 /** Per chi chiede "quando sono tornato?". */
 export const racconto = () => { const o = t => new Date(t).toLocaleString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' }); return !viva ? '' : ultimo ? Tr`L'utente è tornato al PC ${o(ultimo.a)}, dopo ${ultimo.durata} di assenza.${ultimo.voci.length ? Tr` Mentre era via: ${ultimo.voci.map(v => v.titolo).join('; ')}.` : Tr(' Mentre era via non è successo niente.')}` : Tr`Da quando OpenFriday è acceso l'utente non si è mai allontanato per più di ${cfg.presenza.minuti} minuti.`; };

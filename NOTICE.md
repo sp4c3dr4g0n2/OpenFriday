@@ -19,6 +19,14 @@ OpenFriday started from the ideas of these two projects and was then rewritten f
 
 Licence texts: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+## Programs downloaded only if you turn on a feature
+
+| What | When | Licence |
+|---|---|---|
+| [cloudflared](https://github.com/cloudflare/cloudflared) 2026.12.2, from its official releases, with its checksum verified | When you turn on the Telegram Mini App | Apache 2.0 |
+
+Voice calls use [opusscript](https://github.com/abalabahaha/opusscript) (MIT), which contains [libopus](https://opus-codec.org/) (BSD 3-Clause).
+
 The libraries the program uses are listed in `package.json` and are downloaded by `npm install`, each under its own licence.
 
-Names such as Gemini, NVIDIA, Ollama, Telegram, Discord, Windows and KDE belong to their owners.
+Names such as Gemini, NVIDIA, Ollama, Telegram, Discord, Cloudflare, Linphone, Windows and KDE belong to their owners.

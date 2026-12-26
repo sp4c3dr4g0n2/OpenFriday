@@ -57,7 +57,11 @@ const base = () => ({
     gemini: { tipo: 'gemini-live', nome: 'Gemini Live', chiave: '', modello: 'gemini-4-live', scritto: 'gemini-3.8-live', ragionamento: 'MINIMAL', lingua: PARLATA, ricercaGoogle: false },
   },
   agenti: structuredClone(AGENTI_BASE), agente: 'friday',
-  chiamate: { attive: true, da: '23:00', a: '07:30', telegram: false },
+  chiamate: { attive: true, da: '23:00', a: '07:30', telegram: false, sola: { attiva: true, max: 3, motivi: { decisione: true, guasto: true, impegno: true, finito: true } } },
+  // OpenFriday dentro Telegram, raggiunto da un collegamento temporaneo.
+  mini: { attiva: false },
+  // Il telefono: un account VoIP per Friday e l'indirizzo del tuo.
+  voip: { attivo: false, server: 'sip.linphone.org', porta: 0, trasporto: 'tls', utente: '', password: '', tu: '', cifra: 'possibile', istanza: '' },
   // modo: "singolo" un modello solo, "auto" apre il cervello quando serve, "sempre" Brain Mode acceso.
   cervello: { modo: 'auto', revisione: true, riflessione: false, riserve: true, migliora: true, esperienza: true, imparato: {}, ruoli: Object.fromEntries(REGIONI.map(r => [r.id, 'auto'])) },
   voce: { sensibilita: 0.15, varianti: {}, parole: [], predefinite: true },
@@ -132,12 +136,12 @@ export function pubblica() {
   const c = structuredClone(cfg);
   for (const p of Object.values(c.provider)) if ('chiave' in p) { p.chiavePresente = !!p.chiave; delete p.chiave; }
   for (const b of Object.values(c.bot)) { b.tokenPresente = !!b.token; delete b.token; }
-  c.remoto.passwordPresente = !!c.remoto.password; delete c.remoto.password;
+  c.remoto.passwordPresente = !!c.remoto.password; delete c.remoto.password; c.voip.passwordPresente = !!c.voip.password; delete c.voip.password; delete c.voip.istanza;
   c.mcp = c.mcp.map(m => ({ ...m, env: m.env ? Object.keys(m.env) : [], intestazioni: m.intestazioni ? Object.keys(m.intestazioni) : [] }));
   return c;
 }
 export function segreti() {
-  return [...Object.values(cfg.provider).map(p => p.chiave), cfg.bot.telegram.token, cfg.bot.discord.token,
+  return [...Object.values(cfg.provider).map(p => p.chiave), cfg.bot.telegram.token, cfg.bot.discord.token, cfg.voip.password,
     ...cfg.mcp.flatMap(m => [...Object.values(m.env || {}), ...Object.values(m.intestazioni || {})])].filter(s => s && s.length > 7);
 }
 export const pulisci = t => segreti().reduce((s, k) => s.replaceAll(k, '•••'), String(t));

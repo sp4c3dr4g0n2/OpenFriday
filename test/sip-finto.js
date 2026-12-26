@@ -1,0 +1,23 @@
+// Un centralino SIP finto: registra solo chi dimostra la password, e passa i messaggi da un telefono all'altro come farebbe un server vero.
+import net from 'node:net'; import tls from 'node:tls'; import crypto from 'node:crypto';
+const h = (a, t) => crypto.createHash(a).update(t).digest('hex'), testata = (m, n) => m.match(new RegExp(`^${n}\\s*:\\s*(.*)$`, 'im'))?.[1].trim() || '';
+export async function centralino({ utenti, dominio = '127.0.0.1', cert, alg = 'MD5', pubblico, muta } = {}) {
+  const log = [], posti = new Map(), rami = new Map(), socks = new Set(), nonce = crypto.randomBytes(8).toString('hex');
+  const suono = s => { socks.add(s); let b = ''; s.setEncoding('utf8'); s.on('error', () => {}); s.on('close', () => { socks.delete(s); for (const [u, x] of posti) if (x.s === s) posti.delete(u); }); s.on('data', d => { b += d; for (;;) { b = b.replace(/^[\r\n]+/, ''); const i = b.indexOf('\r\n\r\n'); if (i < 0) return; const n = +(b.slice(0, i).match(/^(?:content-length|l)\s*:\s*(\d+)/im)?.[1] || 0); if (b.length < i + 4 + n) return; const m = b.slice(0, i + 4 + n); b = b.slice(i + 4 + n); tratta(s, m); } }); };
+  const risposta = (s, m, codice, frase, extra = []) => s.write([`SIP/2.0 ${codice} ${frase}`, ...m.match(/^(?:via|v)\s*:.*$/gim).map((v, i) => i ? v : v.replace(/;rport(?=;|$)/, `;rport=${pubblico?.porta || s.remotePort};received=${pubblico?.ip || '127.0.0.1'}`)), 'From: ' + testata(m, 'from'), 'To: ' + testata(m, 'to') + (/;tag=/.test(testata(m, 'to')) ? '' : ';tag=srv'), 'Call-ID: ' + testata(m, 'call-id'), 'CSeq: ' + testata(m, 'cseq'), ...extra, 'Content-Length: 0', '', ''].join('\r\n'));
+  const provato = (m, metodo) => { const a = testata(m, metodo === 'REGISTER' ? 'authorization' : 'proxy-authorization'); if (!a) return false; const p = Object.fromEntries([...a.matchAll(/(\w+)="?([^",]+)"?/g)].map(x => [x[1], x[2]])), H = t => h(alg === 'MD5' ? 'md5' : 'sha256', t); return p.nonce === nonce && utenti[p.username] !== undefined && p.response === H(`${H(`${p.username}:${dominio}:${utenti[p.username]}`)}:${nonce}:${p.nc}:${p.cnonce}:auth:${H(`${metodo}:${p.uri}`)}`) && p.username; };
+  function tratta(s, m) {
+    log.push(m); const prima = m.split('\r\n')[0], risp = prima.match(/^SIP\/2\.0 (\d+)/), metodo = !risp && prima.split(' ')[0];
+    if (risp) { const vie = [...m.matchAll(/^(?:via|v)\s*:.*$/gim)].map(x => x[0]), ramo = vie[0].match(/branch=([^;\s]+)/)?.[1], dove = rami.get(ramo); if (!dove) return; return dove.write(m.replace(vie[0] + '\r\n', '')); }
+    if (muta?.(m)) return;
+    if (metodo === 'REGISTER') { const u = provato(m, metodo); if (!u) return risposta(s, m, 401, 'Unauthorized', [`WWW-Authenticate: Digest realm="${dominio}", nonce="${nonce}", algorithm=${alg}, qop="auth", opaque=""`]); const c = testata(m, 'contact'), ex = /expires=0/.test(c) ? 0 : 600; ex ? posti.set(u.toLowerCase(), { s, c: c.match(/<([^>]+)>/)?.[1] }) : posti.delete(u.toLowerCase()); return risposta(s, m, 200, 'OK', [`Contact: ${c.replace(/;expires=\d+/, '')};expires=${ex}`]); }
+    const verso = prima.split(' ')[1], u = verso.match(/^sip:([^@;>]+)@/)?.[1].toLowerCase(), da = testata(m, 'from').match(/sip:([^@]+)@/)?.[1].toLowerCase(), nuovo = !/;tag=/.test(testata(m, 'to'));
+    if (metodo === 'INVITE' && nuovo && !provato(m, metodo)) return risposta(s, m, 407, 'Proxy Authentication Required', [`Proxy-Authenticate: Digest realm="${dominio}", nonce="${nonce}", algorithm=${alg}, qop="auth"`]);
+    // Il CANCEL e l'ACK di un rifiuto seguono la strada dell'invito.
+    const altro = [...posti].find(([n, x]) => n === u || x.c && verso.split(';')[0] === x.c.split(';')[0])?.[1] || (/^(CANCEL|ACK|BYE)$/.test(metodo) && [...posti].find(([n, x]) => x.s !== s && n !== da)?.[1]); if (metodo === 'ACK' && nuovo) return;
+    if (!altro) return metodo === 'ACK' ? null : risposta(s, m, 480, 'Temporarily Unavailable'); if (metodo === 'INVITE') risposta(s, m, 100, 'Trying');
+    const mioRamo = m.match(/branch=([^;\s]+)/)[1], ramo = 'z9hG4bKp' + h('md5', mioRamo).slice(0, 16); rami.set(ramo, s); const via = `Via: SIP/2.0/TCP 127.0.0.1:9;branch=${ramo}`; let x = m.replace(/^[^\r]*/, `${metodo} ${nuovo ? altro.c || verso : verso} SIP/2.0`).replace(/^route:.*\r\n/gim, '').replace(/^proxy-authorization:.*\r\n/gim, '').replace('\r\n', `\r\n${via}\r\n${metodo === 'INVITE' && nuovo ? `Record-Route: <sip:127.0.0.1:${porta};transport=tcp;lr>\r\n` : ''}`); altro.s.write(x);
+  }
+  const srv = cert ? tls.createServer(cert, suono) : net.createServer(suono); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const porta = srv.address().port;
+  return { porta, log, posti, stacca: () => { for (const s of socks) s.destroy(); }, chiudi: () => { for (const s of socks) s.destroy(); srv.close(); } };
+}

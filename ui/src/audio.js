@@ -1,6 +1,6 @@
 // Microfono (16 kHz mono) e riproduzione (24 kHz) con interruzione immediata.
 import { Tr } from './lingua.js';
-const ws = p => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${p}`);
+const ws = p => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${p}`, globalThis.__gettone ? ['friday', globalThis.__gettone] : []);
 export const microfonoPossibile = () => !!navigator.mediaDevices?.getUserMedia;
 async function microfono(su) {
   if (!microfonoPossibile()) throw new Error(Tr('Il browser concede il microfono solo su HTTPS o sul PC stesso: usa l\'indirizzo https.'));

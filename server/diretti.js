@@ -3,7 +3,7 @@ import { Tr, LOC } from './lingua.js';
 import { cfg } from './config.js';
 import { mano, regole } from './conosci.js';
 import { db } from './db.js'; const p = s => db.prepare(s);
-import * as ag from './agenda.js'; import * as li from './liste.js';
+import * as ag from './agenda.js'; import * as li from './liste.js'; import * as iniziativa from './iniziativa.js';
 import { orario, leggiTempo, durata, aParole, DURATA } from './tempo.js';
 const piatto = t => String(t || '').normalize('NFC').trim().replace(/^(ok|okay|allora|senti|ehi|hey|ah|e|poi|ora|adesso|bene)[, ]+/iu, '').replace(/[\s.!]+$/u, '').replace(/[, ]+(per favore|grazie|adesso|ora|subito|da ora in poi|d'ora in poi|da adesso|da oggi)$/iu, '').trim();
 /** Dopo "chiamami" viene un nome solo se non è un'ora, un luogo, un modo o una cosa da chiamare. */
@@ -29,7 +29,7 @@ export function alRitorno(t) { t = String(t || '').trim().replace(/[.!\s]+$/, ''
 const senza = t => t.replace(/^(?:(?:di|da|a|per|della?|dell'|del|dei|delle|dello|al|alla|il|la|lo|le|i|gli|l'|un|una|su|con|fra|tra|e|,)(?:\s+|(?<=')))+/iu, '').replace(/[\s,]+(?:di|da|a|per|della?|del|dei|al|alla|su|con|fra|tra|e)$/iu, '').trim();
 const pulita = frase => { const t = String(frase || '').normalize('NFC').replace(/[’`]/g, "'").trim().replace(/[\s.!?]+$/u, '').replace(/^(?:(?:ok|okay|allora|senti|ehi|hey|e|poi|per favore|grazie|puoi|potresti)[, ]+)+/iu, '').replace(/[, ]+(?:per favore|grazie)$/iu, ''), nome = cfg.agenti.find(a => t.toLowerCase().startsWith(a.nome.toLowerCase() + ',')); return /\n/.test(t) ? '' : nome ? pulita(t.slice(nome.nome.length + 1)) : t; };
 /** Timer e liste valgono ovunque, anche da Telegram. */
-export function ovunque(frase, prima) { const t = pulita(frase); return capisciTimer(frase, prima) || (t && t.length <= 200 ? li.capisci(t, prima) : null); }
+export function ovunque(frase, prima) { const perche = iniziativa.capisci(frase); if (perche) return { fa: 'nonchiamare', perche }; const t = pulita(frase); return capisciTimer(frase, prima) || (t && t.length <= 200 ? li.capisci(t, prima) : null); }
 export function capisciTimer(frase, prima, l = ag.timer()) {
   const t = pulita(frase); if (!t || t.length > 90) return null;
   const quale = n => { n = senza(String(n || '').replace(/(?<!\p{L})timer(?!\p{L})/giu, ' ').replace(/\s+/g, ' ').trim()).toLowerCase(); return n ? l.filter(x => x.titolo.toLowerCase().includes(n)) : l; }; let m;
@@ -55,6 +55,7 @@ export function capisci(frase, prima) {
 }
 const manca = x => aParole(Math.max(0, Math.round((x.prossima - Date.now()) / 1000))), corto = x => { const t = x.titolo.replace(/^Timer: /, ''); return t[0].toUpperCase() + t.slice(1); };
 export async function esegui(o, chi, prima, origine) {
+  if (o.fa === 'nonchiamare') return iniziativa.basta(o.perche);
   if (o.fa === 'lista') { const testo = li.fai(o.che, o.nome, o.voci); return { testo, extra: { lista: li.trova(o.nome)?.nome } }; }
   if (o.fa === 'timer') {
     const l = o.id?.map(i => ag.leggi(i)).filter(Boolean) || [];

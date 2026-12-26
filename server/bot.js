@@ -42,6 +42,11 @@ async function consegne(x, consegna, invia) {
   for (const f of (x?.file || []).filter(f => DA_CONSEGNARE.test(f) && !sensibile(f)).slice(0, 5)) try { const s = fs.statSync(f); if (s.size > 45e6) { await invia(Tr`${path.basename(f)} è troppo grande per la chat: lo trovi sul PC.`); continue; } await consegna({ nome: path.basename(f), dati: fs.readFileSync(f), foto: /\.(png|jpe?g)$/i.test(f) && s.size < 9e6 }); } catch (e) { if (e.code !== 'ENOENT') await invia(Tr`Non sono riuscito a mandarti ${path.basename(f)}: è sul PC.`).catch(() => {}); }
 }
 
+/** Lo stato del PC e dei lavori, senza chiederlo a un modello. */
+async function racconto() {
+  const { sistema } = await import('./sistema.js'), s = await sistema(), gb = n => (n / 1e9).toFixed(0), { lista, VIVI, STATI } = await import('./obiettivi.js'), o = lista().filter(x => VIVI.includes(x.stato));
+  return [Tr`**PC**: processore ${Math.round(s.cpu)}%, memoria ${gb(s.ramUsata)} GB su ${gb(s.ram)}, disco ${gb(s.discoLibero)} GB liberi`, s.gpu && Tr`**Scheda video**: ${s.gpu.uso}%, ${s.gpu.gradi}°C, memoria ${gb(s.gpu.vramUsata)} GB su ${gb(s.gpu.vram)}`, s.modelli.length && Tr`**Modelli aperti**: ${s.modelli.map(m => m.nome).join(', ')}`, attivi.size ? (attivi.size === 1 ? Tr('**Lavori in corso**: uno') : Tr`**Lavori in corso**: ${attivi.size}`) : Tr('**Lavori in corso**: nessuno'), ...o.slice(0, 8).map(x => Tr`**${x.titolo}**: ${STATI[x.stato]}${x.domanda ? Tr`. Chiede: ${x.domanda}` : ''}`)].filter(Boolean).join('\n');
+}
 async function ricevi(bot, chat, utente, testo, invia, { allegati = [], prendi, consegna, scrivendo = () => {} } = {}) {
   const autorizzato = cfg.bot[bot].utenti.map(String).includes(String(utente));
   if (/^\/(id|start)\b/.test(testo)) return invia(Tr`Il tuo ID è ${utente}.` + (autorizzato ? Tr(' Sei autorizzato.') : Tr(' Aggiungilo in OpenFriday → Impostazioni → Telegram e Discord per potermi parlare.')));
@@ -49,6 +54,9 @@ async function ricevi(bot, chat, utente, testo, invia, { allegati = [], prendi, 
   let m, id = `${bot}:${chat}`; if (!conv.leggi(id)) conv.nuova(cfg.agente, bot, id, `${bot === 'telegram' ? 'Telegram' : 'Discord'} · ${chat}`); invii.set(id, invia);
   if ((m = testo.match(/^\/(si|sì|yes|no)\s+(\w+)/i))) return invia(rispondi(m[2], m[1].toLowerCase() !== 'no', false, id) ? Tr('Va bene.') : Tr('Richiesta scaduta o inesistente.'));
   if (/^\/(ferma|stop)\b/.test(testo)) { fermate.set(id, Date.now()); return invia(ferma(id) || code.has(id) ? Tr('Mi fermo.') : Tr('Non stavo facendo nulla.')); }
+  if (/^\/apri\b/.test(testo) && bot === 'telegram') { const s = (await import('./mini.js')).stato(); return s.url ? invia(Tr('Eccola. La trovi sempre anche nel pulsante accanto a dove scrivi.'), [[Tr('Apri OpenFriday'), { url: s.url }]]) : invia(s.attiva ? Tr('Il collegamento si sta preparando: riprova tra qualche secondo.') : Tr('La Mini App è spenta: si accende sul PC, in Impostazioni → Telegram e Discord.')); }
+  if (/^\/stato\b/.test(testo)) return invia(await racconto());
+  if (/^\/schermate\b/.test(testo) && consegna) { scrivendo(); try { const [{ schermata }, { monitor }] = await Promise.all([import('./strumenti/desktop.js'), import('./schermi.js')]); for (const k of await monitor()) { const f = await schermata(k.nome, 1920); await consegna({ nome: 'schermo.jpg', dati: Buffer.from(f.data, 'base64'), foto: true, testo: f.che }); } } catch (e) { await invia(Tr('Qualcosa è andato storto: ') + pulisci(e.message)); } return; }
   if (!testo && !allegati.length) return invia(Tr('Capisco testo, foto, documenti e messaggi vocali.'));
   await inFila(id, async () => {
     scrivendo(); const t = setInterval(scrivendo, 4500); try {
@@ -63,11 +71,17 @@ const TG = () => process.env.OPENFRIDAY_TELEGRAM || 'https://api.telegram.org';
 const apiT = async (token, m, b, s = 60000) => { const r = await (await fetch(`${TG()}/bot${token}/${m}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(s) })).json(); if (!r.ok) throw Object.assign(new Error(r.description || 'errore'), { codice: r.error_code }); return r.result; };
 /** Se Telegram non accetta la formattazione, il messaggio parte comunque come testo semplice. */
 async function inviaT(token, chat, testo, tasti) {
-  const p = spezza(testo, 4000); for (const [i, x] of p.entries()) { const base = { chat_id: chat, link_preview_options: { is_disabled: true }, ...(tasti && i === p.length - 1 ? { reply_markup: { inline_keyboard: [tasti.map(([text, callback_data]) => ({ text, callback_data }))] } } : {}) };
+  const p = spezza(testo, 4000); for (const [i, x] of p.entries()) { const base = { chat_id: chat, link_preview_options: { is_disabled: true }, ...(tasti && i === p.length - 1 ? { reply_markup: { inline_keyboard: [tasti.map(([text, x]) => x.url ? { text, web_app: { url: x.url } } : { text, callback_data: x })] } } : {}) };
     await apiT(token, 'sendMessage', { ...base, text: perTelegram(x), parse_mode: 'HTML' }).catch(e => { if (e.codice !== 400) throw e; return apiT(token, 'sendMessage', { ...base, text: x }); }); }
 }
 /** Foto, vocali e file: Telegram dà un codice, il contenuto si scarica a parte. */
 const allegatiT = m => [m.photo?.length && { file: m.photo.at(-1).file_id, byte: m.photo.at(-1).file_size, mime: 'image/jpeg' }, m.voice && { file: m.voice.file_id, byte: m.voice.file_size, mime: 'audio/ogg' }, m.audio && { file: m.audio.file_id, byte: m.audio.file_size, mime: 'audio/mpeg' }, m.document && { file: m.document.file_id, byte: m.document.file_size, mime: m.document.mime_type || '', nome: m.document.file_name }].filter(Boolean);
+async function spedisci(token, chat, { nome, dati, foto, testo }) { const f = new FormData(); f.set('chat_id', String(chat)); if (testo) f.set('caption', testo.slice(0, 1000)); f.set(foto ? 'photo' : 'document', new Blob([dati]), nome); const r = await (await fetch(`${TG()}/bot${token}/${foto ? 'sendPhoto' : 'sendDocument'}`, { method: 'POST', body: f, signal: AbortSignal.timeout(120000) })).json(); if (!r.ok) throw new Error(r.description || 'errore'); }
+/** Un file nella chat di una persona autorizzata: serve alla Mini App, che dentro Telegram non può scaricare. */
+export async function mandaFile(utente, f) { const { attivo, token, utenti } = cfg.bot.telegram; if (!attivo || !token || !utenti.map(String).includes(String(utente))) throw new Error(Tr('il bot non è configurato')); const s = fs.statSync(f); if (s.size > 45e6) throw new Error(Tr`${path.basename(f)} è troppo grande per la chat: lo trovi sul PC.`); await spedisci(token, utente, { nome: path.basename(f), dati: fs.readFileSync(f), foto: /\.(png|jpe?g)$/i.test(f) && s.size < 9e6 }); return true; }
+/** Il pulsante della Mini App nella chat di ogni persona autorizzata; senza indirizzo torna quello dei comandi. */
+export async function bottone(url) { const { token, utenti } = cfg.bot.telegram; if (!token) return; const r = await Promise.allSettled(utenti.map(u => apiT(token, 'setChatMenuButton', { chat_id: +u, menu_button: url ? { type: 'web_app', text: 'OpenFriday', web_app: { url } } : { type: 'commands' } }, 8000))), no = r.find(x => x.status === 'rejected'); if (no && r.every(x => x.status === 'rejected')) throw no.reason; }
+const menu = api => Promise.allSettled(cfg.bot.telegram.utenti.map(u => api('setMyCommands', { scope: { type: 'chat', chat_id: +u }, commands: [['apri', Tr('Apri OpenFriday qui dentro')], ['stato', Tr('Come sta il PC e che cosa è in corso')], ['schermate', Tr('Fotografa i monitor adesso')], ['ferma', Tr('Ferma la risposta in corso')]].map(([command, description]) => ({ command, description })) }, 15000)));
 let corsaT = 0; async function telegram() {
   const mia = ++corsaT, { attivo, token } = cfg.bot.telegram; if (!attivo || !token) return segna('telegram', 'spento');
   const api = (m, b, s) => apiT(token, m, b, s), prendi = async a => { const f = await api('getFile', { file_id: a.file }), r = await fetch(`${TG()}/file/bot${token}/${f.file_path}`, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(Tr('Telegram non mi ha dato il file')); return Buffer.from(await r.arrayBuffer()); };
@@ -77,10 +91,10 @@ let corsaT = 0; async function telegram() {
       da = u.update_id + 1; const k = u.callback_query, m = u.message || k?.message, chi = (k || m)?.from?.id; if (!m?.chat || !chi) continue; const invia = (t, tasti) => inviaT(token, m.chat.id, t, tasti);
       if (k && !cfg.bot.telegram.utenti.map(String).includes(String(chi))) continue; if (k) api('answerCallbackQuery', { callback_query_id: k.id }).then(() => api('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id })).catch(() => {});
       if (!k && !m.text && !m.caption && !allegatiT(m).length && !m.sticker && !m.video && !m.location && !m.contact) continue; // avvisi di servizio
-      const consegna = async ({ nome, dati, foto, testo }) => { const f = new FormData(); f.set('chat_id', String(m.chat.id)); if (testo) f.set('caption', testo.slice(0, 1000)); f.set(foto ? 'photo' : 'document', new Blob([dati]), nome); const r = await (await fetch(`${TG()}/bot${token}/${foto ? 'sendPhoto' : 'sendDocument'}`, { method: 'POST', body: f, signal: AbortSignal.timeout(120000) })).json(); if (!r.ok) throw new Error(r.description || 'errore'); };
+      const consegna = x => spedisci(token, m.chat.id, x);
       ricevi('telegram', m.chat.id, chi, (k ? k.data : m.text || m.caption || '').trim(), invia, { allegati: k ? [] : allegatiT(m), prendi, consegna, scrivendo: () => { api('sendChatAction', { chat_id: m.chat.id, action: 'typing' }).catch(() => {}); } }).catch(() => {});
     }
-    if (mia === corsaT && stato.telegram.stato !== 'collegato') segna('telegram', 'collegato'); pausa = 2000;
+    if (mia === corsaT && stato.telegram.stato !== 'collegato') { segna('telegram', 'collegato'); menu(api).catch(() => {}); } pausa = 2000;
   } catch (e) { if (mia !== corsaT) return; segna('telegram', 'errore', e.message); if (e.codice === 401 || e.codice === 404) return; await dormi(pausa); pausa = Math.min(pausa * 2, 60000); }
 }
 let corsaD = 0, wsD; async function discord() {

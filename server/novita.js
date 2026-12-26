@@ -3,6 +3,12 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['3.25.0', Tr('Ti chiama davvero'), [
+    [Tr('Squilla il telefono vero'), Tr('Con un\'app VoIP come Linphone, gratuita, Friday ti chiama su qualsiasi rete, anche a schermo bloccato e senza Tailscale. Puoi chiamarla anche tu. Servono due account: la pagina ti guida.'), { impostazioni: 'chiamate' }],
+    [Tr('Chiama di sua iniziativa'), Tr('Solo quando serve: una tua decisione, un problema del PC, un promemoria mentre sei via, un lavoro lungo finito. Al massimo tre volte al giorno, mai nelle ore di silenzio. Se una chiamata non serviva, dille "per questo non chiamarmi".'), { impostazioni: 'chiamate' }],
+    [Tr('OpenFriday dentro Telegram'), Tr('Una versione leggera che si apre nella chat col bot, da qualsiasi rete: chat, consensi, telecomando del PC, agenda e voce. È spenta finché non la accendi, ed entra solo chi è autorizzato nel bot.'), { impostazioni: 'bot' }],
+    [Tr('La pausa funziona anche con Firefox'), Tr('"Metti in pausa" e il protocollo Lavagna pulita si fermavano con un errore se la musica veniva da Firefox. Adesso fermano tutti i lettori che stanno suonando.'), { scrivi: Tr('Metti in pausa la musica') }],
+  ]],
   ['3.24.1', Tr('Correzioni'), [
     [Tr('Niente risposte vuote'), Tr('A volte scriveva "Ecco il quadro completo" e sotto non c\'era niente: adesso se ne accorge e scrive ciò che aveva annunciato.'), null],
   ]],

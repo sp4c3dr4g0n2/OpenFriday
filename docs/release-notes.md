@@ -1,11 +1,10 @@
-**It learns from your corrections, and it checks its work before answering.**
+**It rings your real phone, and it opens inside Telegram.**
 
-- **Rules learned from you.** Say "too long", "nothing arrived" or "from now on do it like this": it draws a short rule and follows it in later chats, by voice and on Telegram too. Settings → Brain Mode shows every rule with the words it came from. You can edit, remove or write them.
-- **Checked answers.** Programs are run, not just written. When an answer has sums or data taken from files, the critic role redoes the work and compares, and errors are fixed before you read them. It reduces errors, it does not rule them out.
-- **Brain Mode splits less, and better.** Short questions, sums and files to read are done in one go. A program and its tests go to the same part.
-- **Long jobs get finished.** After four edits to the same file it used to stop, believing it was going round in circles. Fixed.
-- **Screenshots reach you.** "Send me a screenshot" now delivers the picture, one per monitor, in the chat and on Telegram.
-- **Code changes queue up** instead of being refused, and the ones you had accepted come back by themselves after an update.
+- **Real calls, without Tailscale.** Connect a VoIP app such as Linphone (free): Friday rings your phone on any network, even with the screen locked, and you can call it back. Settings → Calls walks you through it. It can call only your address and answers only that one.
+- **It can call on its own**, at most three times a day and never in quiet hours: when a goal is stuck until you decide, when something is wrong with the PC, when a reminder goes off while you are away, when a long job is done. You choose the reasons. Say "don't call me for this" and it stops.
+- **OpenFriday inside Telegram.** A light version opens in the chat with your bot, from any network: chat, photos, approvals, PC remote control, agenda, lists and voice. Off by default. Only the IDs you authorised get in, and settings and keys cannot be reached from there. It uses a temporary Cloudflare address: Cloudflare can technically read that traffic.
+- **New bot commands**: `/apri` (open), `/stato` (status), `/schermate` (screenshots).
+- **Pause works with Firefox installed as a snap**, which used to refuse the command. It now pauses every player that is playing.
 
 Install it over the previous version: chats, memory and settings stay.
 

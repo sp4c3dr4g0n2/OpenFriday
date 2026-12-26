@@ -1,0 +1,3 @@
+// Fa finta di essere cloudflared: annuncia un indirizzo e lascia scritto con che cosa è stato avviato.
+import fs from 'node:fs'; const f = process.argv[1].replace(/[^/\\]+$/, '') + 'avviato.json'; const n = (() => { try { return JSON.parse(fs.readFileSync(f, 'utf8')).n + 1; } catch { return 1; } })();
+fs.writeFileSync(f, JSON.stringify({ n, pid: process.pid, args: process.argv.slice(2), env: Object.keys(process.env) })); console.error(`INF |  https://prova-numero-${n}.trycloudflare.com  |`); setTimeout(() => console.error('INF Registered tunnel connection connIndex=0'), 60); setInterval(() => {}, 1e6);

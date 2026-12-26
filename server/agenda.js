@@ -52,6 +52,8 @@ async function avvisa(x, testo, ritardo = 0) {
   emetti('agenda.avviso', { id: x.id, titolo: x.titolo, testo: breve(testo), conv: x.tipo === 'compito' ? 'agenda:' + x.id : null, tipoAttivita: x.tipo, ...(x.regola.timer ? { timer: true } : {}) });
   if (!process.env.OPENFRIDAY_MUTO) corri('notify-send', ['-a', 'OpenFriday', '-i', 'openfriday-desktop', ...(x.tipo === 'promemoria' ? ['-u', 'critical'] : []), '--', x.titolo, breve(testo) || Tr('È il momento')]);
   if (x.telegram) await suTelegram(x, testo);
+  // Un promemoria che scatta mentre sei via non lo vedrebbe nessuno.
+  if (x.tipo === 'promemoria' && !x.chiama && !x.regola.timer && ritardo < 15 * MIN) import('./iniziativa.js').then(m => m.chiamaDaSola({ perche: 'impegno', agente: x.agente, motivo: x.titolo, testo: testo.trim() })).catch(() => {});
 }
 const suTelegram = async (x, testo) => (await import('./bot.js')).recapita(`${x.titolo}\n\n${testo}`.trim()).catch(e => emetti('avviso', { testo: 'Telegram: ' + pulisci(e.message) }));
 export async function esegui(id, ritardo = 0) {

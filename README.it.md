@@ -209,7 +209,16 @@ Un agente contatta gli altri solo se lo chiedi tu esplicitamente. Le chiavi rest
 
 ## Telegram e Discord
 
-Impostazioni → Telegram e Discord: incolli il token del bot e il tuo ID, che il bot ti dice se gli scrivi `/id`. Senza ID autorizzati non risponde a nessuno. Oltre al testo capisce foto, documenti e messaggi vocali, trascritti su questo PC. Se crea un documento o un ologramma ti arriva lì, come file o come foto. Le conferme arrivano come pulsanti e i messaggi mandati mentre risponde si mettono in fila.
+Impostazioni → Telegram e Discord: incolli il token del bot e il tuo ID, che il bot ti dice se gli scrivi `/id`. Senza ID autorizzati non risponde a nessuno. Oltre al testo capisce foto, documenti e messaggi vocali, trascritti su questo PC. Se crea un documento o un ologramma ti arriva lì, come file o come foto. Le conferme arrivano come pulsanti e i messaggi mandati mentre risponde si mettono in fila. `/stato` dice come sta il PC, `/schermate` fotografa i monitor, `/apri` apre OpenFriday nella chat.
+
+### OpenFriday dentro Telegram
+
+Impostazioni → Telegram e Discord → "Apri OpenFriday da Telegram". Nella chat col bot compare un pulsante che apre una versione leggera del programma, da qualsiasi rete e senza Tailscale: chat con gli agenti, foto, consensi, telecomando del PC (schermi, volume, lettore, blocco, protocolli), agenda, liste e chiamata a voce.
+
+- **Chi entra**: solo gli ID già autorizzati nel bot. Telegram firma l'identità di chi apre la pagina e il PC controlla la firma a ogni ingresso; chi viene tolto dall'elenco resta fuori subito.
+- **Che cosa non si può fare da lì**: cambiare impostazioni, chiavi, connettori e autonomia, o ascoltare le registrazioni della stanza.
+- **Come passa il traffico**: attraverso un collegamento temporaneo di Cloudflare. La prima volta il programma scarica `cloudflared` (circa 40 MB) e ne controlla l'impronta. Il tratto è cifrato, ma Cloudflare, che lo gestisce, tecnicamente può leggerlo. L'indirizzo cambia a ogni avvio e il pulsante si aggiorna da solo.
+- È un servizio gratuito senza garanzie: se cade, il programma lo riapre. Il PC deve essere acceso.
 
 ## Accesso remoto
 
@@ -223,13 +232,26 @@ A voce puoi dire "passami Jarvis": chi parla saluta, e la linea passa a lui in u
 
 Friday può telefonarti e tu puoi telefonarle, gratis: la voce passa da questo PC e dal piano gratuito di Gemini. Non usa la rete telefonica, quindi non può chiamare numeri né altre persone.
 
+### Sul telefono vero, senza Tailscale
+
+Con un'app VoIP Friday ti chiama su qualsiasi rete, anche a schermo bloccato, come una telefonata normale. È provato con lo standard SIP; Linphone è già impostato.
+
+1. Crea due account gratuiti su [subscribe.linphone.org](https://subscribe.linphone.org): uno per te e uno per Friday.
+2. Installa Linphone sul telefono ed entra con il tuo.
+3. In Impostazioni → Chiamate → Telefono VoIP scrivi l'account di Friday, la sua password e il tuo indirizzo, poi premi "Chiamami adesso".
+
+Puoi anche chiamarla tu, dall'app. Friday può chiamare solo il tuo indirizzo e risponde solo a quello. Il collegamento al server è cifrato, e l'audio lo è quando l'app lo permette; con "Solo cifrato" rifiuta le chiamate in chiaro. Con un altro servizio SIP cambi server, porta e collegamento.
+
+### Quando ti chiama
+
 - **Ti chiama lei**: "chiamami alle 18 per la palestra", "svegliami domani alle 7", "chiamami quando hai finito". Vale anche per Agenda e Automazioni, con l'interruttore "Chiamami". Squillano il PC, anche a finestra chiusa, e i telefoni con le notifiche attive; il primo che risponde prende la chiamata.
+- **Ti chiama di sua iniziativa**, al massimo tre volte al giorno, solo quando serve: un obiettivo è fermo finché non decidi, qualcosa non va sul PC, un promemoria scatta mentre sei via, è finito un lavoro lungo. Non lo fa nelle ore di silenzio né mentre sei al PC, dove basta un avviso. Motivi e tetto si scelgono in Impostazioni → Chiamate. Se una chiamata non serviva, dille "per questo non chiamarmi".
 - **La chiami tu**: pulsante con la cornetta, oppure tieni premuta l'icona dell'app sul telefono → "Chiama Friday".
 - **Rispondi o rifiuti** anche dalla notifica del PC. Se rifiuti, il messaggio non si perde: arriva scritto.
 - **Se non rispondi** entro 45 secondi resta una notifica di chiamata persa, a scelta anche su Telegram. "Tra 10 minuti" la fa richiamare.
 - **Ore di silenzio** (23:00–7:30): automazioni e compiti non chiamano. Le chiamate a un'ora scelta da te arrivano sempre.
 
-Serve il PC acceso e raggiungibile: rete di casa, oppure Tailscale da fuori. Sul telefono lo squillo è una notifica che si ripete, non una suoneria continua: con "Non disturbare" non suona, quindi non affidarle da sola una sveglia importante. Durante la chiamata lo schermo deve restare acceso.
+Serve il PC acceso. Senza telefono VoIP deve anche essere raggiungibile, in casa o con Tailscale, e sul telefono lo squillo è una notifica che si ripete, non una suoneria continua: con "Non disturbare" non suona, quindi non affidarle da sola una sveglia importante. Durante la chiamata lo schermo deve restare acceso.
 
 ## Voce
 

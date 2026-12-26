@@ -78,7 +78,8 @@ export async function giudica(o, t, usato, segnale) {
     const a = r.chiamate?.find(c => c.name === 'verdetto')?.args || J(r.testo.match(/\{[\s\S]*\}/)?.[0], null); return !a || a.raggiunto !== false || String(a.manca || '').trim().length < 10 ? { raggiunto: true, da: s.rif } : { raggiunto: false, manca: taglia(a.manca, 700), da: s.rif };
   } catch (e) { if (segnale?.aborted) throw e; return { raggiunto: true }; }
 }
-async function avvisa(o, titolo, testo) {
+async function avvisa(o, titolo, testo, perche) {
+  if (perche) import('./iniziativa.js').then(m => m.chiamaDaSola({ perche, agente: o.agente, motivo: titolo, testo, conv: null })).catch(() => {});
   const b = testo.replace(/[#*_`>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 220); emetti('agenda.avviso', { titolo, testo: b, conv: o.conv, tipoAttivita: 'obiettivo' }); if (!process.env.OPENFRIDAY_MUTO) corriSemplice('notify-send', ['-a', 'OpenFriday', '-i', 'openfriday-desktop', '--', titolo, b]);
   if (o.telegram) try { const { recapita, ricordaA } = await import('./bot.js'); const t = `${titolo}\n\n${testo}`; await recapita(t); ricordaA(t); } catch (e) { emetti('avviso', { testo: 'Telegram: ' + pulisci(e.message) }); }
 }
@@ -95,10 +96,10 @@ export async function tappa(id) {
       segna(taglia(risposta, 600) || Tr('Tappa senza risultato'), false, modello); metti(id, { file, ferme: ad.ferme + 1, quaderno: ad.quaderno || taglia(risposta, 1500), prossima: Date.now() + 5 * MIN }); return fermo(ora());
     }
     segna(t.fatto, true, modello); const mosso = cambia(o.passi, t.passi) || giro.file?.size > 0 || t.quaderno !== o.quaderno, base = { passi: t.passi, quaderno: t.quaderno, file, errori: 0, ferme: mosso ? 0 : ad.ferme + 1 }, nuove = ad.detti.length > o.detti.length;
-    if (t.esito === 'chiedi' && !nuove) { metti(id, { ...base, stato: ad.stato === 'pausa' ? 'pausa' : 'aspetta', domanda: t.domanda, prossima: null }); await avvisa(o, Tr`${o.titolo}: mi serve una risposta`, t.domanda); return ora(); }
+    if (t.esito === 'chiedi' && !nuove) { metti(id, { ...base, stato: ad.stato === 'pausa' ? 'pausa' : 'aspetta', domanda: t.domanda, prossima: null }); await avvisa(o, Tr`${o.titolo}: mi serve una risposta`, t.domanda, 'decisione'); return ora(); }
     if (t.esito === 'raggiunto' && !nuove) {
       const v = ad.respinti >= 2 ? { raggiunto: true } : await giudica({ ...ora(), file }, t, modello, giro.segnale); if (!VIVI.includes(ora()?.stato)) return ora();
-      if (v.raggiunto) { metti(id, { ...base, stato: 'raggiunto', prossima: null, finito: Date.now(), esito: t.risultato || t.fatto, domanda: null }); await avvisa(o, Tr`Obiettivo raggiunto: ${o.titolo}`, t.risultato || t.fatto); return ora(); }
+      if (v.raggiunto) { metti(id, { ...base, stato: 'raggiunto', prossima: null, finito: Date.now(), esito: t.risultato || t.fatto, domanda: null }); await avvisa(o, Tr`Obiettivo raggiunto: ${o.titolo}`, t.risultato || t.fatto, 'finito'); return ora(); }
       metti(id, { ...base, respinti: ad.respinti + 1, esito: v.manca, prossima: Date.now() + MIN }); segna(Tr('Al controllo non era finito: ') + v.manca, false, v.da); return ora();
     }
     metti(id, { ...base, ...(ad.respinti && !nuove ? {} : { esito: null }), prossima: ad.stato === 'attivo' ? Date.now() + (nuove ? 0 : t.fra * MIN) : null }); return n >= o.tetto ? basta(ora(), Tr`Ho fatto ${n} tappe, il massimo che mi avevi dato, e non sono arrivato in fondo. Vuoi che vada avanti?`) : fermo(ora());
@@ -107,7 +108,7 @@ export async function tappa(id) {
     segna(pulisci(e.message).slice(0, 300), false); const k = ad.errori + 1; metti(id, { errori: k, prossima: Date.now() + [2, 10, 30, 60, 120][Math.min(k, 5) - 1] * MIN }); return k >= 6 ? basta(ora(), Tr`Non riesco ad andare avanti: ${pulisci(e.message).slice(0, 200)}. Riprovo?`) : ora();
   } finally { if (corrente === io) corrente = null; cambiato(); }
 }
-const basta = async (o, domanda) => { metti(o.id, { stato: 'aspetta', domanda, prossima: null }); await avvisa(o, Tr`${o.titolo}: mi serve una risposta`, domanda); return leggi(o.id); };
+const basta = async (o, domanda) => { metti(o.id, { stato: 'aspetta', domanda, prossima: null }); await avvisa(o, Tr`${o.titolo}: mi serve una risposta`, domanda, 'decisione'); return leggi(o.id); };
 /** Tre tappe senza che cambi nulla: girare a vuoto consuma e non serve. */
 const fermo = o => o.ferme >= 3 ? basta(o, Tr`Le ultime tre tappe non hanno cambiato nulla.${o.ultima?.testo ? ` L'ultima: ${taglia(o.ultima.testo, 240)}` : ''} Come preferisci che vada avanti?`) : o;
 
