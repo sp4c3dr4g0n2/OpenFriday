@@ -1,4 +1,4 @@
-// Che cosa di Fryday si può riscrivere mentre è accesa. Quattro aree: a turno una è di guardia e resta com'è.
+// Che cosa di Friday si può riscrivere mentre è accesa. Quattro aree: a turno una è di guardia e resta com'è.
 // Tutto ciò che non è in elenco è il nucleo fisso: permessi, chiavi, dati, accesso, rete, giro della chat e questa cartella.
 import { Tr } from '../lingua.js';
 export const AREE = {

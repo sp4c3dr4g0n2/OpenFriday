@@ -1,21 +1,21 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import net from 'node:net'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 import WebSocket, { WebSocketServer } from 'ws';
-process.env.OPENFRYDAY_LINGUA ??= 'it';
+process.env.OPENFRIDAY_LINGUA ??= 'it';
 // Chi carica il motore nello stesso processo dei test non deve mai toccare i dati veri.
-if (!process.env.OPENFRYDAY_HOME) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-prova-')); Object.assign(process.env, { OPENFRYDAY_HOME: d, OPENFRYDAY_VECCHIO: '/inesistente' }); process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }); } // su Windows l'archivio è ancora aperto
+if (!process.env.OPENFRIDAY_HOME) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-prova-')); Object.assign(process.env, { OPENFRIDAY_HOME: d, OPENFRIDAY_VECCHIO: '/inesistente' }); process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }); } // su Windows l'archivio è ancora aperto
 // Una porta libera scelta dal sistema: più file di prove girano insieme senza pestarsi i piedi.
 /** Sotto l'intervallo che il sistema usa per i collegamenti in uscita: così nessuno la occupa tra la scelta e l'uso. */
 const libera = async () => { for (;;) { const p = 12000 + Math.floor(Math.random() * 19000); if (await new Promise(r => { const s = net.createServer(); s.once('error', () => r(false)); s.listen(p, '127.0.0.1', () => s.close(() => r(true))); })) return p; } };
 // Il riordino della memoria parte da solo e interroga il modello: nelle prove che contano le richieste non deve capitare in mezzo.
 export async function avvia({ config = {}, env = {} } = {}) {
-  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-')), porta = await libera(), lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'lavoro-'));
+  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-')), porta = await libera(), lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'lavoro-'));
   fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: lavoro, remoto: { rete: false }, backup: { attivo: false }, memoria: { riordina: false }, ...config }));
-  const p = spawn(process.execPath, [fileURLToPath(new URL('../server/avvio.js', import.meta.url))], { env: { ...process.env, OPENFRYDAY_HOME: casa, OPENFRYDAY_PORTA: porta, OPENFRYDAY_MUTO: '1', OPENFRYDAY_BATTITO: '200', OPENFRYDAY_VECCHIO: path.join(casa, 'v1'), OPENFRYDAY_SKILL: 'http://127.0.0.1:1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [fileURLToPath(new URL('../server/avvio.js', import.meta.url))], { env: { ...process.env, OPENFRIDAY_HOME: casa, OPENFRIDAY_PORTA: porta, OPENFRIDAY_MUTO: '1', OPENFRIDAY_BATTITO: '200', OPENFRIDAY_VECCHIO: path.join(casa, 'v1'), OPENFRIDAY_SKILL: 'http://127.0.0.1:1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const via = () => p.kill('SIGKILL'); process.on('exit', via); for (const g of ['SIGTERM', 'SIGINT']) process.once(g, () => process.exit(1));
   let log = ''; p.stderr.on('data', d => log += d); await new Promise((ok, no) => { p.stdout.on('data', d => /pronto/.test(d) && ok()); p.on('exit', c => no(new Error('uscito ' + c + log))); });
   const url = `http://127.0.0.1:${porta}`; let cookie = '';
-  const grezzo = (n, d = {}, h = {}) => fetch(`${url}/api/${n}`, { method: 'POST', headers: { 'x-fryday': '1', cookie, ...h }, body: JSON.stringify(d) });
+  const grezzo = (n, d = {}, h = {}) => fetch(`${url}/api/${n}`, { method: 'POST', headers: { 'x-friday': '1', cookie, ...h }, body: JSON.stringify(d) });
   const api = async (n, d) => { const r = await (await grezzo(n, d)).json(); if (!r.ok) throw new Error(r.errore); return r.dati; };
   cookie = (await grezzo('entra', { gettone: fs.readFileSync(path.join(casa, 'gettone-locale'), 'utf8') })).headers.get('set-cookie').split(';')[0];
   const eventi = [], att = new Set(), ws = new WebSocket(url.replace('http', 'ws') + '/ws/eventi', { headers: { cookie, origin: url } });

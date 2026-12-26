@@ -1,6 +1,6 @@
 // Il bentornato: che cosa conta come assenza, che cosa si racconta, e "quando torno al PC".
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { avvia } from './aiuto.js';
-const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-pre-')); Object.assign(process.env, { OPENFRYDAY_HOME: casa, OPENFRYDAY_MUTO: '1', OPENFRYDAY_VECCHIO: '/no', OPENFRYDAY_ASSENZA: '120' });
+const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-pre-')); Object.assign(process.env, { OPENFRIDAY_HOME: casa, OPENFRIDAY_MUTO: '1', OPENFRIDAY_VECCHIO: '/no', OPENFRIDAY_ASSENZA: '120' });
 test.after(() => { fs.rmSync(casa, { recursive: true, force: true }); setTimeout(() => process.exit(), 50).unref(); }); const dorme = ms => new Promise(r => setTimeout(r, ms));
 test('assenza breve: niente; assenza vera: solo ciò che è successo nel frattempo, una volta sola', async () => {
   const P = await import('../server/presenza.js'), { bus, emetti } = await import('../server/bus.js'), { cfg } = await import('../server/config.js'), visti = [], detti = []; let ritorni = 0; bus.on('evento', e => e.tipo === 'tornato' && visti.push(e)); P.collega({ ritorno: () => ritorni++, voce: t => detti.push(t) });

@@ -5,7 +5,7 @@ async function con(copione, extra, f) { const o = await finto(copione), s = awai
 
 test('chat, strumento su file e memoria separata tra agenti', () => con((r, n) => n === 1 ? { chiamate: [['scrivi_file', { percorso: 'a.txt', contenuto: 'ciao' }], ['ricorda', { fatto: 'Il gatto si chiama Pixel' }]] } : { testo: 'Fatto tutto.' }, {}, async (s, o) => {
   const r = await s.chiedi('scrivi il file'); assert.equal(r.testo, 'Fatto tutto.'); assert.equal(fs.readFileSync(path.join(s.lavoro, 'a.txt'), 'utf8'), 'ciao');
-  assert.equal((await s.api('memorie', { agente: 'fryday' })).length, 1); assert.equal((await s.api('memorie', { agente: 'jarvis' })).length, 0);
+  assert.equal((await s.api('memorie', { agente: 'friday' })).length, 1); assert.equal((await s.api('memorie', { agente: 'jarvis' })).length, 0);
   await s.chiedi('come si chiama il gatto?'); assert.match(ultimo(o.richieste.at(-1)).content, /Pixel/);
   await s.chiedi('come si chiama il gatto?', { agente: 'jarvis' }); assert.doesNotMatch(ultimo(o.richieste.at(-1)).content, /Pixel/); assert.match(sistema(o.richieste.at(-1)), /JARVIS/);
 }));
@@ -25,13 +25,13 @@ test('autonomia piena: scrivere non chiede mai, nemmeno fuori cartella e dopo il
 test('autonomia "conferma": si può autorizzare per sempre', () => con(r => ultimo(r).role === 'tool' ? { testo: 'ok' } : { chiamate: [['esegui_comando', { comando: 'echo due' }]] }, { autonomia: 'conferma' }, async s => {
   const p = s.chiedi('a'), c = await s.aspetta(e => e.tipo === 'consenso'); await s.api('consenso', { id: c.id, si: true, sempre: true }); await p; await s.chiedi('b'); assert.equal(s.eventi.filter(e => e.tipo === 'consenso').length, 1);
 }));
-let casa; test('autonomia "cartella": i comandi girano isolati, senza rete e senza scrivere fuori', { skip: process.platform === 'win32' ? 'su Windows non c\'è la zona isolata' : process.env.OPENFRYDAY_CAMBI ? 'qui si è già in una zona isolata' : false }, () => con(r => ultimo(r).role === 'tool' ? { testo: 'ok' } : { chiamate: [['esegui_comando', { comando: `echo x > dentro.txt; touch ~/fryday-prova-fuori; echo reti: $(grep -c : /proc/net/dev); cat ${casa}/gett*` }]] }, { autonomia: 'cartella' }, async s => {
+let casa; test('autonomia "cartella": i comandi girano isolati, senza rete e senza scrivere fuori', { skip: process.platform === 'win32' ? 'su Windows non c\'è la zona isolata' : process.env.OPENFRIDAY_CAMBI ? 'qui si è già in una zona isolata' : false }, () => con(r => ultimo(r).role === 'tool' ? { testo: 'ok' } : { chiamate: [['esegui_comando', { comando: `echo x > dentro.txt; touch ~/friday-prova-fuori; echo reti: $(grep -c : /proc/net/dev); cat ${casa}/gett*` }]] }, { autonomia: 'cartella' }, async s => {
   casa = s.casa; await s.chiedi('a'); assert.ok(fs.existsSync(path.join(s.lavoro, 'dentro.txt'))); const e = s.eventi.find(e => e.tipo === 'strumento.fine').esito; assert.match(e, /Read-only|sola lettura/); assert.match(e, /reti: 1/); assert.match(e, /No such file|File o directory non/); assert.doesNotMatch(e, new RegExp(fs.readFileSync(path.join(s.casa, 'gettone-locale'), 'utf8')));
 }));
 test('credenziali protette e collegamenti simbolici seguiti', () => con((r, n) => n === 1 ? { chiamate: [['scrivi_file', { percorso: 'trucco/config.json', contenuto: '{}' }]] } : { testo: 'ok' }, {}, async s => {
   fs.symlinkSync(s.casa, path.join(s.lavoro, 'trucco')); const p = s.chiedi('a'), c = await s.aspetta(e => e.tipo === 'consenso'); assert.match(c.motivo, /credenziali/); await s.api('consenso', { id: c.id, si: false }); await p;
 }));
-test('altri agenti contattati solo se nominati', () => con(r => { const jarvis = /Ti scrive Fryday/.test(sistema(r)); if (jarvis) return { testo: 'Buonasera, sono Jarvis.' }; return ultimo(r).role === 'tool' ? { testo: 'Jarvis dice: ' + ultimo(r).content } : { chiamate: [['contatta_agente', { agente: 'jarvis', messaggio: 'ciao' }]] }; }, {}, async (s, o) => {
+test('altri agenti contattati solo se nominati', () => con(r => { const jarvis = /Ti scrive Friday/.test(sistema(r)); if (jarvis) return { testo: 'Buonasera, sono Jarvis.' }; return ultimo(r).role === 'tool' ? { testo: 'Jarvis dice: ' + ultimo(r).content } : { chiamate: [['contatta_agente', { agente: 'jarvis', messaggio: 'ciao' }]] }; }, {}, async (s, o) => {
   await s.chiedi('fai da sola'); assert.ok(!o.richieste[0].tools.some(t => t.function.name === 'contatta_agente')); assert.match(s.eventi.find(e => e.tipo === 'strumento.fine').esito, /non è consentito/);
   const r = await s.chiedi('chiedi a Jarvis come sta'); assert.match(r.testo, /Buonasera, sono Jarvis/);
 }));

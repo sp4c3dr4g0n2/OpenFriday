@@ -44,7 +44,7 @@ async function consegne(x, consegna, invia) {
 
 async function ricevi(bot, chat, utente, testo, invia, { allegati = [], prendi, consegna, scrivendo = () => {} } = {}) {
   const autorizzato = cfg.bot[bot].utenti.map(String).includes(String(utente));
-  if (/^\/(id|start)\b/.test(testo)) return invia(Tr`Il tuo ID è ${utente}.` + (autorizzato ? Tr(' Sei autorizzato.') : Tr(' Aggiungilo in OpenFryday → Impostazioni → Telegram e Discord per potermi parlare.')));
+  if (/^\/(id|start)\b/.test(testo)) return invia(Tr`Il tuo ID è ${utente}.` + (autorizzato ? Tr(' Sei autorizzato.') : Tr(' Aggiungilo in OpenFriday → Impostazioni → Telegram e Discord per potermi parlare.')));
   if (!autorizzato) return;                    // silenzio: un estraneo non deve sapere cosa c'è dietro
   let m, id = `${bot}:${chat}`; if (!conv.leggi(id)) conv.nuova(cfg.agente, bot, id, `${bot === 'telegram' ? 'Telegram' : 'Discord'} · ${chat}`); invii.set(id, invia);
   if ((m = testo.match(/^\/(si|sì|yes|no)\s+(\w+)/i))) return invia(rispondi(m[2], m[1].toLowerCase() !== 'no', false, id) ? Tr('Va bene.') : Tr('Richiesta scaduta o inesistente.'));
@@ -59,7 +59,7 @@ async function ricevi(bot, chat, utente, testo, invia, { allegati = [], prendi, 
 }
 bus.on('evento', e => { if (e.tipo === 'consenso' && invii.has(e.conv)) invii.get(e.conv)(Tr`Serve il tuo consenso: ${e.motivo}.\n${azione(e.strumento)}\n\`\`\`\n${dettagli(e.args, 1200).replace(/```/g, "'''")}\n\`\`\`\n/si ${e.id}   oppure   /no ${e.id}`, [[Tr('Consenti'), Tr`/si ${e.id}`], [Tr('Rifiuta'), `/no ${e.id}`]]).catch(() => {}); });
 
-const TG = () => process.env.OPENFRYDAY_TELEGRAM || 'https://api.telegram.org';
+const TG = () => process.env.OPENFRIDAY_TELEGRAM || 'https://api.telegram.org';
 const apiT = async (token, m, b, s = 60000) => { const r = await (await fetch(`${TG()}/bot${token}/${m}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(s) })).json(); if (!r.ok) throw Object.assign(new Error(r.description || 'errore'), { codice: r.error_code }); return r.result; };
 /** Se Telegram non accetta la formattazione, il messaggio parte comunque come testo semplice. */
 async function inviaT(token, chat, testo, tasti) {
@@ -85,14 +85,14 @@ let corsaT = 0; async function telegram() {
 }
 let corsaD = 0, wsD; async function discord() {
   const mia = ++corsaD, { attivo, token } = cfg.bot.discord; wsD?.close(); if (!attivo || !token) return segna('discord', 'spento');
-  const rest = process.env.OPENFRYDAY_DISCORD || 'https://discord.com/api/v10', gw = process.env.OPENFRYDAY_DISCORD_WS || 'wss://gateway.discord.gg/?v=10&encoding=json'; let pausa = 2000, io; segna('discord', 'collegamento');
+  const rest = process.env.OPENFRIDAY_DISCORD || 'https://discord.com/api/v10', gw = process.env.OPENFRIDAY_DISCORD_WS || 'wss://gateway.discord.gg/?v=10&encoding=json'; let pausa = 2000, io; segna('discord', 'collegamento');
   while (mia === corsaD) {
     const cod = await new Promise(ok => {
       const ws = wsD = new WebSocket(gw); let seq = null, batte, vivo = true; const s = x => ws.readyState === 1 && ws.send(JSON.stringify(x));
       ws.on('error', () => {}); ws.on('close', c => { clearInterval(batte); ok(c); });
       ws.on('message', d => {
         const j = JSON.parse(d); if (j.s) seq = j.s;
-        if (j.op === 10) { batte = setInterval(() => { if (!vivo) return ws.terminate(); vivo = false; s({ op: 1, d: seq }); }, j.d.heartbeat_interval); s({ op: 2, d: { token, intents: 512 | 4096 | 32768, properties: { os: 'linux', browser: 'openfryday', device: 'openfryday' } } }); }
+        if (j.op === 10) { batte = setInterval(() => { if (!vivo) return ws.terminate(); vivo = false; s({ op: 1, d: seq }); }, j.d.heartbeat_interval); s({ op: 2, d: { token, intents: 512 | 4096 | 32768, properties: { os: 'linux', browser: 'openfriday', device: 'openfriday' } } }); }
         if (j.op === 11) vivo = true; if (j.op === 1) s({ op: 1, d: seq }); if (j.op === 7 || j.op === 9) ws.close(4000);
         if (j.t === 'READY') { io = j.d.user.id; pausa = 2000; segna('discord', 'collegato'); }
         if (j.t === 'MESSAGE_CREATE' && !j.d.author.bot && (!j.d.guild_id || j.d.mentions?.some(u => u.id === io))) {

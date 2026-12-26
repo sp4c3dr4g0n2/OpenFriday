@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawnSync } from 'node:child_process';
 import { avvia, finto, conOllama } from './aiuto.js';
 const { blocchi, inRiga, piano } = await import('../server/markdown.js'), { crea, posa, misure } = await import('../server/crea/index.js'), { valore, formula, calcola, csv } = await import('../server/crea/fogli.js'), { dividi } = await import('../server/crea/slide.js'), { testoDi } = await import('../server/documenti.js');
-const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-doc-')); process.on('exit', () => fs.rmSync(d, { recursive: true, force: true }));
+const d = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-doc-')); process.on('exit', () => fs.rmSync(d, { recursive: true, force: true }));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNkYPj/n4GBgQEACgcCAN1fJ3IAAAAASUVORK5CYII=', 'base64'); fs.writeFileSync(d + '/logo.png', PNG);
 const fai = async (nome, contenuto, extra = {}) => { const r = await crea({ percorso: path.join(d, nome), contenuto, ...extra }); await posa(r.f, r.dati); return { ...r, testo: r.f.endsWith('.pdf') ? '' : await testoDi(r.f) }; };
 /** Ogni parte del pacchetto deve essere XML ben formato: un "&" di troppo e Word dice che il file è rovinato. */

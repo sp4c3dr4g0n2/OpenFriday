@@ -2,7 +2,7 @@
 import { Tr } from './lingua.js';
 import crypto from 'node:crypto'; import { cfg, salva, pulisci } from './config.js'; import { emetti } from './bus.js'; import { PAROLA_DELICATA } from './occhi.js'; import { pubblico } from './strumenti/web.js';
 let verso = null; const attese = new Map(), schede = new Map(), turni = new Map(), tocca = new Map();
-export const collega = f => { verso = f; }; export const presente = () => !!verso && process.env.OPENFRYDAY_APP === '1' && cfg.navigatore.attivo !== false;
+export const collega = f => { verso = f; }; export const presente = () => !!verso && process.env.OPENFRIDAY_APP === '1' && cfg.navigatore.attivo !== false;
 export const chiave = g => g.parte ? `${g.conv}:${g.parte}` : g.conv;
 /** La risposta del programma principale a una richiesta di prima. */
 export function risposta({ id, esito, errore }) { const a = attese.get(id); if (!a) return false; attese.delete(id); errore ? a.no(new Error(String(errore).slice(0, 400))) : a.ok(esito); return true; }
@@ -59,7 +59,7 @@ export async function chiudi({ chi }) { const s = schede.get(chi); tocca.get(chi
 export async function dimentica() { for (const s of schede.values()) emetti('navigatore', { conv: s.conv, scheda: null, chi: s.chi }); schede.clear(); await manda('', 'dimentica'); return true; }
 /** Per le pagine che senza navigatore restano vuote: solo il testo, senza lasciare finestre aperte. */
 export async function testo(url, segnale) { const chi = Tr('lettura:') + crypto.randomBytes(3).toString('hex'); try { const r = await manda(chi, 'apri', { url, locali: [], max: 200000, conFoto: false }, { segnale, ms: 45e3 }); return r.captcha ? null : { titolo: r.titolo, url: r.url, testo: r.testo.replace(/^\[\d+\] /gm, '').replace(/ ?\[\d+\] (?:pulsante )?"([^"]*)"(?: → \S+)?/g, ' $1') }; } finally { manda(chi, 'chiudi').catch(() => {}); } }
-export const stato = () => ({ ...cfg.navigatore, presente: !!verso && process.env.OPENFRYDAY_APP === '1', schede: lista() });
+export const stato = () => ({ ...cfg.navigatore, presente: !!verso && process.env.OPENFRIDAY_APP === '1', schede: lista() });
 export function imposta(d) { if (typeof d.attivo === 'boolean') cfg.navigatore.attivo = d.attivo; salva(); return stato(); }
 // Una finestra ferma da dieci minuti si chiude da sola: qui se ne tiene il conto.
 setInterval(() => { for (const [k, s] of schede) if (s.fase === 'fermo' && Date.now() - s.quando > 9.5 * 60e3) chiudi({ chi: k }).catch(e => console.error(Tr('navigatore:'), pulisci(e.message))); }, 60e3).unref();

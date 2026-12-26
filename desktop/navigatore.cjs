@@ -66,7 +66,7 @@ const povera = () => { const m = document.querySelector('main,#root,#app,[role=m
 /* ---------- finestre ---------- */
 const dentro = (s, f, ...a) => Promise.race([s.w.webContents.executeJavaScriptInIsolatedWorld(MONDO, [{ code: `(${f})(${a.map(x => JSON.stringify(x)).join(',')})` }]), pausa(12000).then(() => { throw new Error(Tr('La pagina non risponde')); })]);
 function sessione() {
-  if (ses) return ses; ses = session.fromPartition(PARTE); ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|OpenFryday|openfryday[\w-]*)\/\S+/gi, '')); ses.setPermissionRequestHandler((_, __, f) => f(false)); ses.setPermissionCheckHandler(() => false);
+  if (ses) return ses; ses = session.fromPartition(PARTE); ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|OpenFriday|openfriday[\w-]*)\/\S+/gi, '')); ses.setPermissionRequestHandler((_, __, f) => f(false)); ses.setPermissionCheckHandler(() => false);
   ses.on('will-download', (e, i, c) => { e.preventDefault(); const s = [...schede.values()].find(s => s.w.webContents === c); if (s) s.note.push(Tr`Il sito voleva scaricare "${i.getFilename()}" (${i.getURL().slice(0, 300)}): non l'ho scaricato.`); });
   // Una pagina di Internet non deve poter toccare il router, la stampante o questo programma.
   ses.webRequest.onBeforeRequest((d, f) => { let u; try { u = new URL(d.url); } catch { return f({}); } if (/^(data|blob|about|devtools|chrome-error):$/.test(u.protocol)) return f({}); if (!/^(https?|wss?):$/.test(u.protocol)) return f({ cancel: true }); if (!privato(u.hostname)) return f({}); const s = [...schede.values()].find(s => s.w.webContents.id === d.webContentsId); f({ cancel: !s?.locali.has(u.host) || porte.includes(+u.port) }); });

@@ -8,9 +8,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cfg, salva, CASA } from './config.js';
 import { isola, daPcm } from './orecchio.js'; import { daNodo } from './util.js';
-const D = (process.env.OPENFRYDAY_MODELLI || path.join(path.dirname(fileURLToPath(import.meta.url)), '../modelli')).replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep) + '/sveglia';
+const D = (process.env.OPENFRIDAY_MODELLI || path.join(path.dirname(fileURLToPath(import.meta.url)), '../modelli')).replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep) + '/sveglia';
 // Pezzi di parola del vocabolario del modello, che è addestrato sull'inglese. Le pronunce personali si aggiungono con la taratura.
-const PAROLE = { fryday: ['▁HE Y ▁F RI DAY', '▁A Y ▁F RI DAY', '▁A ▁F RI DAY'], jarvis: ['▁HE Y ▁JA R VI S', '▁A ▁JA R VI S'], ultron: ['▁HE Y ▁ UL T RO N', '▁HE Y ▁A L TER RU N', '▁HE Y ▁A L T AR AN'] };
+const PAROLE = { friday: ['▁HE Y ▁F RI DAY', '▁A Y ▁F RI DAY', '▁A ▁F RI DAY'], jarvis: ['▁HE Y ▁JA R VI S', '▁A ▁JA R VI S'], ultron: ['▁HE Y ▁ UL T RO N', '▁HE Y ▁A L TER RU N', '▁HE Y ▁A L T AR AN'] };
 export const AGENTI = Object.keys(PAROLE);
 const base = () => ({ featConfig: { sampleRate: 16000, featureDim: 80 }, modelConfig: { transducer: { encoder: D + '/encoder.onnx', decoder: D + '/decoder.onnx', joiner: D + '/joiner.onnx' }, tokens: D + '/tokens.txt', numThreads: 1, provider: 'cpu' }, maxActivePaths: 8 });
 const sherpa = () => createRequire(import.meta.url)('sherpa-onnx-node');

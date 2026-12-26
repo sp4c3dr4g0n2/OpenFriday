@@ -2,7 +2,7 @@
 import { WIN } from './casa.js'; import { mano } from './windows/mano.js'; import { processi } from './windows/comandi.js';
 import { Tr, IT } from './lingua.js';
 import fs from 'node:fs/promises'; import os from 'node:os'; import { cfg, salva } from './config.js'; import { sistema } from './sistema.js'; import { corriSemplice } from './util.js'; import { kwin, kwinResta, monitor, attesa } from './schermi.js';
-export const ZONE = { macchina: Tr('Il PC'), ponte: Tr('Il ponte'), giornata: Tr('La giornata') }, TITOLO = 'Plancia di OpenFryday';
+export const ZONE = { macchina: Tr('Il PC'), ponte: Tr('Il ponte'), giornata: Tr('La giornata') }, TITOLO = 'Plancia di OpenFriday';
 
 /* ---------- misure ---------- */
 // Fitte (ogni 2 secondi per 10 minuti) solo mentre qualcuno guarda; una al minuto sempre, così le ultime 24 ore ci sono già quando apri.
@@ -28,7 +28,7 @@ export const ferma = () => clearTimeout(orologio);
 /** I programmi che lavorano di più, sommando i processi con lo stesso nome. La percentuale è di tutto il processore. */
 let conti = new Map(), contiT = 0, pesi = [], nomi = new Map();
 /** Il nome del file eseguito dice di più di quello del processo: "Isolated Web Co" è Firefox. Per gli interpreti vale lo script. */
-async function chiamalo(d, n) { let e; try { e = (await fs.readlink(`/proc/${d}/exe`)).replace(/ \(deleted\)$/, '').split('/'); } catch { return n; } let x = e.at(-1).replace(/(\.bin|-bin|-wrapped)$/, ''); if (/^(python[\d.]*|node|nodejs|bash|sh|dash|perl|ruby|java|electron)$/.test(x)) { const a = (await fs.readFile(`/proc/${d}/cmdline`, 'utf8').catch(() => '')).split('\0').slice(1).find(y => y && !y.startsWith('-')); if (/openfryday.*avvio\.js$/.test(a)) return 'openfryday'; if (a) x = `${a === '.' ? n : a.split('/').filter(Boolean).at(-1)}`.slice(0, 40) || x; } return x; }
+async function chiamalo(d, n) { let e; try { e = (await fs.readlink(`/proc/${d}/exe`)).replace(/ \(deleted\)$/, '').split('/'); } catch { return n; } let x = e.at(-1).replace(/(\.bin|-bin|-wrapped)$/, ''); if (/^(python[\d.]*|node|nodejs|bash|sh|dash|perl|ruby|java|electron)$/.test(x)) { const a = (await fs.readFile(`/proc/${d}/cmdline`, 'utf8').catch(() => '')).split('\0').slice(1).find(y => y && !y.startsWith('-')); if (/openfriday.*avvio\.js$/.test(a)) return 'openfriday'; if (a) x = `${a === '.' ? n : a.split('/').filter(Boolean).at(-1)}`.slice(0, 40) || x; } return x; }
 export async function programmi() {
   if (Date.now() - contiT < 2500) return pesi; const t = Date.now(), ora = new Map(), per = new Map(), visti = new Set(), giri = (t - contiT) / 1000 * 100 * os.cpus().length;
   if (WIN) { for (const p of await processi()) { ora.set(p.pid, p.cpu); const x = per.get(p.nome) || { nome: p.nome, cpu: 0, memoria: 0, quanti: 0 }; x.cpu += conti.has(p.pid) ? Math.max(0, p.cpu - conti.get(p.pid)) / 10 : 0; x.memoria += p.ram; x.quanti++; per.set(p.nome, x); } }
@@ -49,7 +49,7 @@ export function assegna(l) {
   const dai = (m, q) => { if (m && !z.has(m) && resta.includes(q)) { z.set(m, q); resta = resta.filter(x => x !== q); } }; dai(sx[0], 'macchina'); dai(dx[0], 'giornata'); for (const m of [...dx, ...sx]) dai(m, resta[0]);
   return l.map(m => ({ ...m, zona: [...Object.keys(ZONE), 'nessuna'].includes(cfg.plancia.zone[m.nome]) ? cfg.plancia.zone[m.nome] : z.get(m) || 'nessuna' }));
 }
-const LIB = `const mie=()=>workspace.windowList().filter(w=>w.caption.startsWith('${TITOLO}')&&/openfryday|electron/i.test(String(w.resourceClass)));`;
+const LIB = `const mie=()=>workspace.windowList().filter(w=>w.caption.startsWith('${TITOLO}')&&/openfriday|electron/i.test(String(w.resourceClass)));`;
 // Su Wayland una finestra non sceglie il monitor: KWin la porta su quello scritto nel suo titolo e la mette a tutto schermo.
 const metti = `const metti=w=>{const s=workspace.screens.find(s=>w.caption.endsWith('· '+s.name));if(!s)return;w.skipTaskbar=true;w.skipPager=true;if(w.fullScreen)w.fullScreen=false;const g=s.geometry;w.frameGeometry={x:g.x,y:g.y,width:g.width,height:g.height};w.fullScreen=true;};`;
 let guardia, manda = () => {}; export const collega = f => manda = f;

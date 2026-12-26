@@ -1,4 +1,4 @@
-// Procedura guidata: insegna a OpenFryday una parola di attivazione qualsiasi, detta con la tua voce.
+// Procedura guidata: insegna a OpenFriday una parola di attivazione qualsiasi, detta con la tua voce.
 import { Tr } from './lingua.js';
 import { h, cambia, api, avviso, prova } from './dom.js';
 import { A, finestra } from './main.js';

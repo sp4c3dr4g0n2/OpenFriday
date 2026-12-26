@@ -24,7 +24,7 @@ export async function voce(cl, idConv, idChiamata, ospite = false) {
   const c = conv.leggi(idConv); if (!c) return cl.close(4004, Tr('Conversazione inesistente'));
   if (attivi.has(idConv)) return cl.close(4009, Tr('Conversazione occupata'));
   const a = trova(c.agente), p = cfg.provider.gemini, ctl = new AbortController(), modo = cfg.cervello.modo;
-  const giro = new Giro({ conv: idConv, agente: a.id, origine: 'voce', segnale: ctl.signal, nodo: modo === 'sempre' ? 'coordinatore' : undefined }); giro.pazienza = +process.env.OPENFRYDAY_PAZIENZA || 45e3;
+  const giro = new Giro({ conv: idConv, agente: a.id, origine: 'voce', segnale: ctl.signal, nodo: modo === 'sempre' ? 'coordinatore' : undefined }); giro.pazienza = +process.env.OPENFRIDAY_PAZIENZA || 45e3;
   attivi.set(idConv, { ctl, giro, testo: '' });
   // Se ha chiamato lui, parla lui per primo. I dettagli possono venire dal web: da qui in poi le azioni rischiose chiedono conferma.
   let inizio = apertura(idChiamata) || daAscolto(idChiamata) || raccogli(idChiamata), saluto = false, ceduta = null; if (inizio?.conDettagli) giro.contamina(); giro.ospite = ospite;
@@ -81,7 +81,7 @@ export async function voce(cl, idConv, idChiamata, ospite = false) {
       for (const x of s.modelTurn?.parts || []) if (x.inlineData?.data) { giro.stato('parla'); clearTimeout(stacca); finoA = Math.max(Date.now(), finoA) + x.inlineData.data.length * 0.75 / 48; if (cl.readyState === 1) cl.send(Buffer.from(x.inlineData.data, 'base64')); }
       if (s.outputTranscription?.text) { const t = senzaSegni(s.outputTranscription.text); risposta += (stacco && /\S$/.test(risposta) && /^\S/.test(t) ? ' ' : '') + t; stacco = false; js({ tipo: 'risposta', testo: risposta }); }
       if (s.groundingMetadata?.groundingChunks?.length) giro.contamina();
-      if (s.turnComplete) { tentativi = 0; fissa(); if (daTenere && !fattiOra.has('ricorda')) esegui(giro, { id: 'r' + Date.now().toString(36), name: 'ricorda', args: { fatto: daTenere } }, tools).catch(() => {}); daTenere = null; fattiOra.clear(); js({ tipo: 'turno' }); giro.stato('ascolta'); quasi(+process.env.OPENFRYDAY_SILENZIO || 7000); if (saluto) return riattacca(); if (ricambio && ripresa) ws.close(1000); }
+      if (s.turnComplete) { tentativi = 0; fissa(); if (daTenere && !fattiOra.has('ricorda')) esegui(giro, { id: 'r' + Date.now().toString(36), name: 'ricorda', args: { fatto: daTenere } }, tools).catch(() => {}); daTenere = null; fattiOra.clear(); js({ tipo: 'turno' }); giro.stato('ascolta'); quasi(+process.env.OPENFRIDAY_SILENZIO || 7000); if (saluto) return riattacca(); if (ricambio && ripresa) ws.close(1000); }
     });
     ws.on('close', async (cod, m) => {
       if (chiuso) return; if (++tentativi > 5) return chiudi(Tr('Connessione persa'));

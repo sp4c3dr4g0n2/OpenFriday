@@ -1,7 +1,7 @@
 // Su Windows non c'è KWin. I piccoli script che il resto del programma scrive per lui girano qui, su una copia della scrivania:
 // si leggono le finestre, lo script le modifica, e le modifiche partono tutte insieme verso l'aiutante.
 import { mano, eventi } from './mano.js';
-const NOSTRE = /openfryday|electron/i, mio = f => NOSTRE.test(f.app), R = g => ({ x: g.x, y: g.y, width: g.width, height: g.height });
+const NOSTRE = /openfriday|electron/i, mio = f => NOSTRE.test(f.app), R = g => ({ x: g.x, y: g.y, width: g.width, height: g.height });
 let schermi = new Map(), finestre = new Map(), pila = [], punta = { x: 0, y: 0 }, davanti = null; const ops = new Map();
 const op = (f, d) => ops.set(f.internalId, { ...ops.get(f.internalId), id: f.internalId, ...d });
 class Finestra {

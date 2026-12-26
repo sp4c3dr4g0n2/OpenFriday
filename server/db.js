@@ -3,9 +3,9 @@ import { Tr } from './lingua.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { CASA } from './config.js';
+import { CASA } from './config.js'; import { dati } from './passaggio.js';
 
-export const db = new DatabaseSync(path.join(CASA, 'fryday.db'));
+export const db = new DatabaseSync(path.join(CASA, 'friday.db'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=4000;
 CREATE TABLE IF NOT EXISTS conversazioni(id TEXT PRIMARY KEY, agente TEXT NOT NULL, titolo TEXT, origine TEXT DEFAULT 'app', creata INTEGER, aggiornata INTEGER);
 CREATE TABLE IF NOT EXISTS messaggi(id INTEGER PRIMARY KEY, conv TEXT NOT NULL REFERENCES conversazioni(id) ON DELETE CASCADE, ruolo TEXT, testo TEXT, extra TEXT, quando INTEGER);
@@ -20,6 +20,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS memorie_f USING fts5(testo, content='memorie'
 CREATE TRIGGER IF NOT EXISTS mi AFTER INSERT ON memorie BEGIN INSERT INTO memorie_f(rowid,testo) VALUES(new.id,new.testo); END;
 CREATE TRIGGER IF NOT EXISTS md AFTER DELETE ON memorie BEGIN INSERT INTO memorie_f(memorie_f,rowid,testo) VALUES('delete',old.id,old.testo); END;
 CREATE TRIGGER IF NOT EXISTS mu AFTER UPDATE OF testo ON memorie BEGIN INSERT INTO memorie_f(memorie_f,rowid,testo) VALUES('delete',old.id,old.testo); INSERT INTO memorie_f(rowid,testo) VALUES(new.id,new.testo); END;`);
+dati(db);
 
 try { db.exec('ALTER TABLE conversazioni ADD COLUMN fissata INTEGER DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE conversazioni ADD COLUMN progetto INTEGER'); } catch {}

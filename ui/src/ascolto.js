@@ -3,7 +3,7 @@ import { Tr, LOC } from './lingua.js';
 import { h, api, cambia, avviso, prova, icona } from './dom.js'; import { onda } from './onda.js'; import { A, finestra, conferma, chiediDi } from './main.js'; import { interr, az, blocco, campo, scelta, impostazioni } from './impostazioni.js';
 import { sezione as verbali } from './verbale.js';
 const DURATE = [[30, Tr('30 secondi')], [60, Tr('1 minuto')], [120, Tr('2 minuti')], [300, Tr('5 minuti')], [600, Tr('10 minuti')]], detta = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`, ora = t => new Date(t).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const nomeAgente = () => A.cfg.agenti.find(a => a.id === A.cfg.agente)?.nome || 'Fryday', primo = c => String(c.parole).split(',')[0].trim();
+const nomeAgente = () => A.cfg.agenti.find(a => a.id === A.cfg.agente)?.nome || 'Friday', primo = c => String(c.parole).split(',')[0].trim();
 let suona = null; const ferma = () => { suona?.a.pause(); suona?.b.classList.remove('suona'); suona = null; };
 
 export async function ascolto(v) {

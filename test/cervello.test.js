@@ -3,7 +3,7 @@ import { avvia, finto, gemini, nube, dice } from './aiuto.js';
 const sis = r => r.messages[0].content, ult = r => r.messages.at(-1), reg = r => sis(r).match(/regione "(\w+)"/)?.[1], compito = r => r.messages.find(m => m.role === 'user').content;
 const dormi = ms => new Promise(r => setTimeout(r, ms)), piano = (...l) => ({ chiamate: [['consulta_regioni', { compiti: l }]] });
 async function con(copione, f, { config = {}, env = {}, pc, gem } = {}) {
-  const n = await nube(copione), o = pc && await finto(pc), g = gem && await gemini(gem), s = await avvia({ config: { searxng: n.url, ...config, provider: { ollama: { url: o?.url || 'http://127.0.0.1:1' }, nvidia: { tipo: 'openai', nome: 'NVIDIA', url: n.url, chiave: 'finta-finta' }, ...(g ? { gemini: { chiave: 'prova-prova' } } : {}), ...config.provider }, cervello: { modo: 'sempre', ...config.cervello } }, env: { ...(g ? { OPENFRYDAY_GEMINI_WS: g.url } : {}), ...env } });
+  const n = await nube(copione), o = pc && await finto(pc), g = gem && await gemini(gem), s = await avvia({ config: { searxng: n.url, ...config, provider: { ollama: { url: o?.url || 'http://127.0.0.1:1' }, nvidia: { tipo: 'openai', nome: 'NVIDIA', url: n.url, chiave: 'finta-finta' }, ...(g ? { gemini: { chiave: 'prova-prova' } } : {}), ...config.provider }, cervello: { modo: 'sempre', ...config.cervello } }, env: { ...(g ? { OPENFRIDAY_GEMINI_WS: g.url } : {}), ...env } });
   try { await f(s, n, o, g); } finally { await s.chiudi(); n.chiudi(); o?.chiudi(); g?.chiudi(); }
 }
 const parti = async (s, conv) => (await s.api('apri', { id: conv })).messaggi.at(-1).extra.parti, dopo = (s, n, f) => s.aspetta(e => s.eventi.indexOf(e) >= n && f(e));
@@ -29,7 +29,7 @@ test('risponde con le parti pronte, poi completa da sola e cambia solo quella fr
     const msg = e.messaggio.id, n = s.eventi.length; assert.equal((await s.api('piano', { msg })).parti[1].esito, 'Volo 80 euro'); await s.api('parte', { msg, n: 1, fa: 'rifai', nota: 'con bagaglio' }); const e2 = await dopo(s, n, e => e.tipo === 'messaggio.aggiornato');
     assert.equal(e2.messaggio.testo, 'Treno: 40 euro.\n\nVolo: 95 euro.'); assert.deepEqual([treni, voli], [1, 2]); await s.api('versione', { msg }); assert.equal((await s.api('apri', { id: r.conv })).messaggi.at(-1).testo, 'Treno: 40 euro.\n\nVolo: 80 euro.');
     await s.api('riprova', { conv: r.conv }); await s.aspetta(e => e.tipo === 'troncata'); await assert.rejects(s.api('piano', { msg }), /dettagli/);
-  }, { env: { OPENFRYDAY_PAZIENZA: '300' } });
+  }, { env: { OPENFRIDAY_PAZIENZA: '300' } });
 });
 test('riserve: NVIDIA cade, continua Gemini; se cade anche Gemini, il PC. Vale anche per i modelli scelti a mano', async () => {
   let gemGiu = false; const coord = r => ult(r).role === 'tool' ? { testo: ult(r).content } : piano({ regione: 'ragione', titolo: 'Conti', compito: 'fai i conti' });
@@ -118,13 +118,13 @@ test('in chiamata: racconta le parti pronte, e quando arriva l\'ultima la dice d
     const c = await s.api('nuova'), ws = new WebSocket(s.url.replace('http', 'ws') + '/ws/voce?conv=' + c.id, { headers: { cookie: s.cookie(), origin: s.url } }); ws.on('message', () => {}); await s.aspetta(e => e.tipo === 'stato' && e.stato === 'ascolta'); ws.send(Buffer.alloc(3200));
     await s.aspetta(e => e.tipo === 'messaggio' && e.messaggio.testo === 'Il treno costa 40 euro.'); await s.aspetta(e => e.tipo === 'messaggio' && e.messaggio.testo === 'E l\'aereo 80.'); await dormi(150);
     const m = (await s.api('apri', { id: c.id })).messaggi; assert.deepEqual(m.map(x => x.testo), ['confronta treno e aereo', 'Un attimo.', 'Il treno costa 40 euro.', 'E l\'aereo 80.']); assert.deepEqual(m[2].extra.parti.map(p => p.stato), ['fatta', 'fatta']); assert.ok(!m[1].extra.parti && !m[3].extra.parti); const t = g.log.filter(x => x.realtimeInput?.text).map(x => x.realtimeInput.text); assert.equal(t.length, 1); assert.match(t[0], /Aereo 80 euro/); assert.doesNotMatch(t[0], /Treno 40/); ws.close();
-  }, { env: { OPENFRYDAY_PAZIENZA: '400' }, gem: { msg(j, m) {
+  }, { env: { OPENFRIDAY_PAZIENZA: '400' }, gem: { msg(j, m) {
     if (j.realtimeInput?.audio && !this.f) { this.f = 1; m({ serverContent: { inputTranscription: { text: 'confronta treno e aereo' } } }); m({ toolCall: { functionCalls: [{ id: 'v1', name: 'consulta_regioni', args: { compiti: [{ regione: 'ragione', titolo: 'Treno', compito: 'TRENO' }, { regione: 'ragione', titolo: 'Aereo', compito: 'AEREO' }] } }] } }); dice(m, 'Un attimo.'); }
     if (j.toolResponse) { assert.match(JSON.stringify(j), /Treno 40 euro.*Stanno ancora lavorando/); dice(m, 'Il treno costa 40 euro.'); } if (j.realtimeInput?.text) dice(m, 'E l\'aereo 80.');
   } } });
 });
 test('se mancano solo le conclusioni, appena cominciate, aspetta ancora un poco', async () => {
-  const { Piano } = await import('../server/parti.js'), prova = async tempi => { const p = new Piano({ conv: 'c', agente: 'fryday', fai: async x => { await new Promise(r => setTimeout(r, tempi[x.n])); return { testo: 'x' }; } }); p.aggiungi([{ regione: 'ricerca', compito: 'a' }, { regione: 'ragione', compito: 'b', dopo: [0] }]); p.avanza(); const t = Date.now(), tutte = await p.aspetta(900); p.abbandona(); return [tutte, Date.now() - t]; };
+  const { Piano } = await import('../server/parti.js'), prova = async tempi => { const p = new Piano({ conv: 'c', agente: 'friday', fai: async x => { await new Promise(r => setTimeout(r, tempi[x.n])); return { testo: 'x' }; } }); p.aggiungi([{ regione: 'ricerca', compito: 'a' }, { regione: 'ragione', compito: 'b', dopo: [0] }]); p.avanza(); const t = Date.now(), tutte = await p.aspetta(900); p.abbandona(); return [tutte, Date.now() - t]; };
   const [a, b, c] = await Promise.all([prova([800, 200]), prova([800, 900]), prova([200, 5000])]); assert.equal(a[0], true, 'arrivano in tempo'); assert.equal(b[0], false, 'ma non aspetta per sempre'); assert.ok(b[1] < 1350, 'al massimo un terzo in più'); assert.equal(c[0], false); assert.ok(c[1] < 1050, 'una parte lunga non allunga l\'attesa');
 });
 test('gli appunti incollati si riconoscono, una tabella con qualche riga in comune no', async () => {

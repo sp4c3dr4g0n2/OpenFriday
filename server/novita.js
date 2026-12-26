@@ -3,9 +3,13 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['3.23.0', Tr('Il nome giusto: Friday'), [
+    [Tr('Friday e OpenFriday'), Tr('Il nome era scritto con la y: adesso è Friday ovunque, anche nelle cartelle. Chat, memoria, impostazioni e copie di sicurezza sono passate da sole.'), null],
+    [Tr('Friday o venerdì?'), Tr('In inglese "Friday" è anche il giorno: "Friday, wake me up at 8" parla con l\'agente, "Friday at 8 wake me up" è venerdì.'), null],
+  ]],
   ['3.22.0', Tr('In inglese e su Windows'), [
     [Tr('Due lingue'), Tr('Scritte, risposte e comandi a voce sono anche in inglese. Una nuova installazione parte in inglese; la tua resta com\'era. Si cambia in Impostazioni → Aspetto.'), { impostazioni: 'aspetto' }],
-    [Tr('Anche per Windows'), Tr('OpenFryday ora si installa su Windows 10 e 11, con finestre, mouse, tastiera e scorciatoie. Lì i comandi si scrivono in PowerShell e non può riscrivere il proprio codice.'), null],
+    [Tr('Anche per Windows'), Tr('OpenFriday ora si installa su Windows 10 e 11, con finestre, mouse, tastiera e scorciatoie. Lì i comandi si scrivono in PowerShell e non può riscrivere il proprio codice.'), null],
   ]],
   ['3.21.3', 'Companion', [
     [Tr('Il nucleo sul desktop'), Tr('Il companion è lo stesso nucleo di questa finestra, in piccolo: stessi anelli, stesse bobine, e in Brain Mode lo stesso cervello. Un clic apre il popup, trascinandolo lo sposti.'), { impostazioni: 'popup' }],
@@ -39,7 +43,7 @@ export const NOVITA = [
   ]],
   ['3.15.0', Tr('Testo selezionato'), [
     [Tr('Selezioni, premi, fatto'), Tr('Seleziona un testo in qualsiasi programma e premi Ctrl+Alt+S: lo spiega, traduce, corregge o riassume. "Sostituisci il testo" lo rimette dov\'era.'), { impostazioni: 'popup' }],
-    [Tr('Briefing più concreto'), Tr('Dice quali file, le feste, le date vicine che gli hai raccontato e che cosa è cambiato in OpenFryday. I racconti del diario non passano più per fatti.'), { impostazioni: 'briefing' }],
+    [Tr('Briefing più concreto'), Tr('Dice quali file, le feste, le date vicine che gli hai raccontato e che cosa è cambiato in OpenFriday. I racconti del diario non passano più per fatti.'), { impostazioni: 'briefing' }],
   ]],
   ['3.14.0', Tr('Mani ferme'), [
     [Tr('Il microfono lo accendi solo tu'), Tr('Se un agente pensa che gli serva l\'ascolto continuo, prima compare la domanda. Anche con l\'autonomia piena.'), null],
@@ -81,13 +85,13 @@ export const NOVITA = [
     [Tr('Gli agenti hanno momenti liberi'), Tr('Ogni tanto scrivono, cercano, si migliorano. Lo raccontano nel diario, e le piccole correzioni provate entrano da sole.'), { vista: 'diario' }],
     [Tr('Il briefing su Telegram'), Tr('Alle 8:30 e alle 22:00. Puoi aggiungere la tua città e gli argomenti delle notizie.'), { impostazioni: 'briefing' }]]],
   ['2.11.0', Tr('Sempre in ascolto'), [
-    [Tr('Gli ultimi secondi, a richiesta'), Tr('Tiene in memoria l\'ultimo minuto e lo butta se nessuno lo chiama. "Fryday, clippa", "traduci", "cosa sta dicendo?". Lo accendi tu: è spento.'), { vista: 'ascolto' }]]],
+    [Tr('Gli ultimi secondi, a richiesta'), Tr('Tiene in memoria l\'ultimo minuto e lo butta se nessuno lo chiama. "Friday, clippa", "traduci", "cosa sta dicendo?". Lo accendi tu: è spento.'), { vista: 'ascolto' }]]],
   ['2.10.0', Tr('Caratteri'), [
-    [Tr('Fryday, Jarvis e Ultron più veri'), Tr('Tre modi di parlare e di ragionare diversi. E per i modelli sul PC scegli tu contesto, temperatura e il resto.'), { impostazioni: 'agenti' }]]],
+    [Tr('Friday, Jarvis e Ultron più veri'), Tr('Tre modi di parlare e di ragionare diversi. E per i modelli sul PC scegli tu contesto, temperatura e il resto.'), { impostazioni: 'agenti' }]]],
 ];
 const n = v => String(v || '0').split('.').reduce((s, x) => s * 1000 + (+x || 0), 0);
 /** Chi installa oggi per la prima volta non ha "novità": per lui è tutto nuovo, e a presentarsi ci pensa l'inizio. */
 export const nuove = (da = cfg.novitaViste) => NOVITA.filter(([v]) => n(v) > n(da) && n(v) <= n(VERSIONE));
 export const stato = () => ({ versione: VERSIONE, viste: cfg.novitaViste || null, lista: NOVITA.filter(([v]) => n(v) <= n(VERSIONE)).map(([v, titolo, voci]) => ({ v, titolo, nuova: n(v) > n(cfg.novitaViste), voci: voci.map(([nome, testo, prova]) => ({ nome, testo, prova })) })) });
 export function segna() { if (cfg.novitaViste !== VERSIONE) { cfg.novitaViste = VERSIONE; salva(); } return true; }
-export const racconto = () => Tr`OpenFryday è alla versione ${VERSIONE}. Novità, dalla più recente:\n${NOVITA.filter(([v]) => n(v) <= n(VERSIONE)).slice(0, 14).map(([v, , voci]) => voci.map(([nome, testo]) => `- ${nome} (${v}): ${testo}`).join('\n')).join('\n')}\nSe l'utente chiede che cosa c'è di nuovo, scegli le tre o quattro più utili per lui e proponigli di provarne una. L'elenco intero è in Ctrl+K → Novità.`;
+export const racconto = () => Tr`OpenFriday è alla versione ${VERSIONE}. Novità, dalla più recente:\n${NOVITA.filter(([v]) => n(v) <= n(VERSIONE)).slice(0, 14).map(([v, , voci]) => voci.map(([nome, testo]) => `- ${nome} (${v}): ${testo}`).join('\n')).join('\n')}\nSe l'utente chiede che cosa c'è di nuovo, scegli le tre o quattro più utili per lui e proponigli di provarne una. L'elenco intero è in Ctrl+K → Novità.`;

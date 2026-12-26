@@ -38,7 +38,7 @@ let vestito = ''; function vesti(id) {
   if (nu) { nu.tinta(p); if (vestito && k !== vestito && cfg.grafica.movimento !== false) nu.onda(); } vestito = k; scritta(); desta();
 }
 /** La voce la sente dalla finestra che sta parlando o ascoltando. */
-try { new BroadcastChannel('fryday-voce').onmessage = e => { livello = Math.max(livello, Math.min(1, (+e.data || 0) * 1.6)); if (livello > 0.02) desta(1500); }; } catch {}
+try { new BroadcastChannel('friday-voce').onmessage = e => { livello = Math.max(livello, Math.min(1, (+e.data || 0) * 1.6)); if (livello > 0.02) desta(1500); }; } catch {}
 
 /** Due o tre note brevi: ti ho sentito, oppure clip salvata. */
 function suono(note) { try { const a = new AudioContext(), g = a.createGain(), o = a.createOscillator(); note.forEach((f, i) => o.frequency.setValueAtTime(f, a.currentTime + i * 0.08)); g.gain.setValueAtTime(0.05, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + note.length * 0.08 + 0.1); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + note.length * 0.08 + 0.12); o.onended = () => a.close(); } catch {} }
@@ -65,7 +65,7 @@ const su = {
   messaggio(e) { if (e.messaggio.ruolo === 'assistant' && !fuoco) nuove++; }, 'agenda.avviso'() { if (!fuoco) nuove++; },
 };
 function canale() { const w = new WebSocket(`ws://${location.host}/ws/eventi`); w.onmessage = m => { const e = JSON.parse(m.data); if (su[e.tipo] && !/^(battito:|briefing$)/.test(e.conv)) { try { su[e.tipo](e); scritta(); if (!['sistema', 'uso'].includes(e.tipo)) desta(); } catch {} } }; w.onclose = () => setTimeout(() => location.reload(), 2000); }
-// Da Electron: se una finestra di Fryday è davanti, e quale agente sta usando il popup.
+// Da Electron: se una finestra di Friday è davanti, e quale agente sta usando il popup.
 addEventListener('azione', ({ detail: d }) => { if (d.fuoco !== undefined) { fuoco = d.fuoco; if (fuoco) nuove = 0; } if (d.agente !== undefined && cfg && (d.agente || cfg.agente) !== chi.id) vesti(d.agente); if (cfg) scritta(); });
 (async () => {
   const g = location.hash.match(/^#g=([\w-]+)/)?.[1]; if (g) { sessionStorage.g = g; history.replaceState(null, '', location.pathname); } let d;

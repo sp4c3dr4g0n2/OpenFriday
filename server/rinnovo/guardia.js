@@ -2,7 +2,7 @@
 import { Tr } from '../lingua.js';
 import { emetti } from '../bus.js'; import { pulisci } from '../config.js'; import { AREE, VISITE, areaDi } from './mappa.js'; import { carica, metti, diPartenza, originale } from './gancio.js';
 import { stato, salva, cambio, leggi, impronta, inOsservazione, stacca, segna, spegni } from './registro.js';
-const MINUTI = +process.env.OPENFRYDAY_OSSERVA || 10 * 60e3, USI = 3; let orologio; const cose = c => ({ id: c.id, titolo: c.titolo, modulo: c.modulo, area: c.area, stato: c.stato, motivo: c.motivo });
+const MINUTI = +process.env.OPENFRIDAY_OSSERVA || 10 * 60e3, USI = 3; let orologio; const cose = c => ({ id: c.id, titolo: c.titolo, modulo: c.modulo, area: c.area, stato: c.stato, motivo: c.motivo });
 /** Un errore di programmazione nato in quel modulo, non un sito che non risponde o un file che manca. */
 const suo = (e, url) => { if (!e || !['TypeError', 'ReferenceError', 'RangeError', 'SyntaxError'].includes(e.name) || e.code || e.cause || /fetch failed|JSON/.test(e.message)) return false; const r = String(e.stack).split('\n').find(x => /^\s+at .*(file:|node:)/.test(x) && !/node:|<anonymous>\)?$/.test(x)); return !!r?.includes(url); };
 function avvolgi(modulo, { url, modulo: m }, c) {

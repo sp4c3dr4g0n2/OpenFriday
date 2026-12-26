@@ -7,7 +7,7 @@ import { CASA, WIN } from './casa.js';
 const DIZIONARI = fileURLToPath(new URL('../lingue/', import.meta.url)), leggi = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 export const NOMI = { en: 'English', it: 'Italiano' };
 /** Chi installa oggi parte in inglese. Una configurazione nata prima che la lingua si potesse scegliere resta com'era: in italiano. */
-export function decidi(casa = CASA, env = process.env.OPENFRYDAY_LINGUA) {
+export function decidi(casa = CASA, env = process.env.OPENFRIDAY_LINGUA) {
   if (NOMI[env]) return env; const pronto = path.join(casa, 'ripristino', 'pronto'), f = path.join(casa, fs.existsSync(pronto) ? 'ripristino' : '', 'config.json');
   if (!fs.existsSync(f)) return 'en'; try { const l = leggi(f).lingua; return NOMI[l] ? l : 'it'; } catch { return 'en'; }
 }

@@ -110,7 +110,7 @@ export async function chat(scelta, o) {
     }
     if (parte && nuova && !scelta.mano && rete && occupati >= POSTI) { const vecchio = scelta.modello; Object.assign(scelta, { mano: undefined }, dopo, { provati: senzaGemini(dopo.provati) }); o.onCambio?.('gemini', scelta, '', vecchio); continue; }
     const posto = parte && nuova ? await prendiPosto(o.segnale, scelta.serve.dentro && 4e3) : null, lento = new AbortController(); let scritto = false, vivo = false, t;
-    const avvio = +process.env.OPENFRYDAY_ATTESA || (scelta.id === 'gemini' && p.ragionamento && p.ragionamento !== 'MINIMAL' ? 45e3 : parte && scelta.modello !== p.scritto ? 35e3 : 15e3);
+    const avvio = +process.env.OPENFRIDAY_ATTESA || (scelta.id === 'gemini' && p.ragionamento && p.ragionamento !== 'MINIMAL' ? 45e3 : parte && scelta.modello !== p.scritto ? 35e3 : 15e3);
     if (dopo) t = setTimeout(() => { if (!vivo) lento.abort(new Error(Tr`${p.nome} non risponde da ${Math.max(1, Math.round(avvio / 1000))} secondi`)); }, avvio);
     try {
       return await TIPI[p.tipo].chat(p, scelta.modello, { ...o, segnale: dopo ? AbortSignal.any([lento.signal, ...(o.segnale ? [o.segnale] : [])]) : o.segnale, scrive: scelta.id === 'gemini' && !fisso && scritto_(p, scelta.modello), onVita: () => { vivo = true; clearTimeout(t); }, onTesto: x => { scritto = vivo = true; o.onTesto?.(x); }, onPensiero: x => { vivo = true; o.onPensiero?.(x); } });

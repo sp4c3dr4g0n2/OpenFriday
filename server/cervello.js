@@ -101,7 +101,7 @@ async function subagente(p, piano, scelta, segnale, noto, onCambio) {
 /** Svolge una parte. Se il risultato è vuoto o la regione si arrende, la rifà un altro modello della fila. */
 async function svolgi(p, piano) {
   const sub = p.regione === 'sub', d = DOTI[p.regione] || { stile: 'coordina' }, provati = new Set(), tempo = new AbortController(), segnale = AbortSignal.any([piano.segnale(p), tempo.signal]), giro = piano.giro, a = trova(piano.agente), ruolo = p.scelto || (sub ? a.modello : cfg.cervello.ruoli[p.regione]), fisso = cfg.cervello.riserve === false && ruolo && ruolo !== 'auto';
-  let orologio; const arma = id => { clearTimeout(orologio); orologio = setTimeout(() => tempo.abort(new Error(Tr('Ha superato il tempo massimo'))), +process.env.OPENFRYDAY_LIMITE || (p.sfondo ? 100e3 : id === 'ollama' ? 4 * LIMITE : LIMITE)); };
+  let orologio; const arma = id => { clearTimeout(orologio); orologio = setTimeout(() => tempo.abort(new Error(Tr('Ha superato il tempo massimo'))), +process.env.OPENFRIDAY_LIMITE || (p.sfondo ? 100e3 : id === 'ollama' ? 4 * LIMITE : LIMITE)); };
   const prec = p.dopo.map(n => piano.parti[n]), risposta = p.sfondo ? conv.messaggio(piano.msg)?.testo || '' : '', noto = [
     p.sfondo ? Tr`\n\nRisposta da controllare:\n<risposta>\n${risposta}\n</risposta>` : '',
     prec.length ? `\n\n${p.sfondo ? Tr('Appunti di chi ha cercato') : Tr('Risultati già disponibili')}:\n${prec.map(x => `### ${x.titolo} (${nomeR(x.regione).toLowerCase()})\n${x.stato === 'fatta' ? x.esito.slice(0, 6000) : Tr('Non disponibile: ') + (x.errore || Tr('parte fermata dall\'utente'))}`).join('\n\n')}` : '',

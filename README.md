@@ -1,29 +1,31 @@
-# OpenFryday
+# OpenFriday
 
-A personal AI assistant that lives on your desktop. You talk to one agent; behind it, several models can work together. **Fryday** is the main one. **Jarvis** and **Ultron** are alternatives, each with its own character, method, memory, voice and colours.
+A personal AI assistant that lives on your desktop. You talk to one agent; behind it, several models can work together. **Friday** is the main one. **Jarvis** and **Ultron** are alternatives, each with its own character, method, memory, voice and colours.
 
 It runs with local models through Ollama, with Gemini (including Gemini Live for voice and text), with NVIDIA's hosted models, or with any OpenAI-compatible API. It works on Linux and Windows, in English and Italian.
 
-[Download](https://github.com/sp4c3dr4g0n2/OpenFryday/releases/latest) · [Leggi in italiano](README.it.md) · [Credits](NOTICE.md)
+[Download](https://github.com/sp4c3dr4g0n2/OpenFriday/releases/latest) · [Leggi in italiano](README.it.md) · [Credits](NOTICE.md)
 
-![OpenFryday's main window: the agent's core in the centre, the chat on the right](docs/fryday.jpg)
+![OpenFriday's main window: the agent's core in the centre, the chat on the right](docs/friday.jpg)
 
 ## Credits
 
-OpenFryday was inspired by two open source projects, both under the Apache 2.0 licence:
+OpenFriday was inspired by two open source projects, both under the Apache 2.0 licence:
 
 - **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, "Personal AI, On Personal Devices";
 - **[OpenUltron](https://github.com/codeWithNitish01/OpenUltron)**, a voice assistant for Windows and Android built on OpenJarvis.
 
-The ideas come from there, and so do the names of two of the agents. The code does not: OpenFryday was rewritten from scratch. It is an independent project, not affiliated with either of them. Third-party models are listed in [NOTICE.md](NOTICE.md).
+The ideas come from there, and so do the names of two of the agents. The code does not: OpenFriday was rewritten from scratch. It is an independent project, not affiliated with either of them. Third-party models are listed in [NOTICE.md](NOTICE.md).
 
 ## Install
 
-Get the file for your system from the [latest release](https://github.com/sp4c3dr4g0n2/OpenFryday/releases/latest).
+Get the file for your system from the [latest release](https://github.com/sp4c3dr4g0n2/OpenFriday/releases/latest).
 
-**Windows 10 and 11 (64-bit).** Run `OpenFryday-Setup-….exe`. It installs for your user only and does not ask for administrator rights. The file is not signed, so SmartScreen may warn you: choose *More info*, then *Run anyway*. If you want to check the download first, compare it with `SHA256SUMS.txt`. At the first start Windows Firewall may ask whether to let OpenFryday use the network: it is for opening it from your phone at home, and you can refuse.
+**Windows 10 and 11 (64-bit).** Run `OpenFriday-Setup-….exe`. It installs for your user only and does not ask for administrator rights. The file is not signed, so SmartScreen may warn you: choose *More info*, then *Run anyway*. If you want to check the download first, compare it with `SHA256SUMS.txt`. At the first start Windows Firewall may ask whether to let OpenFriday use the network: it is for opening it from your phone at home, and you can refuse.
 
-**Linux (Debian, Ubuntu, 64-bit).** Install `openfryday_…_amd64.deb`. Window, mouse and shortcut control is built for KDE Plasma on Wayland; the rest works on other desktops too.
+**Linux (Debian, Ubuntu, 64-bit).** Install `openfriday_…_amd64.deb`. Window, mouse and shortcut control is built for KDE Plasma on Wayland; the rest works on other desktops too.
+
+**From 3.22.** Up to that version the name was misspelled "OpenFryday". Install the new one over it: the old copy is removed, and chats, memory and settings move over the first time it starts. On Linux, close the old one first.
 
 You need at least one of these:
 
@@ -67,7 +69,7 @@ Every element of the scene means something. The rings show context, video memory
 
 ## Linux and Windows
 
-OpenFryday was born on Linux and is used there every day. The Windows version is new: it is tested automatically on a Windows machine at every change, but it has seen far less real use. If something is wrong, please [open an issue](https://github.com/sp4c3dr4g0n2/OpenFryday/issues).
+OpenFriday was born on Linux and is used there every day. The Windows version is new: it is tested automatically on a Windows machine at every change, but it has seen far less real use. If something is wrong, please [open an issue](https://github.com/sp4c3dr4g0n2/OpenFriday/issues).
 
 | | Linux (KDE Plasma) | Windows 10 and 11 |
 |---|---|---|
@@ -84,9 +86,9 @@ OpenFryday was born on Linux and is used there every day. The Windows version is
 Read this part. The defaults favour convenience.
 
 - **Full autonomy is on by default.** The agent writes files, runs commands and uses the desktop without asking. It still asks before permanent deletions, disk operations, administrator commands, anything involving credentials or programs that start at login, and most requests that arrive from Telegram or Discord. You can choose a stricter level in Settings → Autonomy.
-- **Your home network is trusted by default.** From another device on the same local network, OpenFryday opens without a password, and whoever opens it can command your PC. Addresses outside private networks are refused. If you share your network with others, set a password or turn it off in Settings → Remote access.
+- **Your home network is trusted by default.** From another device on the same local network, OpenFriday opens without a password, and whoever opens it can command your PC. Addresses outside private networks are refused. If you share your network with others, set a password or turn it off in Settings → Remote access.
 - **A web page can contain hidden instructions** aimed at the agent. With full autonomy that is a real risk.
-- **Your data stays on your PC**: `~/.local/share/openfryday` on Linux, `%APPDATA%\OpenFryday\dati` on Windows. What you write goes to the services you choose as models. To keep everything local, assign an Ollama model to the agent and to every role in Brain Mode.
+- **Your data stays on your PC**: `~/.local/share/openfriday` on Linux, `%APPDATA%\OpenFriday\dati` on Windows. What you write goes to the services you choose as models. To keep everything local, assign an Ollama model to the agent and to every role in Brain Mode.
 - **There is no telemetry.**
 
 ## Build from source
@@ -94,8 +96,8 @@ Read this part. The defaults favour convenience.
 You need Node.js 24.
 
 ```bash
-git clone https://github.com/sp4c3dr4g0n2/OpenFryday.git
-cd OpenFryday
+git clone https://github.com/sp4c3dr4g0n2/OpenFriday.git
+cd OpenFriday
 npm install
 npm start
 ```

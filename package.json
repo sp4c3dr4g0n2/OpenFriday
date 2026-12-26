@@ -1,16 +1,16 @@
 {
-  "name": "openfryday",
-  "productName": "OpenFryday",
-  "version": "3.22.0",
+  "name": "openfriday",
+  "productName": "OpenFriday",
+  "version": "3.23.0",
   "description": "Personal AI assistant for the desktop: one agent, one brain, your own models.",
-  "author": "OpenFryday contributors",
-  "homepage": "https://github.com/sp4c3dr4g0n2/OpenFryday",
+  "author": "OpenFriday contributors",
+  "homepage": "https://github.com/sp4c3dr4g0n2/OpenFriday",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sp4c3dr4g0n2/OpenFryday.git"
+    "url": "git+https://github.com/sp4c3dr4g0n2/OpenFriday.git"
   },
   "bugs": {
-    "url": "https://github.com/sp4c3dr4g0n2/OpenFryday/issues"
+    "url": "https://github.com/sp4c3dr4g0n2/OpenFriday/issues"
   },
   "license": "MIT",
   "type": "module",
@@ -43,9 +43,9 @@
     "three": "^0.188.0"
   },
   "build": {
-    "appId": "org.openfryday.app",
-    "productName": "OpenFryday",
-    "executableName": "openfryday-desktop",
+    "appId": "org.openfriday.app",
+    "productName": "OpenFriday",
+    "executableName": "openfriday-desktop",
     "directories": {
       "output": "release",
       "buildResources": "desktop"
@@ -88,10 +88,10 @@
       "category": "Utility",
       "icon": "desktop/icone",
       "synopsis": "Personal AI assistant",
-      "maintainer": "OpenFryday <227079799+sp4c3dr4g0n2@users.noreply.github.com>",
+      "maintainer": "OpenFriday <227079799+sp4c3dr4g0n2@users.noreply.github.com>",
       "desktop": {
         "entry": {
-          "Name": "OpenFryday",
+          "Name": "OpenFriday",
           "Comment": "Personal AI assistant",
           "Actions": "Rapida;Selezione;Schermo;Parla;Nuova;Comandi;Detta;Ferma;",
           "Comment[it]": "Assistente AI personale"
@@ -100,42 +100,42 @@
           "Rapida": {
             "Name": "Quick question",
             "Name[it]": "Domanda rapida",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --rapida"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --rapida"
           },
           "Selezione": {
             "Name": "Ask about the selected text",
             "Name[it]": "Chiedi sul testo selezionato",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --selezione"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --selezione"
           },
           "Schermo": {
             "Name": "Ask about a screen region",
             "Name[it]": "Chiedi su una zona dello schermo",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --schermo"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --schermo"
           },
           "Parla": {
             "Name": "Voice call",
             "Name[it]": "Chiama a voce",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --parla"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --parla"
           },
           "Nuova": {
             "Name": "New chat",
             "Name[it]": "Nuova chat",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --nuova"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --nuova"
           },
           "Comandi": {
             "Name": "Quick commands",
             "Name[it]": "Comandi rapidi",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --comandi"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --comandi"
           },
           "Detta": {
             "Name": "Dictate into the current program",
             "Name[it]": "Detta nel programma in uso",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --detta"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --detta"
           },
           "Ferma": {
             "Name": "Stop everything",
             "Name[it]": "Ferma tutto",
-            "Exec": "/opt/OpenFryday/openfryday-desktop --ferma"
+            "Exec": "/opt/OpenFriday/openfriday-desktop --ferma"
           }
         }
       },
@@ -151,12 +151,12 @@
         }
       ],
       "icon": "desktop/icone/256x256.png",
-      "executableName": "OpenFryday"
+      "executableName": "OpenFriday"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "OpenFryday-Setup-${version}.exe",
+      "artifactName": "OpenFriday-Setup-${version}.exe",
       "installerLanguages": [
         "en_US",
         "it_IT"
@@ -164,7 +164,13 @@
       "deleteAppDataOnUninstall": false
     },
     "deb": {
-      "packageName": "openfryday",
+      "packageName": "openfriday",
+      "fpm": [
+        "--conflicts",
+        "openfryday",
+        "--replaces",
+        "openfryday"
+      ],
       "recommends": [
         "kde-spectacle",
         "ffmpeg",
@@ -176,5 +182,5 @@
     },
     "publish": null
   },
-  "desktopName": "openfryday-desktop.desktop"
+  "desktopName": "openfriday-desktop.desktop"
 }

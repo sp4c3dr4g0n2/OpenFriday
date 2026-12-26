@@ -115,6 +115,6 @@ export function imposta(d) { for (const k of ['riordina', 'comuni', 'soloPC']) i
 
 /* ---------- quando ---------- */
 export function dovuto(adesso = new Date()) { if (!cfg.memoria.riordina || ctl) return false; const u = ultimoGiro(), ore = (adesso - (u?.quando || 0)) / H, n = nuoviDa(u?.fino || 0).length, h = adesso.getHours(); return n >= 3 && (h >= 2 && h < 7 && ore > 12 || ore > 30); }
-let orologio, prossimo = 0; export function avvia() { orologio = setInterval(async () => { if (Date.now() < prossimo || !dovuto()) return; const { attivi } = await import('./agente.js'); if (attivi.size) return; prossimo = Date.now() + H; riordina().catch(e => console.error(Tr('memoria:'), pulisci(e.message))); }, +process.env.OPENFRYDAY_BATTITO || 60e3); orologio.unref(); }
+let orologio, prossimo = 0; export function avvia() { orologio = setInterval(async () => { if (Date.now() < prossimo || !dovuto()) return; const { attivi } = await import('./agente.js'); if (attivi.size) return; prossimo = Date.now() + H; riordina().catch(e => console.error(Tr('memoria:'), pulisci(e.message))); }, +process.env.OPENFRIDAY_BATTITO || 60e3); orologio.unref(); }
 export const ferma = () => { clearInterval(orologio); ctl?.abort(new Error('chiuso')); };
 export { affini };

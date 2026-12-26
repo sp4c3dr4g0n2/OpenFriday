@@ -1,11 +1,11 @@
 // Il companion sul desktop (nel codice: globo) e il suo popup. Su Wayland una finestra non può scegliersi il posto: lo fa KWin, con uno script che resta in ascolto.
 import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { kwin, kwinResta, finestre, monitor, chiama, attesa } from './schermi.js';
-export const GLOBO = 'Globo di OpenFryday', POPUP = 'Popup di OpenFryday';
+export const GLOBO = 'Globo di OpenFriday', POPUP = 'Popup di OpenFriday';
 /** Solo il programma vero, sul desktop di chi lo usa: una copia di prova non mette finestre davanti a nessuno. */
-export const sulDesktop = () => process.env.OPENFRYDAY_SCORCIATOIE === '1' || !process.env.OPENFRYDAY_MUTO && !process.env.OPENFRYDAY_HOME;
+export const sulDesktop = () => process.env.OPENFRIDAY_SCORCIATOIE === '1' || !process.env.OPENFRIDAY_MUTO && !process.env.OPENFRIDAY_HOME;
 // Il globo sta dove l'hai lasciato, in proporzione al monitor; la prima volta in basso a sinistra, dove nella finestra grande non copre pulsanti. Il popup si apre accanto, oppure al centro del monitor che stai usando se il globo è altrove.
-const LIB = () => `const POSTO=${JSON.stringify(cfg.globo.posto || null)},di=n=>workspace.windowList().find(w=>w.caption===n&&/openfryday|electron/i.test(String(w.resourceClass))),area=s=>workspace.clientArea(KWin.MaximizeArea,s,workspace.currentDesktop),tra=(v,a,b)=>Math.round(Math.max(a,Math.min(v,Math.max(a,b))));
+const LIB = () => `const POSTO=${JSON.stringify(cfg.globo.posto || null)},di=n=>workspace.windowList().find(w=>w.caption===n&&/openfriday|electron/i.test(String(w.resourceClass))),area=s=>workspace.clientArea(KWin.MaximizeArea,s,workspace.currentDesktop),tra=(v,a,b)=>Math.round(Math.max(a,Math.min(v,Math.max(a,b))));
 const veste=w=>{w.keepAbove=true;w.skipTaskbar=true;w.skipPager=true;w.skipSwitcher=true;w.onAllDesktops=true;};
 const metti=(w,s,x,y,L,H)=>{const a=area(s);w.frameGeometry={x:tra(x,a.x,a.x+a.width-L),y:tra(y,a.y,a.y+a.height-H),width:L,height:H};};
 const mettiGlobo=w=>{veste(w);const s=POSTO&&workspace.screens.find(s=>s.name===POSTO.schermo),o=s||workspace.screenOrder&&workspace.screenOrder[0]||workspace.screens[0],a=area(o),g=w.frameGeometry;metti(w,o,s?a.x+POSTO.x*(a.width-g.width):a.x+16,s?a.y+POSTO.y*(a.height-g.height):a.y+a.height-g.height-16,g.width,g.height);};

@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { finto } from './aiuto.js';
-process.env.OPENFRYDAY_HOME = fs.mkdtempSync('/tmp/occhi-'); process.env.OPENFRYDAY_VECCHIO = '/inesistente'; process.on('exit', () => fs.rmSync(process.env.OPENFRYDAY_HOME, { recursive: true, force: true }));
+process.env.OPENFRIDAY_HOME = fs.mkdtempSync('/tmp/occhi-'); process.env.OPENFRIDAY_VECCHIO = '/inesistente'; process.on('exit', () => fs.rmSync(process.env.OPENFRIDAY_HOME, { recursive: true, force: true }));
 const { cfg } = await import('../server/config.js'), { svolgi, punta, primoJson, DELICATE, SEGRETI } = await import('../server/occhi.js'), { bus } = await import('../server/bus.js'), { rispondi } = await import('../server/regole.js');
 const foto = colore => execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=${colore}:s=1920x1080`, '-frames:v', '1', '-f', 'mjpeg', 'pipe:1']).toString('base64'), A = foto('gray'), B = foto('white');
 const passo = o => ({ testo: JSON.stringify({ osservo: 'finestra', azione: 'clicca', nome_elemento: 'casella Suoni', x: 500, y: 500, largo: 200, alto: 100, testo: '', delicata: false, ...o }) });

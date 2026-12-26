@@ -10,7 +10,7 @@ const AZIONI = ['clicca', 'doppio_clic', 'clic_destro', 'scrivi', 'premi_tasti',
 /** Una lezione alla volta. "mano" è il desktop vero oppure, nelle prove, uno finto. */
 export class Lezione {
   constructor(mano) { this.mano = mano; this.passi = []; this.app = ''; }
-  async guarda() { this.foto = await this.mano.scatta(); const a = await this.mano.app?.().catch(() => '') || ''; if (!/openfryday/i.test(a)) this.app = a; return { foto: await riduci(this.foto.data, 1600), w: this.foto.w, h: this.foto.h, n: this.foto.n, tot: this.foto.tot, app: this.app, passi: this.passi.map(breve) }; }
+  async guarda() { this.foto = await this.mano.scatta(); const a = await this.mano.app?.().catch(() => '') || ''; if (!/openfriday/i.test(a)) this.app = a; return { foto: await riduci(this.foto.data, 1600), w: this.foto.w, h: this.foto.h, n: this.foto.n, tot: this.foto.tot, app: this.app, passi: this.passi.map(breve) }; }
   async fai({ azione, x = 500, y = 500, testo = '', segreto, variabile, quanto = 3 }) {
     if (!AZIONI.includes(azione)) throw new Error(Tr('Gesto non valido')); if (this.passi.length >= 80) throw new Error(Tr('Al massimo 80 passi')); if (!this.foto) await this.guarda(); if (['scrivi', 'premi_tasti'].includes(azione) && this.app) { await this.mano.porta?.(this.app); await aspetta(Math.min(400, this.mano.pausa ?? 400)); } const p = { azione, app: this.app, monitor: this.foto.n };
     if (azione === 'scrivi') { if (!testo) throw new Error(Tr('Scrivi il testo')); await this.mano.scrivi(testo); if (segreto) p.segreto = true; else p.testo = testo.slice(0, 4000); if (variabile) p.variabile = String(variabile).trim().slice(0, 40); }

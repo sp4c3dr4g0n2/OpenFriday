@@ -11,7 +11,7 @@ import { piatto } from './util.js';
 import * as skill from './skill.js';
 
 export const RACCOLTE = ['anthropics/skills', 'openai/skills', 'google/skills', 'google-gemini/gemini-skills', 'microsoft/skills', 'huggingface/skills', 'vercel-labs/agent-skills', 'nvidia/skills'];
-const ALTROVE = process.env.OPENFRYDAY_SKILL, API = ALTROVE || 'https://api.github.com', RAW = ALTROVE ? ALTROVE + '/raw' : 'https://raw.githubusercontent.com';
+const ALTROVE = process.env.OPENFRIDAY_SKILL, API = ALTROVE || 'https://api.github.com', RAW = ALTROVE ? ALTROVE + '/raw' : 'https://raw.githubusercontent.com';
 const FILE = path.join(CASA, 'raccolte.json'), VALE = 7 * 864e5, MAX_TESTO = 60e3;
 // Un archivio non si può leggere prima di aprirlo: vale come un programma.
 const PROGRAMMA = /\.(py|sh|bash|zsh|m?js|cjs|tsx?|jsx|rb|pl|php|ps1|bat|cmd|exe|jar|so|dll|dylib|wasm|bin|go|rs|c|cpp|java|lua|swift|kt|deb|rpm|appimage|whl|zip|t?gz|tar|xz|7z)$/i, TESTO = /(^|\/)(licen[sc]e|notice)[^/]*$|\.(md|txt|csv|json|ya?ml|html?|css|xml|toml|svg)$/i, SALTA = /(^|\/)(template|legacy|deprecated|examples?|tests?|fixtures|review)(\/|$)/i;
@@ -42,7 +42,7 @@ export const aggiorna = () => inCorso ||= (async () => {
 })().finally(() => inCorso = null);
 export const stato = () => ({ quando: indice.quando, quante: Object.values(indice.r).reduce((n, r) => n + r.l.length, 0), raccolte: RACCOLTE.map(r => ({ nome: r, quante: indice.r[r]?.l.length || 0, ...(indice.errori?.[r] ? { errore: indice.errori[r] } : {}) })) });
 const accese = () => cfg.skill.online !== false, vecchio = () => Date.now() - indice.quando > VALE;
-let t1, t2; export function avvia() { const giro = () => { if (accese() && vecchio()) aggiorna().catch(() => {}); }; t1 = setTimeout(giro, +process.env.OPENFRYDAY_FRETTA || 180e3); t2 = setInterval(giro, 12 * 36e5); t1.unref(); t2.unref(); }
+let t1, t2; export function avvia() { const giro = () => { if (accese() && vecchio()) aggiorna().catch(() => {}); }; t1 = setTimeout(giro, +process.env.OPENFRIDAY_FRETTA || 180e3); t2 = setInterval(giro, 12 * 36e5); t1.unref(); t2.unref(); }
 export const ferma = () => { clearTimeout(t1); clearInterval(t2); };
 
 // ---------- La ricerca: i nomi sono in inglese, le richieste no

@@ -18,8 +18,8 @@ const I = {
 };
 export function icona(n) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.classList.add('ic'); p.setAttribute('d', I[n]); s.append(p); return s; }
 export async function api(nome, dati = {}) {
-  const r = await fetch('/api/' + nome, { method: 'POST', headers: { 'x-fryday': '1', 'content-type': 'application/json' }, body: JSON.stringify(dati) }).catch(() => { throw new Error(Tr('OpenFryday non risponde')); });
-  const j = await r.json().catch(() => ({ errore: Tr('OpenFryday ha dato una risposta incompleta: riprova') })); if (r.status === 401 && nome !== 'entra') { const e = new Error(j.errore); e.accesso = true; e.password = j.password; throw e; } if (!j.ok) throw new Error(j.errore || Tr('Errore')); return j.dati;
+  const r = await fetch('/api/' + nome, { method: 'POST', headers: { 'x-friday': '1', 'content-type': 'application/json' }, body: JSON.stringify(dati) }).catch(() => { throw new Error(Tr('OpenFriday non risponde')); });
+  const j = await r.json().catch(() => ({ errore: Tr('OpenFriday ha dato una risposta incompleta: riprova') })); if (r.status === 401 && nome !== 'entra') { const e = new Error(j.errore); e.accesso = true; e.password = j.password; throw e; } if (!j.ok) throw new Error(j.errore || Tr('Errore')); return j.dati;
 }
 export function avviso(testo, tipo = '', apri) {
   let c = $('#avvisi'); if (!c) document.body.append(c = h('div', { id: 'avvisi', role: 'status', popover: 'manual' })); for (const x of [...c.children]) if (x.textContent === testo) x.remove(); // lo stesso avviso si rinnova, non si ripete

@@ -50,7 +50,7 @@ export const TAPPA = { name: 'segna_tappa', classe: 'lettura', description: Tr('
   g._tappa = { fatto: fatto.slice(0, 1200), passi, quaderno: pulisci(String(a.quaderno || '')).trim().slice(0, 5000), esito: ['continua', 'raggiunto', 'chiedi'].includes(a.esito) ? a.esito : 'continua', domanda: taglia(a.domanda, 500), fra: Math.max(1, Math.min(10080, +a.fra_minuti || 2)), risultato: String(a.risultato || '').trim().slice(0, 4000) }; return Tr('Tappa segnata. Adesso rispondi in una o due frasi: che cosa hai fatto.');
 } };
 /** Durante una tappa conta solo il lavoro: chi ha pochi strumenti davanti sbaglia meno e tiene più testo in mente. */
-const FUORI = new Set(['timer', 'programma', 'togli_da_agenda', 'leggi_agenda', 'nuovo_obiettivo', 'segui_obiettivi', 'crea_automazione', 'leggi_automazioni', 'togli_automazione', 'leggi_diario', 'regola_openfryday', 'conosci_openfryday', 'plancia', 'ultimi_minuti', 'clippa', 'lascia_a_utente', 'rinnova_codice', 'riaggancia', 'disponi_finestre', 'chiama_utente', 'crea_skill', 'installa_skill']);
+const FUORI = new Set(['timer', 'programma', 'togli_da_agenda', 'leggi_agenda', 'nuovo_obiettivo', 'segui_obiettivi', 'crea_automazione', 'leggi_automazioni', 'togli_automazione', 'leggi_diario', 'regola_openfriday', 'conosci_openfriday', 'plancia', 'ultimi_minuti', 'clippa', 'lascia_a_utente', 'rinnova_codice', 'riaggancia', 'disponi_finestre', 'chiama_utente', 'crea_skill', 'installa_skill']);
 /** Ha lavorato ma non ha chiuso la tappa: glielo si chiede da solo, senza altri strumenti davanti. */
 async function chiudiTappa(o, giro, risposta) {
   const { chat } = await import('./providers/index.js'), mosse = (giro.passi || []).slice(-20).map(x => `- ${x.n} ${taglia(x.a, 120)}${x.ok ? '' : Tr(' (non riuscito)')}`).join('\n');
@@ -79,7 +79,7 @@ export async function giudica(o, t, usato, segnale) {
   } catch (e) { if (segnale?.aborted) throw e; return { raggiunto: true }; }
 }
 async function avvisa(o, titolo, testo) {
-  const b = testo.replace(/[#*_`>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 220); emetti('agenda.avviso', { titolo, testo: b, conv: o.conv, tipoAttivita: 'obiettivo' }); if (!process.env.OPENFRYDAY_MUTO) corriSemplice('notify-send', ['-a', 'OpenFryday', '-i', 'openfryday-desktop', '--', titolo, b]);
+  const b = testo.replace(/[#*_`>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 220); emetti('agenda.avviso', { titolo, testo: b, conv: o.conv, tipoAttivita: 'obiettivo' }); if (!process.env.OPENFRIDAY_MUTO) corriSemplice('notify-send', ['-a', 'OpenFriday', '-i', 'openfriday-desktop', '--', titolo, b]);
   if (o.telegram) try { const { recapita, ricordaA } = await import('./bot.js'); const t = `${titolo}\n\n${testo}`; await recapita(t); ricordaA(t); } catch (e) { emetti('avviso', { testo: 'Telegram: ' + pulisci(e.message) }); }
 }
 const cambia = (a, b) => JSON.stringify(a.map(x => [x.testo, x.fatto])) !== JSON.stringify(b.map(x => [x.testo, x.fatto]));
@@ -117,6 +117,6 @@ export async function controlla(ora = Date.now()) {
   if (corrente || guarda) return; guarda = true; let o; try { o = lista().filter(o => o.stato === 'attivo' && o.prossima && o.prossima <= ora).sort((a, b) => a.prossima - b.prossima)[0]; if (!o) return; const { libero } = await import('./battito.js'); if (await libero(trova(o.agente)) || corrente) return;
     const x = leggi(o.id); if (x?.stato !== 'attivo' || x.prossima !== o.prossima) return; } finally { guarda = false; } await tappa(o.id); // intanto può essere cambiato
 }
-export function avvia() { orologio = setInterval(() => controlla().catch(e => console.error(Tr('obiettivi:'), pulisci(e.message))), +process.env.OPENFRYDAY_OBIETTIVI || 10_000); orologio.unref(); } export const ferma = () => { spento = true; clearInterval(orologio); };
+export function avvia() { orologio = setInterval(() => controlla().catch(e => console.error(Tr('obiettivi:'), pulisci(e.message))), +process.env.OPENFRIDAY_OBIETTIVI || 10_000); orologio.unref(); } export const ferma = () => { spento = true; clearInterval(orologio); };
 /** Quando l'utente scrive nella conversazione dell'obiettivo, l'agente sa di che cosa si parla e ciò che legge resta scritto. */
 export function inChat(idConv, testo) { const id = +String(idConv).match(/^obiettivo:(\d+)$/)?.[1], o = id && leggi(id); if (!o) return {}; if (VIVI.includes(o.stato) && testo?.trim()) rispondi(id, testo); return { nota: Tr`\n\nQuesta è la conversazione di un obiettivo che porti avanti da solo a tappe. Il messaggio dell'utente è già stato aggiunto all'obiettivo: la prossima tappa ne terrà conto. Qui rispondi in poche righe, senza fare adesso il lavoro della tappa.\n\n${riassunto(o)}\n\nStato: ${STATI[o.stato]}.` }; }

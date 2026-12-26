@@ -1,11 +1,11 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import os from 'node:os'; import { execFileSync, spawn } from 'node:child_process';
 import { avvia, finto, conOllama } from './aiuto.js';
-process.env.OPENFRYDAY_HOME = fs.mkdtempSync('/tmp/tenuta-'); process.env.OPENFRYDAY_MUTO = '1'; process.on('exit', () => fs.rmSync(process.env.OPENFRYDAY_HOME, { recursive: true, force: true }));
+process.env.OPENFRIDAY_HOME = fs.mkdtempSync('/tmp/tenuta-'); process.env.OPENFRIDAY_MUTO = '1'; process.on('exit', () => fs.rmSync(process.env.OPENFRIDAY_HOME, { recursive: true, force: true }));
 const dorme = ms => new Promise(r => setTimeout(r, ms)), tmp = n => fs.mkdtempSync('/tmp/' + n + '-');
 const zip = (f, dentro) => execFileSync('python3', ['-c', 'import zipfile,sys,json\nz=zipfile.ZipFile(sys.argv[1],"w")\nfor k,v in json.loads(sys.argv[2]).items(): z.writestr(k,v)\nz.close()', f, JSON.stringify(dentro)]);
 
 test('un connettore che non parte al primo colpo si ricollega da solo', async () => {
-  const s = await avvia({ env: { OPENFRYDAY_FRETTA: '20' } }); try {
+  const s = await avvia({ env: { OPENFRIDAY_FRETTA: '20' } }); try {
     const segno = path.join(s.lavoro, 'segno'); await s.api('salva_mcp', { nome: 'lento', comando: 'bash', args: ['-c', `if [ -f '${segno}' ]; then ELECTRON_RUN_AS_NODE=1 exec '${process.execPath}' '${fileURLToPath(new URL('./mcp-finto.js', import.meta.url))}'; else touch '${segno}'; exit 1; fi`] });
     await s.aspetta(e => e.tipo === 'mcp' && e.stato === 'errore'); await s.aspetta(e => e.tipo === 'mcp' && e.stato === 'collegato'); assert.equal((await s.api('mcp'))[0].strumenti.length, 3);
   } finally { await s.chiudi(); }
@@ -33,17 +33,17 @@ test('libreria: un disco scollegato non fa dimenticare i documenti', async () =>
   } finally { await s.chiudi(); fs.rmSync(d, { recursive: true }); }
 });
 test('automazione: riprende a sorvegliare una cartella cancellata e rifatta', async () => {
-  const s = await avvia({ env: { OPENFRYDAY_RONDA: '150' } }); try {
+  const s = await avvia({ env: { OPENFRIDAY_RONDA: '150' } }); try {
     const d = path.join(s.lavoro, 'arrivi'); fs.mkdirSync(d); await s.api('salva_automazione', { nome: 'Arrivo', evento: { tipo: 'file', cartella: d, schema: '*' }, azione: { tipo: 'avviso', testo: 'Arrivato' } }); fs.rmSync(d, { recursive: true }); await dorme(300); fs.mkdirSync(d); await dorme(400); fs.writeFileSync(path.join(d, 'a.txt'), 'x'); assert.match((await s.aspetta(e => e.tipo === 'agenda.avviso')).testo, /a\.txt/);
   } finally { await s.chiudi(); }
 });
 test('copie dei file sfoltite per età e per peso; chiamate in ritardo diventano avvisi', async () => {
   const f = await import('../server/strumenti/file.js'), { copie, db } = await import('../server/db.js'), ag = await import('../server/agenda.js'), { bus } = await import('../server/bus.js'), { cfg } = await import('../server/config.js'), d = tmp('copie'), x = path.join(d, 'a.txt');
-  for (const n of [1, 2, 3]) { fs.writeFileSync(x, 'x'.repeat(1000) + n); await f.conserva(x); await dorme(3); } db.prepare('UPDATE copie SET quando=? WHERE id=1').run(Date.now() - 100 * 864e5); assert.equal(await f.sfoltisci(), 1); assert.equal(await f.sfoltisci(90, 1500), 1); assert.equal(copie.lista().length, 1); assert.equal(fs.readdirSync(path.join(process.env.OPENFRYDAY_HOME, 'copie')).length, 1); assert.match(await f.annulla(), /Ripristinato/); fs.rmSync(d, { recursive: true });
+  for (const n of [1, 2, 3]) { fs.writeFileSync(x, 'x'.repeat(1000) + n); await f.conserva(x); await dorme(3); } db.prepare('UPDATE copie SET quando=? WHERE id=1').run(Date.now() - 100 * 864e5); assert.equal(await f.sfoltisci(), 1); assert.equal(await f.sfoltisci(90, 1500), 1); assert.equal(copie.lista().length, 1); assert.equal(fs.readdirSync(path.join(process.env.OPENFRIDAY_HOME, 'copie')).length, 1); assert.match(await f.annulla(), /Ripristinato/); fs.rmSync(d, { recursive: true });
   const e = []; bus.on('evento', x => e.push(x)); cfg.provider.gemini.chiave = 'prova-prova'; const p = ag.salva({ tipo: 'promemoria', titolo: 'Sveglia', chiama: true, regola: { tipo: 'una', quando: Date.now() + 1000 } }); ag.controlla(p.prossima + 2 * 36e5); await dorme(200); assert.ok(!e.some(x => x.tipo === 'chiamata')); assert.match(e.find(x => x.tipo === 'agenda.avviso').testo, /PC era spento/); db.close();
 });
 test('se la finestra muore di colpo, il motore si chiude da solo e libera la porta', async () => {
-  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-orfano-')), porta = 7300 + Math.floor(Math.random() * 300); fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: casa, porta, remoto: { rete: false }, backup: { attivo: false } }));
-  const p = spawn(process.execPath, [new URL('../server/avvio.js', import.meta.url).pathname.replaceAll('%20', ' ')], { env: { ...process.env, OPENFRYDAY_HOME: casa, OPENFRYDAY_PORTA: String(porta), OPENFRYDAY_VECCHIO: '/no', OPENFRYDAY_MUTO: '1', OPENFRYDAY_FILO: '1' }, stdio: ['pipe', 'pipe', 'ignore'] });
+  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-orfano-')), porta = 7300 + Math.floor(Math.random() * 300); fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: casa, porta, remoto: { rete: false }, backup: { attivo: false } }));
+  const p = spawn(process.execPath, [new URL('../server/avvio.js', import.meta.url).pathname.replaceAll('%20', ' ')], { env: { ...process.env, OPENFRIDAY_HOME: casa, OPENFRIDAY_PORTA: String(porta), OPENFRIDAY_VECCHIO: '/no', OPENFRIDAY_MUTO: '1', OPENFRIDAY_FILO: '1' }, stdio: ['pipe', 'pipe', 'ignore'] });
   try { await new Promise((ok, no) => { p.stdout.on('data', d => /pronto/.test(d) && ok()); p.on('exit', c => no(new Error('uscito ' + c))); }); const fuori = new Promise(ok => p.on('exit', ok)); p.stdin.destroy(); assert.equal(await Promise.race([fuori, new Promise(r => setTimeout(() => r('ancora vivo'), 7000).unref())]), 0); } finally { p.kill('SIGKILL'); fs.rmSync(casa, { recursive: true, force: true }); }
 });

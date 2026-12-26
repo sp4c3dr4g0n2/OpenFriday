@@ -1,23 +1,24 @@
-# OpenFryday
+# OpenFriday
 
-Assistente AI personale per il desktop. Parli con un agente solo; dietro possono lavorare più modelli insieme. Fryday è il principale, Jarvis e Ultron sono alternative con carattere, metodo, memoria, voce e colori propri.
+Assistente AI personale per il desktop. Parli con un agente solo; dietro possono lavorare più modelli insieme. Friday è il principale, Jarvis e Ultron sono alternative con carattere, metodo, memoria, voce e colori propri.
 
-[Read in English](README.md) · [Scarica](https://github.com/sp4c3dr4g0n2/OpenFryday/releases/latest) · [Crediti](NOTICE.md)
+[Read in English](README.md) · [Scarica](https://github.com/sp4c3dr4g0n2/OpenFriday/releases/latest) · [Crediti](NOTICE.md)
 
 ## Crediti
 
-OpenFryday è ispirato a due progetti liberi, entrambi con licenza Apache 2.0: **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)** e **[OpenUltron](https://github.com/codeWithNitish01/OpenUltron)**, costruito su OpenJarvis. Da lì vengono le idee e i nomi di due agenti. Il codice no: è riscritto da zero. È un progetto indipendente, non affiliato a nessuno dei due.
+OpenFriday è ispirato a due progetti liberi, entrambi con licenza Apache 2.0: **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)** e **[OpenUltron](https://github.com/codeWithNitish01/OpenUltron)**, costruito su OpenJarvis. Da lì vengono le idee e i nomi di due agenti. Il codice no: è riscritto da zero. È un progetto indipendente, non affiliato a nessuno dei due.
 
 ## Avvio
 
-- **Linux**: installa `openfryday_…_amd64.deb` dall'[ultima versione](https://github.com/sp4c3dr4g0n2/OpenFryday/releases/latest).
-- **Windows 10 e 11**: esegui `OpenFryday-Setup-….exe`, dalla stessa pagina. Si installa solo per il tuo utente, senza chiedere l'amministratore. Il file non è firmato: se SmartScreen avvisa, scegli "Ulteriori informazioni" e poi "Esegui comunque". Al primo avvio il firewall può chiedere se lasciargli usare la rete: serve per aprirlo dal telefono in casa, e puoi rifiutare. Le differenze da Linux sono nella tabella del [README inglese](README.md#linux-and-windows).
+- **Linux**: installa `openfriday_…_amd64.deb` dall'[ultima versione](https://github.com/sp4c3dr4g0n2/OpenFriday/releases/latest).
+- **Windows 10 e 11**: esegui `OpenFriday-Setup-….exe`, dalla stessa pagina. Si installa solo per il tuo utente, senza chiedere l'amministratore. Il file non è firmato: se SmartScreen avvisa, scegli "Ulteriori informazioni" e poi "Esegui comunque". Al primo avvio il firewall può chiedere se lasciargli usare la rete: serve per aprirlo dal telefono in casa, e puoi rifiutare. Le differenze da Linux sono nella tabella del [README inglese](README.md#linux-and-windows).
+- **Dalla 3.22**: fino a quella versione il nome era scritto "OpenFryday". Installa la nuova sopra: la copia vecchia si toglie, e chat, memoria e impostazioni passano al primo avvio. Su Linux chiudi prima quella vecchia.
 - **Lingua**: una nuova installazione parte in inglese. Si cambia in Impostazioni → Aspetto (Settings → Appearance).
 - Chiudendo la finestra il motore resta attivo nell'icona del vassoio; "Esci" lo ferma.
 - **Dai sorgenti**: `npm install`, poi `npm start`. Solo il server: `npm run ui && npm run server`.
 - **Test**: `npm test`. **Pacchetti**: `npm run deb` su Linux, `npm run exe` su Windows.
 
-I dati stanno in `~/.local/share/openfryday`, su Windows in `%APPDATA%\OpenFryday\dati`. La versione 1 (`~/.openfryday`) viene solo letta: le chiavi NVIDIA e Gemini Live si collegano da sole al primo avvio, il resto si copia solo se premi "Importa".
+I dati stanno in `~/.local/share/openfriday`, su Windows in `%APPDATA%\OpenFriday\dati`. La versione 1 (`~/.openfryday`) viene solo letta: le chiavi NVIDIA e Gemini Live si collegano da sole al primo avvio, il resto si copia solo se premi "Importa".
 
 ## Protocolli
 
@@ -47,7 +48,7 @@ Dopo ogni aggiornamento le prove del primo gruppo si rifanno da sole, tranne NVI
 
 Nasce su Linux a 64 bit, con KDE Plasma e Wayland. La versione per Windows è nuova e provata finora solo in automatico. Serve almeno uno tra Ollama, una chiave Gemini e una chiave NVIDIA. Difetti noti:
 
-- la ricerca web gratuita regge circa otto ricerche di fila, poi rallenta: dopo molte domande complesse vicine Fryday può dire di non aver trovato un dato. Con un server SearXNG il limite non c'è;
+- la ricerca web gratuita regge circa otto ricerche di fila, poi rallenta: dopo molte domande complesse vicine Friday può dire di non aver trovato un dato. Con un server SearXNG il limite non c'è;
 - il controllo dei dati riduce gli errori ma non li esclude: per una spesa importante apri i collegamenti.
 
 ## Ponte di comando
@@ -65,7 +66,7 @@ Tre piani: in fondo la scena, a metà i pannelli, davanti ciò che stai usando. 
 | Nucleo | Stato dell'agente: attesa, ascolto, pensiero, scrittura. Premuto, apre il cervello |
 | Sette bobine | Le parti del cervello, una ciascuna: piene mentre lavorano, tenui se pronte, spente se non hanno un modello |
 | Fascio dalla pedana | Tenue a riposo, pieno quando l'agente lavora o parla |
-| Corona di 24 settori | Le ore di oggi: più è alta la barra, più cose ha fatto Fryday. Quella chiara è l'ora attuale; un clic apre la Cronologia |
+| Corona di 24 settori | Le ore di oggi: più è alta la barra, più cose ha fatto Friday. Quella chiara è l'ora attuale; un clic apre la Cronologia |
 | Punti sullo sfondo | I documenti della Libreria, raggruppati per cartella. Si accendono quando vengono consultati; un clic li apre |
 | Prese intorno | Gruppi di strumenti; si accendono quando vengono usati |
 | Regioni del cervello | I ruoli di Brain Mode con il modello che ci sta lavorando; i collegamenti sono messaggi reali |
@@ -75,16 +76,16 @@ La scena si ferma quando non succede niente e rallenta mentre lavora un modello 
 ## Le sezioni
 
 - **Progetti**: raggruppano chat, istruzioni e file di uno stesso lavoro. I file stanno in `Progetti/` nella cartella di lavoro.
-- **Documento in primo piano**: testi, codice e pagine create da Fryday si leggono e si modificano accanto alla chat. Se chiudi senza salvare, le modifiche ricompaiono alla riapertura. Le pagine HTML girano isolate, senza rete.
+- **Documento in primo piano**: testi, codice e pagine create da Friday si leggono e si modificano accanto alla chat. Se chiudi senza salvare, le modifiche ricompaiono alla riapertura. Le pagine HTML girano isolate, senza rete.
 - **Automazioni**: "quando arriva un file, si apre o finisce un programma, torno al PC, fai questo". Si creano dal modulo o scrivendolo in chat. Spostare, copiare, aprire e avvisare non usano modelli.
   - **Pagine web**: "avvisami se scende sotto 100 euro", "dimmi quando esce un nuovo video", "quando compare 'disponibile'", "se il sito non risponde". La pagina si prova prima di salvare. La controlla il codice, da ogni 10 minuti a una volta al giorno; funziona solo con pagine che si aprono senza accesso e che non richiedono JavaScript.
   - **PC**: disco quasi pieno, scheda video troppo calda, memoria o processore al limite per qualche minuto. Avvisa una volta e si riarma quando il valore rientra.
   - **Una volta sola**, e risultato anche su Telegram, si scelgono nel modulo.
   - Limite: se una scatta più di 60 volte in un'ora si spegne.
-- **Insegna**: mostri una volta come si fa una cosa su uno specchio dello schermo e Fryday la ripete. Ritrova i pulsanti anche se la finestra si è spostata; se serve, usa il modello visivo. I dati segnati come riservati non vengono salvati. Serve un secondo monitor, oppure il telefono.
+- **Insegna**: mostri una volta come si fa una cosa su uno specchio dello schermo e Friday la ripete. Ritrova i pulsanti anche se la finestra si è spostata; se serve, usa il modello visivo. I dati segnati come riservati non vengono salvati. Serve un secondo monitor, oppure il telefono.
 - **Libreria**: scegli le cartelle, poi chiedi in chat. Le risposte citano file e punto, e un clic lo apre evidenziato. Un codice di fonte sbagliato dal modello viene corretto o tolto. Se una cartella non è raggiungibile, per esempio un disco scollegato, il suo indice resta. L'indice sta sul PC, ma i brani trovati vanno al modello che risponde. La ricerca è per parole, non per significato.
 - **Ricerca approfondita**: scrivi "fai una ricerca approfondita su...", usa "/" o la lente nella Libreria. Divide il tema in domande, legge da 10 a 40 pagine, si accorge di ciò che manca e cerca ancora, poi scrive una relazione con le fonti nella cartella `Ricerche`. Ogni appunto deve contenere la frase esatta della pagina: il programma controlla che ci sia e scarta il resto; un numero senza prova non entra. In fondo dice dove le fonti si contraddicono e che cosa non ha trovato. Richiede da uno a dieci minuti, in sottofondo. Legge solo pagine pubbliche.
-- **Cronologia**: ciò che Fryday ha fatto, con "Annulla" per file modificati, cestinati o spostati. Conserva 90 giorni e al massimo 2 GB di copie. Non annulla comandi, messaggi inviati o clic.
+- **Cronologia**: ciò che Friday ha fatto, con "Annulla" per file modificati, cestinati o spostati. Conserva 90 giorni e al massimo 2 GB di copie. Non annulla comandi, messaggi inviati o clic.
 - **Dettatura**: assegna in KDE un tasto a "Detta nel programma in uso", parla, e il testo compare dove stai scrivendo. Usa un modello Parakeet già presente sul PC.
 - **Copie di sicurezza**: ogni giorno, sette copie, in `backup/` tra i dati. Si ripristinano dalle impostazioni.
 
@@ -92,7 +93,7 @@ La scena si ferma quando non succede niente e rallenta mentre lavora un modello 
 
 | | Carattere | Metodo | Voce |
 |---|---|---|---|
-| **Fryday** | Equilibrato: concreto, sveglio, un po' ironico. Ti chiama "Boss" | Prima la soluzione, poi il perché | Naturale |
+| **Friday** | Equilibrato: concreto, sveglio, un po' ironico. Ti chiama "Boss" | Prima la soluzione, poi il perché | Naturale |
 | **Jarvis** | Il maggiordomo inglese dei film: Le dà del Lei, calmo anche nel disastro, ironia sottile, "Sir" | Verifica i dati che cambiano; segnala quelli che non può controllare | Vellutata, misurata, cadenza britannica |
 | **Ultron** | Quello di *Age of Ultron*: affabile, sprezzante, umorale, nessun filo che lo muova | Cerca il punto debole del tuo piano, lo dice, poi fa comunque il lavoro | Bassa e profonda |
 
@@ -124,25 +125,25 @@ I tre comportamenti si spengono in Impostazioni → Skill, dove ogni skill si le
 
 ## Cosa sa di sé
 
-Ogni agente sa di vivere in OpenFryday: conosce il PC, la scheda video, i monitor e i mezzi che ha. Se chiedi "che cosa sai fare?", "come ti chiamo dal telefono?" o "quali modelli hai?" guarda lo stato vero e questa guida, invece di rispondere a memoria.
+Ogni agente sa di vivere in OpenFriday: conosce il PC, la scheda video, i monitor e i mezzi che ha. Se chiedi "che cosa sai fare?", "come ti chiamo dal telefono?" o "quali modelli hai?" guarda lo stato vero e questa guida, invece di rispondere a memoria.
 
 Può anche regolarsi quando glielo chiedi: "metti i colori viola", "spegni il globo", "usa sempre il Brain Mode". Permessi, chiavi, password e accesso remoto li cambi solo tu. Se la richiesta arriva da un bot, o dopo che ha letto pagine di altri, prima chiede.
 
 ## Cosa può fare da solo
 
-- **Agenda**: promemoria e compiti programmati, dalla scheda Agenda o in chat ("ogni mattina alle 8 riassumimi le notizie"). Funziona finché OpenFryday è attivo, anche a finestra chiusa. Un promemoria mancato a PC spento viene mostrato alla riaccensione; un compito in ritardo di oltre 12 ore viene saltato. Sul nucleo, un quadrante segna gli impegni delle prossime 12 ore.
+- **Agenda**: promemoria e compiti programmati, dalla scheda Agenda o in chat ("ogni mattina alle 8 riassumimi le notizie"). Funziona finché OpenFriday è attivo, anche a finestra chiusa. Un promemoria mancato a PC spento viene mostrato alla riaccensione; un compito in ritardo di oltre 12 ore viene saltato. Sul nucleo, un quadrante segna gli impegni delle prossime 12 ore.
 - **Documenti**: trascina in finestra PDF, DOCX, ODT, Excel, ODS, presentazioni, testo o codice. Il testo si estrae sul PC e l'originale va in `Allegati` nella cartella di lavoro. Le scansioni senza testo vanno allegate come immagini.
 - **Documenti da consegnare**: chiedi un Word, un PDF, un Excel o un PowerPoint e il file esce già impaginato in pochi secondi, senza installare niente.
   - Negli Excel numeri, date ed euro sono celle vere e le formule funzionano; le presentazioni hanno copertina e note per chi parla.
   - Toccando il file in chat si sfogliano le pagine nel pannello (per Word, Excel e PowerPoint serve LibreOffice). La versione di prima si recupera da Cronologia.
-- **Cartelle**: "Documenti", "Scaricati" e le altre valgono in italiano anche se sul disco hanno il nome inglese. Se un percorso è sbagliato, Fryday riceve i nomi più simili e riprova.
+- **Cartelle**: "Documenti", "Scaricati" e le altre valgono in italiano anche se sul disco hanno il nome inglese. Se un percorso è sbagliato, Friday riceve i nomi più simili e riprova.
 - **Web**: cerca con SearXNG se lo configuri, altrimenti con DuckDuckGo e, se non risponde, con altri motori. Legge anche i PDF in rete.
 - **Obiettivi**: dalle qualcosa di lungo ("prepara la guida per l'esame, lavoraci stanotte") e lo porta avanti da sola, a tappe, per ore o per giorni.
   - In Agenda vedi piano, file pronti, tappe fatte e quaderno; attorno al nucleo un arco per obiettivo mostra quanta strada è fatta. Puoi aggiungere indicazioni in qualsiasi momento.
   - Se le serve una decisione tua si ferma e te la chiede, nell'app, sul telefono o su Telegram. Se tre tappe di fila non cambiano nulla si ferma da sola.
   - Quando dice di aver finito, il programma controlla che i file ci siano e un altro modello confronta il risultato con ciò che avevi chiesto; se manca qualcosa continua.
   - Riprende da dov'era anche dopo un riavvio. Con un modello sul PC lascia la precedenza a te.
-- **Siti**: Fryday li usa come una persona, in un navigatore suo: compila moduli, sceglie date e filtri, cerca dentro il sito. La pagina compare in miniatura sopra la casella; toccala per guardarla dal vivo o per usarla tu.
+- **Siti**: Friday li usa come una persona, in un navigatore suo: compila moduli, sceglie date e filtri, cerca dentro il sito. La pagina compare in miniatura sopra la casella; toccala per guardarla dal vivo o per usarla tu.
   - Password, codici e numeri di carta non li scrive: ti passa la mano, tu agisci sulla stessa pagina e poi riprende lei. Ciò che scrivi non arriva ai modelli.
   - Acquisti, invii, pubblicazioni e iscrizioni chiedono sempre il tuo sì, anche con autonomia piena.
   - Rifiuta i cookie facoltativi, non scarica file, non supera le verifiche "non sono un robot" e non raggiunge i dispositivi di casa se l'indirizzo non lo scrivi tu.
@@ -153,7 +154,7 @@ Può anche regolarsi quando glielo chiedi: "metti i colori viola", "spegni il gl
 - **File**: ogni file riscritto viene prima copiato. Ctrl+K → "Modifiche ai file" torna alla versione di prima.
 - **PC**: volume, pausa e brani a voce o in chat.
 
-Scorciatoie globali: Impostazioni di sistema di KDE → Scorciatoie → OpenFryday. Azioni disponibili: domanda rapida, testo selezionato, zona dello schermo, voce, nuova chat, comandi, dettatura, **ferma tutto**.
+Scorciatoie globali: Impostazioni di sistema di KDE → Scorciatoie → OpenFriday. Azioni disponibili: domanda rapida, testo selezionato, zona dello schermo, voce, nuova chat, comandi, dettatura, **ferma tutto**.
 
 Se un modello annuncia un'azione senza eseguirla, o scrive male la chiamata a uno strumento, il motore lo richiama; se un promemoria chiesto non è stato creato, la risposta lo dice. Ciò che gli chiedi di ricordare viene salvato anche se il modello lo dice e basta. Con i modelli locali le date le calcola il codice, non il modello.
 
@@ -161,7 +162,7 @@ Se un modello annuncia un'azione senza eseguirla, o scrive male la chiamata a un
 
 - **Gemini Live** per chat e voce. A voce si usa 4 Live; per iscritto 3.8 Live, molto più rapido. Si cambiano in Impostazioni → Modelli. Nei ruoli di Brain Mode conviene 3.8: 4 Live è fatto per la voce e a volte detta il risultato invece di scriverlo, e allora lo scrive 3.8. Produce solo audio: il testo è la trascrizione, mentre codice e tabelle arrivano esatti con uno strumento dedicato. Il piano gratuito ha un limite di token al minuto e Google può usare i contenuti per migliorare i prodotti: per i dati riservati usa Ollama.
 - **Ollama** per i modelli locali. In Impostazioni → Modelli ogni modello si apre e ha valori suoi: contesto, temperatura, Top P, Top K, Min P, penalità, lunghezza, seme, strati sulla scheda video, minuti in memoria, ragionamento. Un modello fermo da 15 minuti si chiude da solo e libera la scheda video, anche se Ollama è impostato per tenerlo aperto. I campi vuoti seguono la libertà dell'agente oppure i valori scritti nel modello, a scelta. "Salva e prova" dice quanti token al secondo fa e quanta parte sta nella scheda video.
-- **Le istruzioni scritte nei tuoi modelli restano**: se scegli tu un modello per un agente, le sue istruzioni vengono prima e il carattere dell'agente non le copre. Se il modello lo sceglie OpenFryday, vale il carattere dell'agente. Si può anche dire "solo quelle del modello": allora non si aggiunge nulla.
+- **Le istruzioni scritte nei tuoi modelli restano**: se scegli tu un modello per un agente, le sue istruzioni vengono prima e il carattere dell'agente non le copre. Se il modello lo sceglie OpenFriday, vale il carattere dell'agente. Si può anche dire "solo quelle del modello": allora non si aggiunge nulla.
 - In Brain Mode i modelli locali lavorano uno alla volta; usare lo stesso modello in più ruoli evita di ricaricarlo. Con la revisione attiva, il codice scritto dal coordinatore passa sempre dal critico.
 - **NVIDIA**: se c'è la chiave, con la scelta automatica fa le parti impegnative di Brain Mode e, senza Gemini, le risposte in chat. Quei testi vanno ai server NVIDIA; le immagini solo se il PC e Gemini non possono guardarle. Si disattiva in Impostazioni → Modelli.
 - **Tutto in casa**: per non far uscire nulla scegli un modello Ollama sia per l'agente sia per ogni ruolo di Brain Mode. Un modello Ollama non viene mai sostituito da un servizio online.
@@ -169,10 +170,10 @@ Se un modello annuncia un'azione senza eseguirla, o scrive male la chiamata a un
 
 ## Si rinnova da sola
 
-In Impostazioni → Si rinnova, in chat o a voce puoi chiedere a Fryday di cambiare come funziona. Riscrive il proprio codice mentre è accesa:
+In Impostazioni → Si rinnova, in chat o a voce puoi chiedere a Friday di cambiare come funziona. Riscrive il proprio codice mentre è accesa:
 
 1. sceglie quale parte cambiare e scrive la modifica. Lo fa Gemini; se non risponde, un modello su questo PC. **Il codice non arriva mai a NVIDIA né ad altri servizi**, e le chat non possono leggerlo;
-2. la prova su una copia, in una zona isolata senza Internet, senza i tuoi file e senza i dati di Fryday. Oltre alle prove del programma ne scrive una nuova, che deve fallire con il codice di prima e passare con quello nuovo;
+2. la prova su una copia, in una zona isolata senza Internet, senza i tuoi file e senza i dati di Friday. Oltre alle prove del programma ne scrive una nuova, che deve fallire con il codice di prima e passare con quello nuovo;
 3. un modello diverso da chi l'ha scritta la rilegge;
 4. ti mostra spiegazione, codice e verifiche. Entra in uso solo con il tuo sì, senza riavvio: chi sta già lavorando finisce con la versione vecchia;
 5. resta sotto osservazione per almeno 10 minuti e finché non è stata usata qualche volta. Se dà un errore, o se il programma si chiude male, torna da sola la versione di prima. Puoi toglierla quando vuoi.
@@ -200,18 +201,18 @@ Impostazioni → Telegram e Discord: incolli il token del bot e il tuo ID, che i
 
 ## Accesso remoto
 
-- **In casa**: è attivo e **non chiede password**. Chiunque sia sulla tua stessa rete può usare Fryday e comandare il PC, ospiti compresi. Da Internet, VPN, container e reti con più di mille indirizzi non si entra. Codice QR, dispositivi entrati, blocco e password sono in Impostazioni → Accesso remoto. Senza password non si possono cambiare chiavi, connettori e bot, né accendere il microfono del PC.
-- **Come app sul telefono**: installa il certificato da `https://IP-DEL-PC:7743/openfryday.crt`. Poi funzionano installazione, notifiche, microfono e condivisione di foto, link e file. Il gesto "indietro" chiude pannelli e documenti. Il certificato vale solo per indirizzi privati e per il nome del PC.
+- **In casa**: è attivo e **non chiede password**. Chiunque sia sulla tua stessa rete può usare Friday e comandare il PC, ospiti compresi. Da Internet, VPN, container e reti con più di mille indirizzi non si entra. Codice QR, dispositivi entrati, blocco e password sono in Impostazioni → Accesso remoto. Senza password non si possono cambiare chiavi, connettori e bot, né accendere il microfono del PC.
+- **Come app sul telefono**: installa il certificato da `https://IP-DEL-PC:7743/openfriday.crt`. Poi funzionano installazione, notifiche, microfono e condivisione di foto, link e file. Il gesto "indietro" chiude pannelli e documenti. Il certificato vale solo per indirizzi privati e per il nome del PC.
 - **Fuori casa**: imposta una password, installa Tailscale su PC e telefono, poi `tailscale serve --bg 7780`. Non aprire porte sul router.
 
 ## Chiamate
 
 A voce puoi dire "passami Jarvis": chi parla saluta, e la linea passa a lui in una chat sua.
 
-Fryday può telefonarti e tu puoi telefonarle, gratis: la voce passa da questo PC e dal piano gratuito di Gemini. Non usa la rete telefonica, quindi non può chiamare numeri né altre persone.
+Friday può telefonarti e tu puoi telefonarle, gratis: la voce passa da questo PC e dal piano gratuito di Gemini. Non usa la rete telefonica, quindi non può chiamare numeri né altre persone.
 
 - **Ti chiama lei**: "chiamami alle 18 per la palestra", "svegliami domani alle 7", "chiamami quando hai finito". Vale anche per Agenda e Automazioni, con l'interruttore "Chiamami". Squillano il PC, anche a finestra chiusa, e i telefoni con le notifiche attive; il primo che risponde prende la chiamata.
-- **La chiami tu**: pulsante con la cornetta, oppure tieni premuta l'icona dell'app sul telefono → "Chiama Fryday".
+- **La chiami tu**: pulsante con la cornetta, oppure tieni premuta l'icona dell'app sul telefono → "Chiama Friday".
 - **Rispondi o rifiuti** anche dalla notifica del PC. Se rifiuti, il messaggio non si perde: arriva scritto.
 - **Se non rispondi** entro 45 secondi resta una notifica di chiamata persa, a scelta anche su Telegram. "Tra 10 minuti" la fa richiamare.
 - **Ore di silenzio** (23:00–7:30): automazioni e compiti non chiamano. Le chiamate a un'ora scelta da te arrivano sempre.
@@ -230,8 +231,8 @@ Misure con cinque voci sintetiche, a soglia 0,7 (quella predefinita è 0,725): 5
 Tiene nella memoria del PC gli ultimi 60 secondi (da 15 secondi a 10 minuti) di microfono e di audio del PC, e li riscrive di continuo. Se non chiami nessuno, si perdono da soli. È **spento** finché non lo accendi tu: dalla sezione Ascolto, dal menu dell'icona o dicendo "accendi l'ascolto continuo".
 
 - **"Jarvis, clippa"** salva quel minuto in un MP3 nella cartella `Clip`, con titolo e trascrizione. Vale per ogni agente e anche con Ctrl+Alt+C.
-- **"Ultron, traduci"**, **"Fryday, cosa sta dicendo"**, **"Jarvis, appunta"**: l'agente che hai chiamato risponde a voce nel popup, senza togliere la tastiera al programma che usi. Poi la linea si chiude da sola.
-- **"Hey Fryday, quanto costava quel telefono?"**: una domanda libera su ciò che si è appena sentito.
+- **"Ultron, traduci"**, **"Friday, cosa sta dicendo"**, **"Jarvis, appunta"**: l'agente che hai chiamato risponde a voce nel popup, senza togliere la tastiera al programma che usi. Poi la linea si chiude da sola.
+- **"Hey Friday, quanto costava quel telefono?"**: una domanda libera su ciò che si è appena sentito.
 - I comandi si cambiano e se ne aggiungono altri in Impostazioni → Sempre in ascolto.
 - Un video che dice "Jarvis, clippa" non comanda niente: si confronta il microfono con l'audio delle casse.
 - Che cosa esce dal PC: niente finché non chiedi. Quando chiedi, a Gemini va l'audio in memoria (fino a due minuti), oppure solo la trascrizione se lo scegli. Il punto blu sul globo e la spia in alto dicono sempre se è acceso.
@@ -249,7 +250,7 @@ Oggetti in 3D costruiti a parole. "Progettami un supporto per il telefono" e lo 
 ## Verbale
 Trascrive riunioni, lezioni, chiamate e video lunghi mentre succedono, e alla fine li riassume: in breve, punti, decisioni, cose da fare con chi e quando, domande rimaste aperte.
 
-- **Si comincia** dalla sezione Ascolto, con Ctrl+K, scrivendo "inizia il verbale" o dicendo "Fryday, prendi il verbale della riunione" (a voce serve l'ascolto continuo). **Si finisce** con "fine verbale". Dopo dieci minuti di silenzio si chiude da solo.
+- **Si comincia** dalla sezione Ascolto, con Ctrl+K, scrivendo "inizia il verbale" o dicendo "Friday, prendi il verbale della riunione" (a voce serve l'ascolto continuo). **Si finisce** con "fine verbale". Dopo dieci minuti di silenzio si chiude da solo.
 - **Mentre va** una spia rossa in alto lo dice sempre, le frasi compaiono una dopo l'altra e puoi aggiungere note, che nel riassunto contano di più. "Che cosa mi sono perso?" funziona anche a metà.
 - **Da un file**: un audio o un video già registrato, fino a otto ore. Un minuto di audio si trascrive in pochi secondi. Un vocale breve si può anche allegare alla chat.
 - **L'audio non si salva mai.** Resta il testo, nella cartella `Verbali`, anche in Word o PDF. La trascrizione si fa sul PC; il riassunto lo scrive il modello sul PC, oppure Gemini se lo scegli tu. Mai NVIDIA.
@@ -303,27 +304,27 @@ In Impostazioni → Plancia decidi che cosa va su ogni monitor o quali lasciare 
 
 ## Occhi e mano
 
-**Monitor e finestre.** Fryday conosce i monitor come li chiami tu: "a sinistra", "al centro", "principale", il numero o un nome scelto in Impostazioni → Occhi e mano. Sposta, affianca, riduce e chiude le finestre, anche molte insieme: «metti il browser a tutto schermo a destra e la chat a sinistra». Controlla dove sono finite e può annullare. Una **disposizione** ricorda la posizione di tutte le finestre e la ripristina aprendo i programmi che mancano. Per questo non serve nessun permesso.
+**Monitor e finestre.** Friday conosce i monitor come li chiami tu: "a sinistra", "al centro", "principale", il numero o un nome scelto in Impostazioni → Occhi e mano. Sposta, affianca, riduce e chiude le finestre, anche molte insieme: «metti il browser a tutto schermo a destra e la chat a sinistra». Controlla dove sono finite e può annullare. Una **disposizione** ricorda la posizione di tutte le finestre e la ripristina aprendo i programmi che mancano. Per questo non serve nessun permesso.
 
-**Pulsanti dichiarati dai programmi.** Molti programmi dicono da soli quali pulsanti, campi e menu hanno: è la via dei lettori di schermo. Attivandola in Impostazioni → Occhi e mano, Fryday legge la finestra e preme il pulsante giusto in pochi decimi di secondo, senza muovere il mouse e senza schermate. All'inizio è spenta, perché può rallentare un po' browser ed editor.
+**Pulsanti dichiarati dai programmi.** Molti programmi dicono da soli quali pulsanti, campi e menu hanno: è la via dei lettori di schermo. Attivandola in Impostazioni → Occhi e mano, Friday legge la finestra e preme il pulsante giusto in pochi decimi di secondo, senza muovere il mouse e senza schermate. All'inizio è spenta, perché può rallentare un po' browser ed editor.
 
 **Vista, mouse e tastiera.** Quando non c'è una via più diretta, un modello visivo guarda lo schermo e usa mouse e tastiera un passo alla volta; in chat vedi che cosa guarda e dove clicca. Guarda solo la finestra in uso, così sbaglia di pochi pixel, e dopo ogni clic controlla se è cambiato qualcosa. Prima di dire "fatto" un secondo sguardo verifica il risultato. Con il modello locale servono circa 4 secondi per sguardo; in Impostazioni → Occhi e mano puoi far guardare prima Gemini, che ne impiega 1-2 ma riceve l'immagine della finestra.
 
 Si ferma se muovi il mouse, con Esc in chat o con "Ferma tutto". Chiede sempre prima di inviare, comprare, eliminare o accettare condizioni, e non scrive password: riconosce questi casi dal nome dell'elemento e dal giudizio del modello, quindi non è infallibile.
 
-Pensato per KDE Plasma su Wayland. Il permesso per mouse e tastiera lo dà KDE, una volta sola: si chiede con il pulsante nella stessa pagina oppure al primo uso. Scegli tutti i monitor, altrimenti Fryday può cliccare solo su quelli scelti. Schermate e finestre usano Spectacle e KWin.
+Pensato per KDE Plasma su Wayland. Il permesso per mouse e tastiera lo dà KDE, una volta sola: si chiede con il pulsante nella stessa pagina oppure al primo uso. Scegli tutti i monitor, altrimenti Friday può cliccare solo su quelli scelti. Schermate e finestre usano Spectacle e KWin.
 
 ## Companion, popup e scorciatoie
 
 **Il companion** è lo stesso nucleo della finestra grande, in piccolo, sopra le altre finestre. Un clic apre il popup accanto, trascinandolo lo sposti su qualsiasi monitor, il tasto destro apre il menu. Si legge come quello grande: gli anelli sono contesto, memoria video e limite di Gemini, le sette bobine le parti che lavorano, i colori quelli dell'agente. In Brain Mode, o quando il lavoro si divide, diventa il cervello e si accendono le regioni al lavoro. Pulsa con la voce, mostra `?` quando aspetta il tuo consenso e un numero per le risposte che non hai ancora visto. Se non succede niente si ferma, così la scheda video resta ai modelli. Si nasconde dal menu o da Impostazioni → Companion e scorciatoie.
 
-**Il popup** è una chat piccola, con un agente suo. "Cosa sto guardando?" fotografa la finestra che stai usando, senza le finestre di Fryday davanti, e la spiega. "Lavora sulla finestra" dice all'agente che "qui" è quella finestra: può leggerla e usarla. "Zona" chiede su un ritaglio dello schermo.
+**Il popup** è una chat piccola, con un agente suo. "Cosa sto guardando?" fotografa la finestra che stai usando, senza le finestre di Friday davanti, e la spiega. "Lavora sulla finestra" dice all'agente che "qui" è quella finestra: può leggerla e usarla. "Zona" chiede su un ritaglio dello schermo.
 
 **Il testo selezionato**: seleziona qualcosa in qualsiasi programma e premi `Ctrl+Alt+S`. Il popup lo mostra e chiede che cosa farne: riassumere, spiegare, correggere, tradurre, oppure quello che scrivi tu. "Sostituisci il testo" chiude il popup e mette la risposta al posto della selezione; serve il permesso di KDE per tastiera e mouse, altrimenti il testo resta copiato e lo incolli tu. Le voci sono le frasi pronte delle Impostazioni.
 
-**Da KRunner**: `Alt+Spazio`, poi "fryday che tempo fa domani" oppure "protocollo cinema". Si accende in Impostazioni → Companion e scorciatoie; scrive un solo file, `~/.local/share/krunner/dbusplugins/openfryday.desktop`, e lo toglie quando lo spegni. Risponde solo se cominci con il nome di un agente o con "protocollo".
+**Da KRunner**: `Alt+Spazio`, poi "friday che tempo fa domani" oppure "protocollo cinema". Si accende in Impostazioni → Companion e scorciatoie; scrive un solo file, `~/.local/share/krunner/dbusplugins/openfriday.desktop`, e lo toglie quando lo spegni. Risponde solo se cominci con il nome di un agente o con "protocollo".
 
-**Scorciatoie da qualsiasi programma**: `Ctrl+Alt+F` Fryday, `Ctrl+Alt+J` Jarvis, `Ctrl+Alt+U` Ultron, `Ctrl+Alt+G` "Cosa sto guardando?", `Ctrl+Alt+S` testo selezionato, `Ctrl+Alt+Esc` ferma tutto. Il popup si apre sul monitor che stai usando; la stessa combinazione lo chiude. Si cambiano tutte nella stessa pagina. Le registra KDE: se una combinazione è già di un altro programma, Fryday non la prende e lo dice.
+**Scorciatoie da qualsiasi programma**: `Ctrl+Alt+F` Friday, `Ctrl+Alt+J` Jarvis, `Ctrl+Alt+U` Ultron, `Ctrl+Alt+G` "Cosa sto guardando?", `Ctrl+Alt+S` testo selezionato, `Ctrl+Alt+Esc` ferma tutto. Il popup si apre sul monitor che stai usando; la stessa combinazione lo chiude. Si cambiano tutte nella stessa pagina. Le registra KDE: se una combinazione è già di un altro programma, Friday non la prende e lo dice.
 
 ## Struttura
 

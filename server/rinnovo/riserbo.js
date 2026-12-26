@@ -1,10 +1,10 @@
-// Il codice di OpenFryday non passa dai modelli delle chat, che possono essere di NVIDIA. Lo legge solo chi lo rinnova: Gemini o un modello su questo PC.
+// Il codice di OpenFriday non passa dai modelli delle chat, che possono essere di NVIDIA. Lo legge solo chi lo rinnova: Gemini o un modello su questo PC.
 import { WIN } from '../casa.js';
 import { Tr } from '../lingua.js';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { espandi, reale, dentro } from '../regole.js';
 const RADICE = path.resolve(fileURLToPath(new URL('../../', import.meta.url))), IN_USO = [RADICE, RADICE.replace(/\.asar$/, '.asar.unpacked')], CODICE = /\.(m?js|cjs|jsx|ts|css|html|asar)$/i;
-const progetti = new Map(); /** La cartella di un progetto OpenFryday, anche se è una copia dei sorgenti. */
-function progetto(f) { for (let d = f; d !== path.dirname(d); d = path.dirname(d)) { if (!progetti.has(d)) { let si = false; try { si = JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8')).name === 'openfryday'; } catch {} progetti.set(d, si); } if (progetti.get(d)) return d; } return null; }
+const progetti = new Map(); /** La cartella di un progetto OpenFriday, anche se è una copia dei sorgenti. */
+function progetto(f) { for (let d = f; d !== path.dirname(d); d = path.dirname(d)) { if (!progetti.has(d)) { let si = false; try { si = JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8')).name === 'openfriday'; } catch {} progetti.set(d, si); } if (progetti.get(d)) return d; } return null; }
 export const mio = f => { const r = reale(f); return IN_USO.some(d => dentro(r, d)) || !!progetto(r); };
 const NO = Tr('Questo è il mio codice: lo leggo e lo cambio solo con rinnova_codice, che lo scrive, lo prova e chiede il permesso. Se serve una modifica usa quello strumento.');
 export function riservato(t, a) {

@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import { avvia, finto, conOllama } from './aiuto.js';
-import fs from 'node:fs'; process.env.OPENFRYDAY_HOME = fs.mkdtempSync('/tmp/bot-'); process.on('exit', () => fs.rmSync(process.env.OPENFRYDAY_HOME, { recursive: true, force: true }));
+import fs from 'node:fs'; process.env.OPENFRIDAY_HOME = fs.mkdtempSync('/tmp/bot-'); process.on('exit', () => fs.rmSync(process.env.OPENFRIDAY_HOME, { recursive: true, force: true }));
 const { perTelegram, spezza } = await import('../server/bot.js'), dorme = ms => new Promise(r => setTimeout(r, ms));
 /** Telegram finto: accetta i messaggi, serve i file, e a richiesta rifiuta la formattazione. */
 async function telegram({ rifiutaHtml = false } = {}) {
@@ -11,7 +11,7 @@ async function telegram({ rifiutaHtml = false } = {}) {
   const fino = async (f, ms = 6000) => { for (let i = 0; i < ms / 40; i++) { const x = inviati.find(f); if (x) return x; await dorme(40); } throw new Error('niente ' + JSON.stringify(inviati)); };
   return { url: 'http://127.0.0.1:' + t.address().port, inviati, altri, fino, scrivi: (u, x) => code.push({ update_id: id++, message: { from: { id: u }, chat: { id: u }, ...x } }), premi: (u, data) => code.push({ update_id: id++, callback_query: { id: 'q' + id, from: { id: u }, data, message: { message_id: 5, chat: { id: 7 } } } }), chiudi() { t.closeAllConnections(); t.close(); } };
 }
-const con = async (copione, f, opz) => { const t = await telegram(opz), o = await finto(copione), s = await avvia({ config: conOllama(o, { bot: { telegram: { attivo: true, token: 'tok', utenti: ['7'] } } }), env: { OPENFRYDAY_TELEGRAM: t.url } }); try { await f(t, s, o); } finally { await s.chiudi(); o.chiudi(); t.chiudi(); } };
+const con = async (copione, f, opz) => { const t = await telegram(opz), o = await finto(copione), s = await avvia({ config: conOllama(o, { bot: { telegram: { attivo: true, token: 'tok', utenti: ['7'] } } }), env: { OPENFRIDAY_TELEGRAM: t.url } }); try { await f(t, s, o); } finally { await s.chiudi(); o.chiudi(); t.chiudi(); } };
 
 test('Markdown per Telegram: codice, tabelle, grassetti, e niente HTML altrui', () => {
   assert.equal(perTelegram('## Titolo **forte**\n**Ciao** *tutti* a < b\n- uno\n`x<y>`'), '<b>Titolo forte</b>\n<b>Ciao</b> <i>tutti</i> a &lt; b\n• uno\n<code>x&lt;y&gt;</code>'); assert.equal(perTelegram('```js\nif (a && b) {}\n```'), '<pre>if (a &amp;&amp; b) {}</pre>');
@@ -31,11 +31,11 @@ test('se Telegram rifiuta la formattazione arriva il testo semplice', () => con(
 test('il briefing arriva su Telegram con i fatti veri, resta nel discorso e parte anche se nessun modello risponde', async () => {
   let rotto = false; const t = await telegram(), o = await finto(j => { if (rotto) return { testo: '' }; const u = JSON.stringify(j.messages); if (/Scrivi il briefing/.test(u)) return { testo: '**Oggi**\nAlle 23:50 hai la revisione della caldaia. Buona giornata, Boss.' }; return { testo: 'Parlavo della caldaia.' }; });
   const oggi = new Date(), d = new Date(oggi); d.setMinutes(d.getMinutes() + 3); const mezzanotte = d.getDate() !== oggi.getDate(), hm = new Date(Date.now() - 60e3), ora = `${String(hm.getHours()).padStart(2, '0')}:${String(hm.getMinutes()).padStart(2, '0')}`;
-  const s = await avvia({ config: conOllama(o, { bot: { telegram: { attivo: true, token: 'tok', utenti: ['7'] } }, briefing: { mattina: { attivo: false }, sera: { attivo: false } } }), env: { OPENFRYDAY_TELEGRAM: t.url, OPENFRYDAY_BRIEFING: '1', OPENFRYDAY_BATTITO: '200' } });
+  const s = await avvia({ config: conOllama(o, { bot: { telegram: { attivo: true, token: 'tok', utenti: ['7'] } }, briefing: { mattina: { attivo: false }, sera: { attivo: false } } }), env: { OPENFRIDAY_TELEGRAM: t.url, OPENFRIDAY_BRIEFING: '1', OPENFRIDAY_BATTITO: '200' } });
   try {
     await s.api('salva_agenda', { tipo: 'promemoria', titolo: 'Revisione della caldaia', regola: { tipo: 'una', quando: +d } }); await dorme(500); assert.equal(t.inviati.length, 0, 'spento non parte');
     await s.api('salva_briefing', { mattina: { attivo: true, ora } }); const m = await t.fino(x => /caldaia/.test(x.text)); assert.match(m.text, /<b>Oggi<\/b>/); const q = o.richieste.find(j => /Scrivi il briefing/.test(JSON.stringify(j.messages))); if (!mezzanotte) assert.match(q.messages.at(-1).content, /Revisione della caldaia/); assert.equal((q.tools || []).length, 0);
-    await dorme(700); assert.equal(t.inviati.filter(x => /caldaia/.test(x.text)).length, 1, 'uno al giorno'); assert.equal((await s.api('conversazioni', { agente: 'fryday' })).filter(c => c.id === 'briefing').length, 0);
+    await dorme(700); assert.equal(t.inviati.filter(x => /caldaia/.test(x.text)).length, 1, 'uno al giorno'); assert.equal((await s.api('conversazioni', { agente: 'friday' })).filter(c => c.id === 'briefing').length, 0);
     t.scrivi(7, { text: 'dimmi di più' }); await t.fino(x => /Parlavo/.test(x.text)); assert.match(JSON.stringify(o.richieste.at(-1).messages), /hai la revisione della caldaia/);
     rotto = true; const r = await s.api('fai_briefing', { tipo: 'sera', prova: true }); assert.match(r.testo, /Briefing della sera/); assert.equal(r.consegna, 'telegram'); assert.equal((await s.api('briefing')).ultimi.length, 2); await assert.rejects(s.api('salva_briefing', { sera: { ora: '25:00' } }), /08:30/);
   } finally { await s.chiudi(); o.chiudi(); t.chiudi(); }
@@ -46,9 +46,9 @@ test('ciò che crea arriva nella chat: il documento come file, l\'ologramma come
 }));
 test('il briefing dice quali file, le date vicine e le feste; un racconto non passa per un fatto', async () => {
   const { finto, conOllama } = await import('./aiuto.js'), o = await finto(j => /Crea nota/.test(j.messages.at(-1).content) ? { chiamate: [['scrivi_file', { percorso: 'spesa.txt', contenuto: 'latte' }]] } : { testo: 'Va bene, fatto tutto quanto: buona giornata a te e ai tuoi.' }), s = await avvia({ config: conOllama(o, { autonomia: 'piena', novitaViste: '3.10.0' }) }), tra = new Date(Date.now() + 3 * 864e5).toLocaleDateString('it', { day: 'numeric', month: 'long' }); try {
-    await s.chiedi('Crea nota'); await s.api('ricorda', { agente: 'fryday', testo: `Giulia si sposa il ${tra}` }); await s.api('ricorda', { agente: 'fryday', testo: 'Il compleanno di Marco è il 3 maggio 1980' });
-    const db = new (await import('node:sqlite')).DatabaseSync((await import('node:fs')).readdirSync(s.casa).filter(f => f.endsWith('.db')).map(f => s.casa + '/' + f)[0]); db.prepare('INSERT INTO diario(quando,agente,stimolo,titolo,testo,extra) VALUES(?,?,?,?,?,?)').run(Date.now(), 'fryday', 'verso', 'Lettera mai spedita', 'Sapevo che non saresti tornata.', '{}'); db.close();
-    await s.api('fai_briefing', { tipo: 'mattina', prova: true }); const t = o.richieste.map(r => String(r.messages.at(-1).content)).findLast(x => /<fatti>/.test(x)); assert.match(t, /File scritti: spesa\.txt/); assert.match(t, new RegExp(`fra 3 giorni: Giulia si sposa il ${tra}`)); assert.doesNotMatch(t, /Marco/); assert.match(t, /pagina di fantasia intitolata "Lettera mai spedita"/); assert.doesNotMatch(t, /non saresti tornata/); assert.match(t, /Novità di OpenFryday/);
+    await s.chiedi('Crea nota'); await s.api('ricorda', { agente: 'friday', testo: `Giulia si sposa il ${tra}` }); await s.api('ricorda', { agente: 'friday', testo: 'Il compleanno di Marco è il 3 maggio 1980' });
+    const db = new (await import('node:sqlite')).DatabaseSync((await import('node:fs')).readdirSync(s.casa).filter(f => f.endsWith('.db')).map(f => s.casa + '/' + f)[0]); db.prepare('INSERT INTO diario(quando,agente,stimolo,titolo,testo,extra) VALUES(?,?,?,?,?,?)').run(Date.now(), 'friday', 'verso', 'Lettera mai spedita', 'Sapevo che non saresti tornata.', '{}'); db.close();
+    await s.api('fai_briefing', { tipo: 'mattina', prova: true }); const t = o.richieste.map(r => String(r.messages.at(-1).content)).findLast(x => /<fatti>/.test(x)); assert.match(t, /File scritti: spesa\.txt/); assert.match(t, new RegExp(`fra 3 giorni: Giulia si sposa il ${tra}`)); assert.doesNotMatch(t, /Marco/); assert.match(t, /pagina di fantasia intitolata "Lettera mai spedita"/); assert.doesNotMatch(t, /non saresti tornata/); assert.match(t, /Novità di OpenFriday/);
   } finally { await s.chiudi(); o.chiudi(); }
   const { festa } = await import('../server/tempo.js'); assert.equal(festa(new Date(2026, 11, 26)), 'Santo Stefano'); assert.equal(festa(new Date(2027, 2, 29)), 'Pasquetta'); assert.equal(festa(new Date(2027, 2, 10)), '');
 });

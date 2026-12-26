@@ -19,8 +19,8 @@ let fin; const esegui = WIN ? kwinDiWindows : suKwin; export const kwin = js => 
    Allora si chiede di avviare tutti quelli fermi: chi già gira non se ne accorge. */
 let numeroDoppio = false;
 async function suKwin(js, resta) {
-  const b = await connetti(); if (!fin) { fin = new Finestre('org.openfryday.Finestre'); b.export('/org/openfryday/Finestre', fin); }
-  const f = path.join(os.tmpdir(), nome() + '.js'), id = nome(); await fs.writeFile(f, `const manda=s=>callDBus("${b.name}","/org/openfryday/Finestre","org.openfryday.Finestre","Ricevi","${id}\\n"+s);\n${js}`);
+  const b = await connetti(); if (!fin) { fin = new Finestre('org.openfriday.Finestre'); b.export('/org/openfriday/Finestre', fin); }
+  const f = path.join(os.tmpdir(), nome() + '.js'), id = nome(); await fs.writeFile(f, `const manda=s=>callDBus("${b.name}","/org/openfriday/Finestre","org.openfriday.Finestre","Ricevi","${id}\\n"+s);\n${js}`);
   const k = (p, i, m, s = '', a = []) => b.call(new dbus.Message({ destination: 'org.kde.KWin', path: p, interface: i, member: m, signature: s, body: a }));
   let bene; const via = () => (attese.delete(id), k('/Scripting', 'org.kde.kwin.Scripting', 'unloadScript', 's', [id]).catch(() => {}));
   try { const att = new Promise((ok, no) => { const t = setTimeout(() => no(new Error(Tr('KWin non risponde'))), 4000); attese.set(id, s => { clearTimeout(t); ok(s); }); }); att.catch(() => {}); const [n] = (await k('/Scripting', 'org.kde.kwin.Scripting', 'loadScript', 'ss', [f, id])).body; if (!numeroDoppio) await k('/Scripting/Script' + n, 'org.kde.kwin.Script', 'run').catch(() => { numeroDoppio = true; }); if (!numeroDoppio && await Promise.race([att, attesa(400).then(() => fin)]) === fin) numeroDoppio = true; if (numeroDoppio) await k('/Scripting', 'org.kde.kwin.Scripting', 'start'); const r = await att; bene = true; return resta ? { r, via } : r; }
@@ -64,10 +64,10 @@ export async function apri(n, { nuova, monitor: dove, posizione } = {}) {
 }
 
 /* ---------- finestre ---------- */
-/** Dalla più in alto alla più in basso. Le finestre di Fryday hanno `mia`: quando dici "questa finestra" parli di quella sotto. Con `tendine` ci sono anche menu ed elenchi aperti. */
+/** Dalla più in alto alla più in basso. Le finestre di Friday hanno `mia`: quando dici "questa finestra" parli di quella sotto. Con `tendine` ci sono anche menu ed elenchi aperti. */
 export async function finestre({ tendine } = {}) {
   const [l, p] = await Promise.all([kwin(`manda(JSON.stringify([...workspace.stackingOrder].reverse().filter(w=>w.normalWindow&&!w.skipTaskbar||w.dialog||${!!tendine}&&w.popupWindow).map(w=>({tendina:w.popupWindow&&!w.normalWindow&&!w.dialog,dialogo:w.dialog,id:String(w.internalId),titolo:w.caption,app:String(w.resourceClass),pid:w.pid,attiva:w.active,ridotta:w.minimized,schermo:w.output?w.output.name:'',x:w.frameGeometry.x,y:w.frameGeometry.y,w:w.frameGeometry.width,h:w.frameGeometry.height,cx:w.clientGeometry.x,cy:w.clientGeometry.y,max:w.maximizeMode===3,pieno:w.fullScreen}))));`), programmi().catch(() => [])]);
-  return JSON.parse(l).map(f => { const x = suo(f.app, p); return { ...f, mia: /openfryday/i.test(f.app), genere: x ? piatto(x.nome) + ' ' + x.genere : '', nome: x?.nome || '' }; });
+  return JSON.parse(l).map(f => { const x = suo(f.app, p); return { ...f, mia: /openfriday/i.test(f.app), genere: x ? piatto(x.nome) + ' ' + x.genere : '', nome: x?.nome || '' }; });
 }
 const GENERI = { browser: /firefox|chrom|brave|vivaldi|opera|edge|librewolf|falkon|zen/i, terminale: /konsole|terminal|kitty|alacritty|foot|wezterm|yakuake/i, cartelle: /dolphin|nautilus|thunar|nemo/i, file: /dolphin|nautilus|thunar|nemo/i, musica: /spotify|elisa|strawberry|rhythmbox/i, posta: /thunderbird|kmail|evolution|geary/i, editor: /code|kate|kwrite|sublime|jetbrains|zed/i, chat: /telegram|discord|signal|element|whatsapp/i };
 /** La finestra di cui si parla: per programma, titolo, genere, oppure "questa". */

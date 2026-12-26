@@ -77,5 +77,5 @@ export async function controlla(calma = CALMA) {
   cede = new AbortController(); const f = migliora(r, AbortSignal.any([cede.signal, AbortSignal.timeout(20 * 60e3)])); if (inCorso) inCorso.daSola = true;
   return f.catch(e => { if (!cede.signal.aborted) emetti('registro', { testo: Tr`Prova delle istruzioni nuove per ${nomeR(r)} non riuscita: ${pulisci(e.message)}` }); ultima = Date.now(); return null; });
 }
-export function avvia() { const f = +process.env.OPENFRYDAY_FRETTA; giro = setInterval(() => controlla(f ? 0 : CALMA), f || CALMA / 2).unref(); }
+export function avvia() { const f = +process.env.OPENFRIDAY_FRETTA; giro = setInterval(() => controlla(f ? 0 : CALMA), f || CALMA / 2).unref(); }
 export function ferma() { clearInterval(giro); cede?.abort(new Error(Tr('Chiusura'))); }

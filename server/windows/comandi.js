@@ -35,7 +35,7 @@ async function ffmpeg(a, o) {
 const avviso = a => { const i = a.indexOf('--'), [titolo, testo = ''] = a.slice(i + 1), u = a[a.indexOf('-u') + 1]; return { titolo: String(titolo || ''), testo: String(testo), forte: a.includes('-u') && u === 'critical' }; };
 const FATTI = {
   // Con la finestra del programma gli avvisi li mostra lei, con il nome e l'icona giusti; altrimenti ci pensa l'aiutante.
-  async 'notify-send'(a) { const x = avviso(a); if (process.env.OPENFRYDAY_APP) { process.stdout.write('@avviso ' + JSON.stringify(x) + '\n'); return bene(); } await mano('avviso', x); return bene(); },
+  async 'notify-send'(a) { const x = avviso(a); if (process.env.OPENFRIDAY_APP) { process.stdout.write('@avviso ' + JSON.stringify(x) + '\n'); return bene(); } await mano('avviso', x); return bene(); },
   gio, find, grep, ffmpeg,
   async 'xdg-open'([x]) { const s = /^https?:/i.test(x) ? new URL(x).href : path.resolve(x); if (!/^https?:/i.test(x)) await fs.stat(s); return apri(s); },
   async 'wl-copy'(a, o) { await mano('appunti', { testo: String(o.ingresso ?? '') }); return bene(); },
@@ -73,4 +73,4 @@ export const avvia = p => new Promise((ok, no) => { const c = spawn(path.join(pr
 
 /* ---------- processi ---------- */
 const NOMI = { chrome: 'Chrome', msedge: 'Edge', msedgewebview2: 'Edge WebView', firefox: 'Firefox', Code: 'VS Code', explorer: Tr('Esplora file'), dwm: Tr('Desktop di Windows'), MsMpEng: 'Microsoft Defender', SearchIndexer: Tr('Indice dei file'), svchost: Tr('Servizi di Windows'), 'ollama app': 'Ollama', ollama: Tr('Ollama (modelli)'), 'llama-server': Tr('Ollama (modelli)'), 'Memory Compression': Tr('Memoria compressa') };
-export const processi = async () => (await mano('processi')).filter(p => p.pid > 4 || p.nome === 'System').map(p => ({ ...p, nome: Object.hasOwn(NOMI, p.nome) ? NOMI[p.nome] : /^openfryday|^electron$/i.test(p.nome) ? 'OpenFryday' : p.nome }));
+export const processi = async () => (await mano('processi')).filter(p => p.pid > 4 || p.nome === 'System').map(p => ({ ...p, nome: Object.hasOwn(NOMI, p.nome) ? NOMI[p.nome] : /^openfriday|^electron$/i.test(p.nome) ? 'OpenFriday' : p.nome }));

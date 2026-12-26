@@ -1,4 +1,4 @@
-// La mano di OpenFryday su Windows: monitor, finestre, mouse, tastiera, appunti, volume, scorciatoie, pulsanti dei programmi e suono.
+// La mano di OpenFriday su Windows: monitor, finestre, mouse, tastiera, appunti, volume, scorciatoie, pulsanti dei programmi e suono.
 // Riceve una richiesta JSON per riga e risponde con una riga. Non apre porte e non si collega a niente: parla solo con il motore che l'ha avviata, e si chiude con lui.
 // Si compila con csc.exe, che fa parte di Windows (per questo il linguaggio è C# 5).
 using System;
@@ -228,7 +228,7 @@ static class Mano {
     protected override void SetVisibleCore(bool v) { base.SetVisibleCore(false); }
     protected override void WndProc(ref Message m) { if (m.Msg == 0x312) { string n; if (tasti.TryGetValue(m.WParam.ToInt32(), out n)) Evento("tasto", n); } base.WndProc(ref m); }
     public object Registra(IEnumerable l) { foreach (int k in tasti.Keys) UnregisterHotKey(Handle, k); tasti.Clear(); var r = new Dati(); foreach (object o in l) { var d = (IDictionary<string, object>)o; int k = prossimo++; if (prossimo > 0xBF00) prossimo = 1; bool ok = RegisterHotKey(Handle, k, (uint)N(d, "mod", 0) | 0x4000, (uint)N(d, "vk", 0)); if (ok) tasti[k] = S(d, "id"); r[S(d, "id")] = ok; } return r; }
-    public void Avvisa(string titolo, string testo) { if (icona == null) { icona = new NotifyIcon { Icon = SystemIcons.Information, Text = "OpenFryday" }; icona.BalloonTipClosed += delegate { icona.Visible = false; }; } icona.Visible = true; icona.ShowBalloonTip(6000, titolo ?? "OpenFryday", string.IsNullOrEmpty(testo) ? " " : testo, ToolTipIcon.None); }
+    public void Avvisa(string titolo, string testo) { if (icona == null) { icona = new NotifyIcon { Icon = SystemIcons.Information, Text = "OpenFriday" }; icona.BalloonTipClosed += delegate { icona.Visible = false; }; } icona.Visible = true; icona.ShowBalloonTip(6000, titolo ?? "OpenFriday", string.IsNullOrEmpty(testo) ? " " : testo, ToolTipIcon.None); }
     public void Mostra(string t) { if (scritta == null) scritta = new Scritta(); scritta.Mostra(t ?? ""); }
     public void Libera() { foreach (int k in tasti.Keys) UnregisterHotKey(Handle, k); if (icona != null) icona.Dispose(); }
   }

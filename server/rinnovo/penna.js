@@ -1,7 +1,7 @@
-// Chi scrive e chi rilegge il codice di Fryday. Solo Gemini e, se non può, un modello su questo PC: NVIDIA e gli altri servizi non ricevono mai una riga.
+// Chi scrive e chi rilegge il codice di Friday. Solo Gemini e, se non può, un modello su questo PC: NVIDIA e gli altri servizi non ricevono mai una riga.
 import { Tr } from '../lingua.js';
 import { cfg, pulisci } from '../config.js'; import * as live from '../providers/gemini-live.js'; import * as ollama from '../providers/ollama.js';
-const REST = () => process.env.OPENFRYDAY_GEMINI_REST || 'https://generativelanguage.googleapis.com/v1beta';
+const REST = () => process.env.OPENFRIDAY_GEMINI_REST || 'https://generativelanguage.googleapis.com/v1beta';
 // I modelli di testo della chiave gratuita, dal più adatto. Quando uno è pieno o non c'è, tocca al successivo.
 export const FILA = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-helium', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 // Per scegliere dove intervenire basta un modello svelto: scrivere e rileggere spettano ai più capaci.
@@ -9,7 +9,7 @@ const SVELTI = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', ...FILA.slice(0, 4)
 const pausa = new Map(), diCasa = u => { try { const h = new URL(u).hostname; return h === 'localhost' || h === '[::1]' || /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h); } catch { return false; } };
 const soloPC = () => String(cfg.cervello.ruoli.codice).startsWith('ollama:') || !cfg.provider.gemini?.chiave;
 async function testuale(modello, { sistema, messaggi, json, segnale }) {
-  const p = cfg.provider.gemini, r = await fetch(`${REST()}/models/${modello}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': p.chiave }, signal: AbortSignal.any([segnale, AbortSignal.timeout(+process.env.OPENFRYDAY_ATTESA_PENNA || 150e3)].filter(Boolean)), body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: messaggi.map(m => ({ role: m.ruolo === 'modello' ? 'model' : 'user', parts: [{ text: m.testo }] })), generationConfig: { temperature: 0.2, maxOutputTokens: 32000, ...(json ? { responseMimeType: 'application/json' } : {}) } }) });
+  const p = cfg.provider.gemini, r = await fetch(`${REST()}/models/${modello}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': p.chiave }, signal: AbortSignal.any([segnale, AbortSignal.timeout(+process.env.OPENFRIDAY_ATTESA_PENNA || 150e3)].filter(Boolean)), body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: messaggi.map(m => ({ role: m.ruolo === 'modello' ? 'model' : 'user', parts: [{ text: m.testo }] })), generationConfig: { temperature: 0.2, maxOutputTokens: 32000, ...(json ? { responseMimeType: 'application/json' } : {}) } }) });
   if (!r.ok) throw Object.assign(new Error(Tr`${modello} risponde ${r.status}`), { stato: r.status }); const j = await r.json(), t = (j.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join(''); if (!t.trim()) throw new Error(Tr`${modello} non ha scritto niente`); return t;
 }
 async function sulPC({ sistema, messaggi, json, segnale }) {
@@ -18,7 +18,7 @@ async function sulPC({ sistema, messaggi, json, segnale }) {
 }
 /** Uno alla volta, dal più adatto. Chi risponde "sono pieno" passa subito il turno; chi tace a lungo resta in gara ma parte anche il successivo: vale la prima risposta. */
 function staffetta(l, o, perche) {
-  const via = new AbortController(), pazienza = +process.env.OPENFRYDAY_STAFFETTA || (o.svelto ? 15e3 : 45e3); let i = 0, aperti = 0, chiusa = false, t;
+  const via = new AbortController(), pazienza = +process.env.OPENFRIDAY_STAFFETTA || (o.svelto ? 15e3 : 45e3); let i = 0, aperti = 0, chiusa = false, t;
   return new Promise(ok => {
     const basta = r => { if (chiusa) return; chiusa = true; clearTimeout(t); via.abort(); ok(r); }, avanti = () => {
       clearTimeout(t); if (chiusa) return; if (o.segnale?.aborted) return basta(null); const m = l[i++]; if (!m) { if (!aperti) basta(null); return; } aperti++; t = setTimeout(avanti, pazienza);

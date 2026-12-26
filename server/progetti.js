@@ -34,6 +34,6 @@ export async function scrivi({ percorso, testo, visto }) {
   const f = lecito(percorso), s = await fs.stat(f).catch(() => null); if (!s) throw new Error(Tr('Il file non esiste più')); if (visto && Math.abs(s.mtimeMs - visto) > 1) throw new Error(Tr('Il file è cambiato nel frattempo: riaprilo per non perdere le modifiche'));
   const id = (await conserva(f)).id; await fs.writeFile(f, String(testo)); registra({ nome: 'modifica_documento', args: f, esito: Tr('Salvato dal pannello'), annulla: { tipo: 'copia', id } }); return (await fs.stat(f)).mtimeMs;
 }
-// Le pagine HTML create dai modelli si vedono in una cornice isolata: niente rete, niente accesso a OpenFryday.
+// Le pagine HTML create dai modelli si vedono in una cornice isolata: niente rete, niente accesso a OpenFriday.
 const pagine = new Map(); export function anteprima(testo) { const id = crypto.randomBytes(16).toString('hex'); pagine.set(id, String(testo).slice(0, 4e6)); if (pagine.size > 12) pagine.delete(pagine.keys().next().value); return '/anteprima/' + id; }
 export const pagina = id => pagine.get(id); export const CSP_PAGINA = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'; form-action 'none'; base-uri 'none'";

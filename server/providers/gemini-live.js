@@ -5,7 +5,7 @@ import WebSocket from 'ws';
 import { cfg, pulisci } from '../config.js';
 import { emetti } from '../bus.js';
 
-const BASE = () => process.env.OPENFRYDAY_GEMINI_WS || 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+const BASE = () => process.env.OPENFRIDAY_GEMINI_WS || 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 const REST = 'https://generativelanguage.googleapis.com/v1beta';
 // Piano gratuito, misurato il 25/12/2026. In un minuto Google accetta da 300 a 370 kB di testo per modello, poi rifiuta. Conta solo ciò che si manda:
 // il contesto di una sessione aperta non si paga di nuovo, mentre rifare la sessione a ogni passo esaurisce il minuto in dieci secondi.
@@ -126,7 +126,7 @@ const blocco = a => a.formato === 'codice' ? `\n\n\`\`\`${(a.linguaggio || '').r
 
 // Molte chiavi gratuite non comprendono la ricerca Google: Google rifiuta l'intera sessione. Se succede si continua senza, e per un'ora non si riprova.
 let senzaRicercaFino = 0; export const ricercaOra = p => !!p.ricercaGoogle && Date.now() > senzaRicercaFino;
-export const rifiutaRicerca = () => { senzaRicercaFino = Date.now() + 36e5; emetti('avviso', { testo: Tr('La tua chiave Gemini non comprende la ricerca Google: continuo con la ricerca web di Fryday.') }); };
+export const rifiutaRicerca = () => { senzaRicercaFino = Date.now() + 36e5; emetti('avviso', { testo: Tr('La tua chiave Gemini non comprende la ricerca Google: continuo con la ricerca web di Friday.') }); };
 /** `scrive`: c'è un altro modello che può scrivere al posto di questo, se si mette a dettare. */
 export async function chat(p, modello, o) {
   modello ||= p.modello; if (o.segnale?.aborted) throw o.segnale.reason;

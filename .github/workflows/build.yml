@@ -26,6 +26,9 @@ jobs:
         run: npx electron-builder --win nsis --x64 --publish never
       - name: Only what is needed is in the package
         run: node scripts/contenuto.mjs
+      - name: Update from the version with the old name
+        shell: pwsh
+        run: ./scripts/prova-aggiornamento.ps1
       - name: Install it, open it, close it, remove it
         shell: pwsh
         run: ./scripts/prova-pacchetto.ps1
@@ -48,7 +51,7 @@ jobs:
         if: ${{ !cancelled() }}
       - name: Tests that do not need Linux
         if: ${{ !cancelled() }}
-        run: node --import ./test/prima.mjs --test --test-timeout=180000 test/lingua.test.js test/liste.test.js test/timer.test.js test/memoria.test.js test/protocolli.test.js test/documenti.test.js test/inizio.test.js test/orecchio.test.js test/sveglia.test.js test/skill.test.js test/motore.test.js test/cervello.test.js test/gemini.test.js
+        run: node --import ./test/prima.mjs --test --test-timeout=180000 test/passaggio.test.js test/lingua.test.js test/liste.test.js test/timer.test.js test/memoria.test.js test/protocolli.test.js test/documenti.test.js test/inizio.test.js test/orecchio.test.js test/sveglia.test.js test/skill.test.js test/motore.test.js test/cervello.test.js test/gemini.test.js
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -66,6 +69,12 @@ jobs:
       - run: npx electron-builder --linux deb --publish never
       - name: Only what is needed is in the package
         run: node scripts/contenuto.mjs
+      - name: Update from the version with the old name
+        run: |
+          curl -fsSLo /tmp/prima.deb https://github.com/sp4c3dr4g0n2/OpenFriday/releases/download/v3.22.0/openfryday_3.22.0_amd64.deb || { echo "::warning::The previous version is not available any more: update not tested."; exit 0; }
+          sudo apt-get install -y --no-install-recommends /tmp/prima.deb && test -x /opt/OpenFryday/openfryday-desktop
+          sudo apt-get install -y --no-install-recommends "$PWD"/release/*.deb && test -x /opt/OpenFriday/openfriday-desktop
+          test ! -e /opt/OpenFryday/openfryday-desktop && ! dpkg -s openfryday 2>/dev/null | grep -q '^Status:.*installed$'
       - uses: actions/upload-artifact@v7
         with: { name: linux, path: release/*.deb }
   release:
@@ -84,4 +93,4 @@ jobs:
           mkdir fuori && find pacchetti \( -name '*.exe' -o -name '*.deb' \) -exec cp {} fuori/ \;
           test "$(ls fuori/*.exe fuori/*.deb | wc -l)" = 2
           cd fuori && sha256sum * > SHA256SUMS.txt && cd ..
-          gh release create "$GITHUB_REF_NAME" fuori/* --title "OpenFryday ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md
+          gh release create "$GITHUB_REF_NAME" fuori/* --title "OpenFriday ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md

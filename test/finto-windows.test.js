@@ -1,6 +1,6 @@
 // Il codice per Windows provato su qualunque sistema: l'aiutante nativo è finto (finta-mano.mjs), tutto il resto è quello vero. Su Windows vero c'è windows.test.js.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-win-')), salta = process.platform === 'win32' ? 'qui c\'è Windows vero' : false; Object.assign(process.env, { OPENFRYDAY_HOME: casa, OPENFRYDAY_VECCHIO: '/no', OPENFRYDAY_FINGI: 'windows', OPENFRYDAY_MANO: fileURLToPath(new URL('./finta-mano.mjs', import.meta.url)) });
+const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-win-')), salta = process.platform === 'win32' ? 'qui c\'è Windows vero' : false; Object.assign(process.env, { OPENFRIDAY_HOME: casa, OPENFRIDAY_VECCHIO: '/no', OPENFRIDAY_FINGI: 'windows', OPENFRIDAY_MANO: fileURLToPath(new URL('./finta-mano.mjs', import.meta.url)) });
 test.after(() => { fs.rmSync(casa, { recursive: true, force: true }); setTimeout(() => process.exit(), 50).unref(); }); const dorme = ms => new Promise(r => setTimeout(r, ms));
 const { mano } = await import('../server/windows/mano.js'), s = await import('../server/schermi.js'), w = await import('../server/windows/comandi.js'), { cfg } = await import('../server/config.js'); cfg.cartella = casa;
 
@@ -9,7 +9,7 @@ test('monitor e finestre si leggono, si chiamano e si spostano', { skip: salta }
   const f = await s.finestre(); assert.equal(f.length, 3); assert.ok(f.some(x => x.app === 'notepad')); const fuori = async (...a) => (await mano('finestre')).finestre.find(...a);
   await s.kwin(`for(const w of workspace.windowList())if(w.resourceClass==='notepad'){w.frameGeometry={x:3840,y:0,width:960,height:1040};workspace.activeWindow=w;}manda('ok');`); let n = await fuori(x => x.app === 'notepad'); assert.deepEqual([n.x, n.y, n.w, n.h, n.attiva], [3840, 0, 960, 1040, true]);
   await s.kwin(`for(const w of workspace.windowList())if(w.resourceClass==='explorer')w.fullScreen=true;manda('ok');`); n = await fuori(x => x.app === 'explorer'); assert.deepEqual([n.max, n.h], [true, 1040], 'le finestre altrui si massimizzano');
-  await s.kwin(`for(const w of workspace.windowList())if(/openfryday/.test(w.resourceClass))w.fullScreen=true;manda('ok');`); n = await fuori(x => x.app === 'openfryday-desktop'); assert.deepEqual([n.max, n.w, n.h], [false, 1920, 1080], 'le nostre coprono tutto');
+  await s.kwin(`for(const w of workspace.windowList())if(/openfriday/.test(w.resourceClass))w.fullScreen=true;manda('ok');`); n = await fuori(x => x.app === 'openfriday-desktop'); assert.deepEqual([n.max, n.w, n.h], [false, 1920, 1080], 'le nostre coprono tutto');
 });
 test('chi resta in ascolto vede le finestre nuove, una volta sola, e smette quando deve', { skip: salta }, async () => {
   const viste = [], x = await s.kwinResta(`workspace.windowAdded.connect(w=>manda(w.caption));manda('ok');`, v => viste.push(v)); assert.equal(x.r, 'ok'); await dorme(60); const id = await mano('apri'); await dorme(150); assert.deepEqual(viste, ['Calcolatrice']);

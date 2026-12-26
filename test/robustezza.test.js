@@ -1,7 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path'; import WebSocket from 'ws';
 import { avvia, finto, gemini, dice, conOllama } from './aiuto.js';
 const CHIAVE = 'chiave-di-prova-123456', dorme = ms => new Promise(r => setTimeout(r, ms));
-const con = async (copione, f, extra = {}) => { const g = await gemini(copione), s = await avvia({ config: { provider: { ollama: { url: extra.ollama || 'http://127.0.0.1:1' }, gemini: { chiave: CHIAVE } }, ...extra.config }, env: { OPENFRYDAY_GEMINI_WS: g.url, ...extra.env } }); try { await f(s, g); } finally { await s.chiudi(); g.chiudi(); } };
+const con = async (copione, f, extra = {}) => { const g = await gemini(copione), s = await avvia({ config: { provider: { ollama: { url: extra.ollama || 'http://127.0.0.1:1' }, gemini: { chiave: CHIAVE } }, ...extra.config }, env: { OPENFRIDAY_GEMINI_WS: g.url, ...extra.env } }); try { await f(s, g); } finally { await s.chiudi(); g.chiudi(); } };
 
 test('"ferma" durante uno strumento ferma davvero, anche con Gemini', () => con({ msg(j, m) {
   if (j.clientContent) return m({ toolCall: { functionCalls: [{ id: 'a', name: 'esegui_comando', args: { comando: 'sleep 5; echo finito' } }] } }); if (j.toolResponse) dice(m, 'Non dovevo continuare.');
@@ -30,7 +30,7 @@ test('se il modello ripete la domanda o tace dopo aver agito, la conferma la scr
   try { const r = await s.chiedi('Svegliami domani alle 7'); assert.match(r.testo, /Aggiunto all'agenda/); assert.match(r.testo, /Ti chiamo/); assert.doesNotMatch(r.testo, /Svegliami/); assert.equal((await s.api('agenda')).length, 1); } finally { await s.chiudi(); o.chiudi(); }
 });
 test('una cartella affollata si elenca in ordine: si taglia la coda, non pezzi a caso', async () => {
-  const { default: file } = await import('../server/strumenti/file.js'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-prova-')); try { for (let i = 450; i--;) fs.writeFileSync(path.join(d, `f${String(i).padStart(3, '0')}`), ''); const r = (await file.find(t => t.name === 'elenca_cartella').esegui({ percorso: d })).split('\n'); assert.equal(r[1], 'f000'); assert.equal(r[400], 'f399'); assert.match(r[401], /altri 50/); } finally { fs.rmSync(d, { recursive: true }); }
+  const { default: file } = await import('../server/strumenti/file.js'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-prova-')); try { for (let i = 450; i--;) fs.writeFileSync(path.join(d, `f${String(i).padStart(3, '0')}`), ''); const r = (await file.find(t => t.name === 'elenca_cartella').esegui({ percorso: d })).split('\n'); assert.equal(r[1], 'f000'); assert.equal(r[400], 'f399'); assert.match(r[401], /altri 50/); } finally { fs.rmSync(d, { recursive: true }); }
 });
 test('il pacchetto contiene tutti i file dell\'interfaccia che le prove leggono: senza, l\'autoaggiornamento si fermerebbe', async () => {
   const fs = await import('node:fs'), qui = new URL('.', import.meta.url), usati = new Set(fs.readdirSync(qui).flatMap(f => [...fs.readFileSync(new URL(f, qui), 'utf8').matchAll(/\.\.\/ui\/src\/([\w-]+)\.js/g)].map(m => m[1]))), l = JSON.parse(fs.readFileSync(new URL('../package.json', qui), 'utf8')).build?.files; if (!l) return; // nel pacchetto questa parte non c'è

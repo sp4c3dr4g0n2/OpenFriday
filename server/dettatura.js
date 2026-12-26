@@ -6,7 +6,7 @@ import { cfg, CASA } from './config.js'; import { emetti } from './bus.js'; impo
 const FILE = new URL('./dettatura-processo.js', import.meta.url), completo = d => { try { const l = fs.readdirSync(d); return l.includes('tokens.txt') && ['encoder', 'decoder', 'joiner'].every(n => l.some(x => x.startsWith(n) && x.endsWith('.onnx'))); } catch { return false; } };
 /** Usa un modello Parakeet già presente sul PC, anche se lo ha installato un altro programma: lo legge soltanto. */
 /** Nelle prove il riconoscitore è un elenco di frasi: una per ogni pezzo di suono. */
-const FINTO = process.env.OPENFRYDAY_FRASI ? process.env.OPENFRYDAY_FRASI.split('|') : null;
+const FINTO = process.env.OPENFRIDAY_FRASI ? process.env.OPENFRIDAY_FRASI.split('|') : null;
 export const modello = () => FINTO ? 'finto' : [cfg.dettatura.modello, path.join(CASA, 'modelli/parakeet'), path.join(os.homedir(), '.config/OpenBot/runtimes/parakeet-tdt-0.6b-v3-int8')].filter(Boolean).find(completo) || null;
 const MANCA = Tr('Manca il riconoscitore vocale: scegli la cartella di un modello Parakeet in Impostazioni → Dettatura');
 let p, pronto, riposo, fisso = false; /** Con l'ascolto continuo il riconoscitore resta pronto: ricaricarlo costerebbe due secondi a ogni frase. */
@@ -30,7 +30,7 @@ let reg; export const inAscolto = () => !!reg;
 /** Prima chiamata: comincia. Seconda: finisce. Si ferma anche da sola dopo un silenzio. */
 export async function detta({ scrivi, mostra = () => {} }) {
   if (reg) { reg.fine(); return 'finita'; } if (!modello()) throw new Error(MANCA); motore().catch(() => {});
-  const l = [], prova = process.env.OPENFRYDAY_MICROFONO, c = prova ? spawn('ffmpeg', ['-v', 'error', '-re', '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', prova, '-f', 's16le', 'pipe:1']) : WIN ? spawn(...await registratore('mic', 16000, 1), { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }) : spawn('pw-record', ['--rate', '16000', '--channels', '1', '--format', 's16', '-'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const l = [], prova = process.env.OPENFRIDAY_MICROFONO, c = prova ? spawn('ffmpeg', ['-v', 'error', '-re', '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', prova, '-f', 's16le', 'pipe:1']) : WIN ? spawn(...await registratore('mic', 16000, 1), { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }) : spawn('pw-record', ['--rate', '16000', '--channels', '1', '--format', 's16', '-'], { stdio: ['ignore', 'pipe', 'ignore'] });
   const io = reg = { fine: () => { if (io.finita) return; io.finita = true; clearTimeout(tm); c.kill('SIGINT'); setTimeout(() => c.kill('SIGKILL'), 800).unref(); } }, tm = setTimeout(() => io.fine(), 5 * 60e3); let fondo = 400, parlato = 0, zitto = 0, err; c.on('error', e => { err = e; io.fine(); });
   mostra(Tr('Ti ascolto')); emetti('dettatura', { stato: 'ascolta' });
   c.stdout.on('data', b => { l.push(b); let e = 0; const k = b.length >> 1; for (let i = 0; i < k; i++) e += b.readInt16LE(i * 2) ** 2; const v = Math.sqrt(e / Math.max(1, k)), ms = k / 16; if (v < fondo) fondo = Math.max(40, fondo * 0.9 + v * 0.1); if (v > Math.max(180, fondo * 3)) { parlato += ms; zitto = 0; } else zitto += ms; if (cfg.dettatura.silenzio && parlato > 250 && zitto > cfg.dettatura.silenzio * 1000) io.fine(); });

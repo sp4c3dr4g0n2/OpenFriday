@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-const D = (process.env.OPENFRYDAY_MODELLI || path.join(path.dirname(fileURLToPath(import.meta.url)), '../modelli')).replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep) + '/orecchio/';
+const D = (process.env.OPENFRIDAY_MODELLI || path.join(path.dirname(fileURLToPath(import.meta.url)), '../modelli')).replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep) + '/orecchio/';
 export const DIM = 96, FIN = 16, N = DIM * FIN, PASSO = 1280, CODA = 480, NASCOSTI = 32; // una finestra copre circa due secondi
 
 let ort, mel, emb; const pronti = async () => { if (emb) return; ort = createRequire(import.meta.url)('onnxruntime-node'); const o = { intraOpNumThreads: +process.env.FILI || 1, interOpNumThreads: 1, graphOptimizationLevel: 'all', logSeverityLevel: 3 }; mel = await ort.InferenceSession.create(D + 'melspectrogram.onnx', o); emb = await ort.InferenceSession.create(D + 'embedding_model.onnx', o); };

@@ -1,4 +1,4 @@
-// Promemoria e compiti programmati: Fryday agisce da sé all'ora stabilita.
+// Promemoria e compiti programmati: Friday agisce da sé all'ora stabilita.
 import { Tr, LOC } from './lingua.js';
 import { db } from './db.js';
 import { cfg, pulisci } from './config.js';
@@ -50,7 +50,7 @@ async function avvisa(x, testo, ritardo = 0) {
   // Una chiamata arrivata tardi, magari appena acceso il PC, spaventa e basta: oltre un quarto d'ora diventa un avviso.
   if (x.chiama && ritardo < 15 * MIN) { const c = await squilla({ agente: x.agente, motivo: x.titolo, testo: testo.trim(), conv: x.tipo === 'compito' ? 'agenda:' + x.id : null, chiesta: true }); if (c.ok) { if (x.telegram) await suTelegram(x, testo); return; } testo = Tr`${testo} (non ti ho chiamato: ${c.perche})`.trim(); }
   emetti('agenda.avviso', { id: x.id, titolo: x.titolo, testo: breve(testo), conv: x.tipo === 'compito' ? 'agenda:' + x.id : null, tipoAttivita: x.tipo, ...(x.regola.timer ? { timer: true } : {}) });
-  if (!process.env.OPENFRYDAY_MUTO) corri('notify-send', ['-a', 'OpenFryday', '-i', 'openfryday-desktop', ...(x.tipo === 'promemoria' ? ['-u', 'critical'] : []), '--', x.titolo, breve(testo) || Tr('È il momento')]);
+  if (!process.env.OPENFRIDAY_MUTO) corri('notify-send', ['-a', 'OpenFriday', '-i', 'openfriday-desktop', ...(x.tipo === 'promemoria' ? ['-u', 'critical'] : []), '--', x.titolo, breve(testo) || Tr('È il momento')]);
   if (x.telegram) await suTelegram(x, testo);
 }
 const suTelegram = async (x, testo) => (await import('./bot.js')).recapita(`${x.titolo}\n\n${testo}`.trim()).catch(e => emetti('avviso', { testo: 'Telegram: ' + pulisci(e.message) }));
@@ -78,7 +78,7 @@ export function controlla(ora = Date.now()) {
     esegui(x.id, r).catch(() => {});
   }
 }
-let t, presto; export const avvia = () => { controlla(); t = setInterval(controlla, +process.env.OPENFRYDAY_BATTITO || 10_000); puntuale(); }; export const ferma = () => { clearInterval(t); clearTimeout(presto); t = null; };
+let t, presto; export const avvia = () => { controlla(); t = setInterval(controlla, +process.env.OPENFRIDAY_BATTITO || 10_000); puntuale(); }; export const ferma = () => { clearInterval(t); clearTimeout(presto); t = null; };
 /** Il giro ogni dieci secondi basta per una riunione, non per le uova: ciò che scade entro un'ora ha la sua sveglia esatta. */
 function puntuale() { if (!t) return; clearTimeout(presto); const p = db.prepare('SELECT MIN(prossima) p FROM agenda WHERE attiva=1').get().p, d = p - Date.now(); if (p && d < 36e5) { presto = setTimeout(() => { controlla(); puntuale(); }, Math.max(d, 0) + 15); presto.unref?.(); } }
 export const timer = (ora = Date.now()) => lista().filter(x => x.attiva && x.regola.timer && x.prossima > ora).sort((a, b) => a.prossima - b.prossima);

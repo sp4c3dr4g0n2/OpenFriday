@@ -106,7 +106,7 @@ export const lati3 = s => [0, 1, 2].map(k => tondo(s[1][k] - s[0][k])); export f
 
 /* ---------- file ---------- */
 /** STL binario, il formato che ogni programma di stampa 3D apre. */
-export function scriviStl(liste, titolo = 'OpenFryday') {
+export function scriviStl(liste, titolo = 'OpenFriday') {
   const n = liste.reduce((s, t) => s + t.length / 9, 0), b = Buffer.alloc(84 + n * 50); b.write(String(titolo).replace(/[^\x20-\x7e]/g, '').slice(0, 79), 0, 'latin1'); b.writeUInt32LE(n, 80); let o = 84;
   for (const t of liste) for (let i = 0; i < t.length; i += 9) { const p = k => [t[i + k], t[i + k + 1], t[i + k + 2]], N = uno(cross(giu(p(3), p(0)), giu(p(6), p(0)))); for (const v of N) { b.writeFloatLE(v, o); o += 4; } for (let k = 0; k < 9; k++) { b.writeFloatLE(t[i + k], o); o += 4; } o += 2; } return b;
 }

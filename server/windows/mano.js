@@ -6,7 +6,7 @@ export const eventi = new EventEmitter(); eventi.setMaxListeners(50);
 /** Compila l'aiutante nel posto indicato. Lo usa anche chi prepara il pacchetto. */
 export const compila = dove => new Promise((ok, no) => { fs.mkdirSync(path.dirname(dove), { recursive: true }); const dll = ['System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Web.Extensions.dll', ...['UIAutomationClient.dll', 'UIAutomationTypes.dll', 'WindowsBase.dll'].map(x => path.join(NET, 'WPF', x))]; execFile(path.join(NET, 'csc.exe'), ['/nologo', '/optimize', '/target:exe', '/platform:x64', '/codepage:65001', '/utf8output', '/out:' + dove, ...dll.map(d => '/r:' + d), FONTE], { windowsHide: true, timeout: 60000 }, (e, o) => e ? no(new Error(Tr('L\'aiutante per Windows non si compila: ') + (o || e.message).trim().slice(0, 600))) : ok(dove)); });
 let exe; export const programma = () => exe ||= (async () => {
-  if (process.env.OPENFRYDAY_MANO) return process.env.OPENFRYDAY_MANO;   if (fs.existsSync(PRONTO)) return PRONTO; const f = path.join(CASA, 'windows', `Mano-${crypto.createHash('sha1').update(fs.readFileSync(FONTE)).digest('hex').slice(0, 12)}.exe`); if (fs.existsSync(f)) return f;
+  if (process.env.OPENFRIDAY_MANO) return process.env.OPENFRIDAY_MANO;   if (fs.existsSync(PRONTO)) return PRONTO; const f = path.join(CASA, 'windows', `Mano-${crypto.createHash('sha1').update(fs.readFileSync(FONTE)).digest('hex').slice(0, 12)}.exe`); if (fs.existsSync(f)) return f;
   for (const x of fs.existsSync(path.dirname(f)) ? fs.readdirSync(path.dirname(f)) : []) if (/^Mano-.*\.exe$/.test(x)) fs.rmSync(path.join(path.dirname(f), x), { force: true }); return compila(f);
 })().catch(e => { exe = null; throw e; });
 let p, pronta, n = 0; const attese = new Map();

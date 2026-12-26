@@ -1,4 +1,4 @@
-// Lo squillo e i comandi durante una telefonata con Fryday.
+// Lo squillo e i comandi durante una telefonata con Friday.
 import { Tr } from './lingua.js';
 import { h, icona, api, avviso, prova } from './dom.js';
 import { veste } from './tinte.js';

@@ -1,4 +1,4 @@
-// Stampa in PDF una pagina scritta da OpenFryday: niente programmi nella pagina, niente rete, niente finestra visibile.
+// Stampa in PDF una pagina scritta da OpenFriday: niente programmi nella pagina, niente rete, niente finestra visibile.
 const { BrowserWindow, session } = require('electron'), fs = require('node:fs/promises'), { pathToFileURL } = require('node:url'); let ses, fila = Promise.resolve(), lecito = '';
 function sessione() { if (ses) return ses; ses = session.fromPartition('stampa'); ses.webRequest.onBeforeRequest((d, f) => f({ cancel: !(d.url === lecito || d.url.startsWith('data:')) })); ses.setPermissionRequestHandler((_, __, f) => f(false)); return ses; }
 const una = async ({ file, pdf }) => {

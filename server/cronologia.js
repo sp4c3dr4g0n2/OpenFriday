@@ -1,4 +1,4 @@
-// Tutto ciò che Fryday ha fatto davvero, con il modo per tornare indietro quando esiste.
+// Tutto ciò che Friday ha fatto davvero, con il modo per tornare indietro quando esiste.
 import { Tr } from './lingua.js';
 import fs from 'node:fs/promises'; import path from 'node:path';
 import { db } from './db.js'; import { bus, emetti } from './bus.js'; import { pulisci } from './config.js';

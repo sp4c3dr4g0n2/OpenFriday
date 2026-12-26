@@ -83,5 +83,5 @@ export async function prova(e) { const r = await controllaPagina(e, {}); if (r.e
 export const primaVolta = (id, r) => scrivi(id, { ...r.stato, vero: false, quando: r.scatta ? 0 : Date.now() });
 export const riarma = id => { const s = leggi(id); if (s.vero) scrivi(id, { ...s, vero: false }); };
 export const statoDi = id => { const s = leggi(id); return s.quando || s.valore !== undefined ? { quando: s.quando || null, valore: s.valore, errore: s.errore } : null; };
-export function avvia(lista, scatta, segna) { ferma(); let gira = false; giro = setInterval(async () => { if (gira) return; gira = true; try { await passo(lista, scatta, segna); } catch (e) { console.error(Tr('sorveglianza:'), pulisci(e.message)); } finally { gira = false; } }, +process.env.OPENFRYDAY_SORVEGLIA || 20e3); giro.unref(); }
+export function avvia(lista, scatta, segna) { ferma(); let gira = false; giro = setInterval(async () => { if (gira) return; gira = true; try { await passo(lista, scatta, segna); } catch (e) { console.error(Tr('sorveglianza:'), pulisci(e.message)); } finally { gira = false; } }, +process.env.OPENFRIDAY_SORVEGLIA || 20e3); giro.unref(); }
 export function ferma() { clearInterval(giro); visti.clear(); }

@@ -13,7 +13,7 @@ function emetti({ cn, da, chi, chiaveCa, spkiCa, giorni, estensioni }) {
 /** L'autorità: vale dieci anni e può garantire solo indirizzi privati e il nome di questo PC. */
 export function autorita(pc) {
   const reti = [['10.0.0.0', '255.0.0.0'], ['172.16.0.0', '255.240.0.0'], ['192.168.0.0', '255.255.0.0'], ['169.254.0.0', '255.255.0.0']].map(([a, m]) => seq(T(0x87, ip(a), ip(m)))), nomi = seq(T(0x82, Buffer.from(pc)));
-  return emetti({ cn: 'OpenFryday di ' + pc, giorni: 3650, estensioni: [est('2.5.29.19', seq(si, int(Buffer.from([0]))), true), est('2.5.29.15', bit(Buffer.from([0x06]), 1), true), est('2.5.29.30', seq(T(0xa0, ...reti, nomi)), true)] });
+  return emetti({ cn: 'OpenFriday di ' + pc, giorni: 3650, estensioni: [est('2.5.29.19', seq(si, int(Buffer.from([0]))), true), est('2.5.29.15', bit(Buffer.from([0x06]), 1), true), est('2.5.29.30', seq(T(0xa0, ...reti, nomi)), true)] });
 }
 export function firmato(pc, indirizzi, ca) {
   const x = new crypto.X509Certificate(ca.cert), chi = x.subject.replace(/^CN=/, '');

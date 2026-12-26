@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { DatabaseSync } from 'node:sqlite'; import { avvia, finto, conOllama } from './aiuto.js';
-process.env.OPENFRYDAY_HOME = fs.mkdtempSync('/tmp/agenda-'); const ag = await import('../server/agenda.js'); process.on('exit', () => fs.rmSync(process.env.OPENFRYDAY_HOME, { recursive: true, force: true }));
+process.env.OPENFRIDAY_HOME = fs.mkdtempSync('/tmp/agenda-'); const ag = await import('../server/agenda.js'); process.on('exit', () => fs.rmSync(process.env.OPENFRIDAY_HOME, { recursive: true, force: true }));
 const T = s => new Date(s).getTime();
 test('calcolo della prossima volta, ora legale compresa', () => {
   const g = (ora, giorni) => ({ tipo: 'giorni', ora, giorni }), ogni = [1, 2, 3, 4, 5, 6, 7];
@@ -9,7 +9,7 @@ test('calcolo della prossima volta, ora legale compresa', () => {
   assert.equal(ag.prossima({ tipo: 'ogni', minuti: 10 }, 1000, 1000), 601000); assert.equal(ag.prossima({ tipo: 'ogni', minuti: 10 }, 99e6, 0), 99e6 + 600000);
   assert.throws(() => ag.salva({ tipo: 'promemoria', titolo: 'x', regola: { tipo: 'ogni', minuti: 1 } }), /5 minuti/); assert.throws(() => ag.salva({ tipo: 'promemoria', titolo: 'x', regola: { tipo: 'una', quando: '2020-01-01' } }), /passata/); assert.throws(() => ag.salva({ tipo: 'compito', titolo: 'x', regola: g('08:00') }), /cosa deve fare/);
 });
-const anticipa = (s, id, ms) => { const d = new DatabaseSync(path.join(s.casa, 'fryday.db')); d.exec('PRAGMA busy_timeout=3000'); d.prepare(`UPDATE agenda SET prossima=?1, regola=CASE WHEN json_extract(regola,'$.tipo')='una' THEN json_set(regola,'$.quando',?1) ELSE regola END WHERE id=?2`).run(Date.now() - ms, id); d.close(); };
+const anticipa = (s, id, ms) => { const d = new DatabaseSync(path.join(s.casa, 'friday.db')); d.exec('PRAGMA busy_timeout=3000'); d.prepare(`UPDATE agenda SET prossima=?1, regola=CASE WHEN json_extract(regola,'$.tipo')='una' THEN json_set(regola,'$.quando',?1) ELSE regola END WHERE id=?2`).run(Date.now() - ms, id); d.close(); };
 test('compito programmato: parte da solo, non rivede la storia, non può programmare altro', async () => {
   const f = await finto((j, n) => n === 1 ? { chiamate: [['programma', { tipo: 'compito', titolo: 'Meteo', compito: 'Dimmi il meteo', ora: '08:00' }]] } : n === 2 ? { testo: 'Programmato.' } : n === 3 ? { chiamate: [['programma', { tipo: 'promemoria', titolo: 'catena', tra_minuti: 5 }]] } : { testo: 'Oggi sole.' }), s = await avvia({ config: conOllama(f) });
   try {

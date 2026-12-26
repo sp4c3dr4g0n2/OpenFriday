@@ -58,7 +58,7 @@ export function inizia({ titolo = '', microfono = cfg.verbali.microfono, pc = cf
     s.via.push(cattura(k, b => { if (!s.pausa) t.dai(k === 'pc' ? voce16(b) : b, Date.now()); }, m => { if (m) s.guasti[k] ||= m; else delete s.guasti[k]; }));
   }
   // Riunione finita e nessuno se ne ricorda: dopo un lungo silenzio si chiude da solo.
-  const g = setInterval(() => { if (cfg.verbali.silenzio && !s.pausa && Date.now() - s.vivo > cfg.verbali.silenzio * 6e4 || Date.now() - da > 6 * 36e5) finisci().then(r => notifica(Tr('Verbale chiuso'), r.vuoto ? Tr('Non si è sentito parlare nessuno') : Tr('Nessuno parlava più: preparo il riassunto'))).catch(() => {}); }, +process.env.OPENFRYDAY_VERBALE || 15e3); g.unref(); s.via.push(() => clearInterval(g));
+  const g = setInterval(() => { if (cfg.verbali.silenzio && !s.pausa && Date.now() - s.vivo > cfg.verbali.silenzio * 6e4 || Date.now() - da > 6 * 36e5) finisci().then(r => notifica(Tr('Verbale chiuso'), r.vuoto ? Tr('Non si è sentito parlare nessuno') : Tr('Nessuno parlava più: preparo il riassunto'))).catch(() => {}); }, +process.env.OPENFRIDAY_VERBALE || 15e3); g.unref(); s.via.push(() => clearInterval(g));
   dice('iniziato', { id, da }); return inCorso();
 }
 export function pausa(si) { if (!io) throw new Error(Tr('Nessun verbale in corso')); if (si) for (const t of io.tagli) t.chiudi(); io.pausa = !!si; io.vivo = Date.now(); dice('pausa', { id: io.id, pausa: io.pausa }); return inCorso(); }
@@ -163,5 +163,5 @@ export async function esegui(che, agente) {
 
 /* ---------- accensione e spegnimento ---------- */
 /** Se il PC si è spento a metà, ciò che era trascritto non si perde: si chiude e si riassume alla riaccensione. */
-export function avvia() { for (const v of p("SELECT * FROM verbali WHERE stato IN ('aperto','riassume','trascrive')").all()) { const u = p('SELECT MAX(t) t FROM verbali_righe WHERE verbale=?').get(v.id).t; if (u === null) { cancella(v.id); continue; } cambia(v.id, { fine: v.fine || Math.round(v.inizio + u * 1000 + 5000), stato: 'grezzo', errore: v.stato === 'riassume' ? null : Tr('Interrotto: OpenFryday si è chiuso prima della fine') }); setTimeout(() => riassumi(v.id).catch(() => {}), +process.env.OPENFRYDAY_VERBALE || 25e3).unref(); } }
+export function avvia() { for (const v of p("SELECT * FROM verbali WHERE stato IN ('aperto','riassume','trascrive')").all()) { const u = p('SELECT MAX(t) t FROM verbali_righe WHERE verbale=?').get(v.id).t; if (u === null) { cancella(v.id); continue; } cambia(v.id, { fine: v.fine || Math.round(v.inizio + u * 1000 + 5000), stato: 'grezzo', errore: v.stato === 'riassume' ? null : Tr('Interrotto: OpenFriday si è chiuso prima della fine') }); setTimeout(() => riassumi(v.id).catch(() => {}), +process.env.OPENFRIDAY_VERBALE || 25e3).unref(); } }
 export function ferma() { esco = true; const s = io; if (s) { io = null; for (const f of s.via) f(); } lavoro?.ctl.abort(); for (const c of giri.values()) c.abort(); }

@@ -31,7 +31,7 @@ export const dentro = (f, d) => { const r = path.relative(d, f); return !r || (!
 
 const SENSIBILI = ['.ssh', '.gnupg', '.aws', '.kube', '.docker/config.json', '.netrc', '.git-credentials', '.openfryday', '.mozilla', '.config/google-chrome', '.config/chromium', '.config/BraveSoftware', '.local/share/kwalletd', '.local/share/keyrings', '.password-store', ...(WIN ? ['AppData/Local/Google/Chrome/User Data', 'AppData/Local/Microsoft/Edge/User Data', 'AppData/Local/BraveSoftware', 'AppData/Local/Chromium', 'AppData/Roaming/Mozilla', 'AppData/Local/Mozilla', 'AppData/Roaming/Microsoft/Credentials', 'AppData/Local/Microsoft/Credentials', 'AppData/Local/Microsoft/Vault', 'AppData/Roaming/Microsoft/Protect', 'AppData/Roaming/gnupg', 'AppData/Roaming/GitHub CLI'] : [])].map(x => path.join(H, x));
 const AVVIO = ['.bashrc', '.profile', '.bash_profile', '.zshrc', '.config/autostart', '.config/systemd', '.config/plasma-workspace', '.local/bin', ...(WIN ? ['AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup', 'Documents/WindowsPowerShell', 'Documents/PowerShell', 'OneDrive/Documents/WindowsPowerShell', 'OneDrive/Documents/PowerShell'] : [])].map(x => path.join(H, x)); if (WIN) AVVIO.push(path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft/Windows/Start Menu/Programs/Startup'), process.env.SystemRoot || 'C:\\Windows');
-export const sensibile = f => SENSIBILI.some(s => dentro(f, s)) || dentro(f, CASA) && !dentro(f, path.join(CASA, 'skills')) || /(^|\/)\.env(\.|$)|id_(rsa|ed25519)|\.(pem|key|kdbx)$/.test(WIN ? f.replaceAll('\\', '/') : f);
+export const sensibile = f => SENSIBILI.some(s => dentro(f, s)) || dentro(f, CASA) && !dentro(f, path.join(CASA, 'skills')) || /[\\/]openfr[iy]day[\w.-]*[\\/](config\.json|gettone-locale|sessioni\.json)/i.test(f) || /(^|\/)\.env(\.|$)|id_(rsa|ed25519)|\.(pem|key|kdbx)$/.test(WIN ? f.replaceAll('\\', '/') : f);
 
 export const distanza = (a, b) => { let v = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const w = [i]; for (let j = 1; j <= b.length; j++) w[j] = Math.min(v[j] + 1, w[j - 1] + 1, v[j - 1] + (a[i - 1] !== b[j - 1])); v = w; } return v[b.length]; };
 /** Per un percorso che non esiste: i nomi simili nel punto fino a cui era giusto. Un modello che sbaglia una lettera si corregge da solo. */
@@ -54,7 +54,7 @@ const IRREVERSIBILI = [
   [/\b(chmod|chown)\s+(-\w*R|--recursive)|\btruncate\b|\bcrontab\b/, Tr('cambia permessi o contenuti in blocco')],
   [/\b(DROP|TRUNCATE)\s+(TABLE|DATABASE|SCHEMA)|\bDELETE\s+FROM\b/i, Tr('cancella dati da un database')],
   [/\bcurl\b.*(\s-X\s*(POST|PUT|DELETE|PATCH)|\s(-d|--data|-F|-T|--upload-file)\b)|\b(scp|rsync|sftp|nc|ncat)\b|\bmail\b/, Tr('invia dati fuori dal PC')],
-  [/gettone-locale|\.ssh|\.gnupg|openfryday\/config|\.netrc|kwallet|keyrings|\.aws\b|\.kube\b|\.git-credentials|\.password-store|\.docker\/config|\.mozilla|\.openfryday|\.config\/(google-chrome|chromium|BraveSoftware)|\bid_(rsa|ed25519)\b|\/proc\/\S*\/environ/, Tr('tocca credenziali')],
+  [/gettone-locale|\.ssh|\.gnupg|openfr[iy]day[\w.-]*\/config|\.netrc|kwallet|keyrings|\.aws\b|\.kube\b|\.git-credentials|\.password-store|\.docker\/config|\.mozilla|\.openfryday|\.config\/(google-chrome|chromium|BraveSoftware)|\bid_(rsa|ed25519)\b|\/proc\/\S*\/environ/, Tr('tocca credenziali')],
 ];
 
 // Gli stessi rischi, detti in PowerShell o con i comandi di Windows. Qui maiuscole e minuscole non contano.
@@ -68,7 +68,7 @@ if (WIN) IRREVERSIBILI.push(
   [/\bwinget\s+(uninstall|remove)|\bmsiexec\b.*\/x|\buninstall-|\bremove-appx/i, Tr('rimuove software o dati')],
   [/\b(icacls|takeown|set-acl|schtasks|register-scheduledtask|attrib)\b/i, Tr('cambia permessi o contenuti in blocco')],
   [/\b(invoke-webrequest|invoke-restmethod|iwr|irm)\b.*-(method\s+['"]?(post|put|delete|patch)|body|infile|form)\b|\bsend-mailmessage\b|\bstart-bitstransfer\b.*upload/i, Tr('invia dati fuori dal PC')],
-  [/gettone-locale|openfryday[\\/]dati|\\?\.ssh\b|\.aws\b|\.kube\b|\.git-credentials|\buser data\b|\\mozilla\b|\\(credentials|vault|protect)\b|\bcmdkey\b|\bget-credential\b|\bvaultcmd\b|\bget-storedcredential\b/i, Tr('tocca credenziali')]);
+  [/gettone-locale|openfriday[\\/]dati|\\?\.ssh\b|\.aws\b|\.kube\b|\.git-credentials|\buser data\b|\\mozilla\b|\\(credentials|vault|protect)\b|\bcmdkey\b|\bget-credential\b|\bvaultcmd\b|\bget-storedcredential\b/i, Tr('tocca credenziali')]);
 
 /** @returns {{chiedi:boolean, motivo:string, permanente:boolean}} permanente = si può autorizzare per sempre */
 export function valuta({ classe, percorso, comando, isolato }, giro) {

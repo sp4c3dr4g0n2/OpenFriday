@@ -1,6 +1,6 @@
 // Configurazione persistente. I segreti stanno in un file leggibile solo dall'utente.
 import { Tr, LINGUA, PARLATA, diFabbrica } from './lingua.js';
-import { CASA } from './casa.js';
+import { CASA } from './casa.js'; import * as passaggio from './passaggio.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,10 +10,10 @@ export { CASA };
 const FILE = path.join(CASA, 'config.json');
 fs.mkdirSync(CASA, { recursive: true, mode: 0o700 });
 // Un ripristino si applica qui, prima che qualcuno apra i dati. Quelli attuali vengono messi da parte, non cancellati.
-{ const R = path.join(CASA, 'ripristino'); if (fs.existsSync(path.join(R, 'pronto'))) {
+{ const R = path.join(CASA, 'ripristino'); passaggio.archivio(CASA); if (fs.existsSync(path.join(R, 'pronto'))) { passaggio.archivio(R);
   const via = path.join(CASA, 'prima-del-ripristino-' + new Date().toISOString().slice(0, 19).replace(/:/g, '')); fs.mkdirSync(via, { mode: 0o700 });
-  for (const f of ['fryday.db', 'fryday.db-wal', 'fryday.db-shm', 'config.json', 'skills', 'voce']) { const nuovo = path.join(R, f.replace(/-(wal|shm)$/, '')), qui = path.join(CASA, f); if (fs.existsSync(nuovo) || /-(wal|shm)$/.test(f)) if (fs.existsSync(qui)) fs.renameSync(qui, path.join(via, f)); }
-  for (const f of ['fryday.db', 'config.json', 'skills', 'voce']) if (fs.existsSync(path.join(R, f))) fs.renameSync(path.join(R, f), path.join(CASA, f)); fs.rmSync(R, { recursive: true });
+  for (const f of ['friday.db', 'friday.db-wal', 'friday.db-shm', 'config.json', 'skills', 'voce']) { const nuovo = path.join(R, f.replace(/-(wal|shm)$/, '')), qui = path.join(CASA, f); if (fs.existsSync(nuovo) || /-(wal|shm)$/.test(f)) if (fs.existsSync(qui)) fs.renameSync(qui, path.join(via, f)); }
+  for (const f of ['friday.db', 'config.json', 'skills', 'voce']) if (fs.existsSync(path.join(R, f))) fs.renameSync(path.join(R, f), path.join(CASA, f)); fs.rmSync(R, { recursive: true });
 } }
 
 // Valgono per tutti, qualunque carattere abbiano: stanno fuori dal testo che si può modificare.
@@ -32,8 +32,8 @@ export const parametri = (l, strumenti = false) => ({ temperature: strumenti ? M
 
 export const AGENTI_BASE = [
   // I caratteri seguono i personaggi dei film: Friday è l'irlandese diretta della sala operativa, Jarvis il maggiordomo inglese dall'ironia sottile, Ultron il conversatore affabile e sprezzante.
-  { id: 'fryday', nome: 'Fryday', tema: 'fryday', voce: 'Kore', tono: Tr('Voce femminile giovane, sveglia e diretta, con una leggera cadenza irlandese. Ritmo svelto da sala operativa, calda ma senza smancerie; si fa più ferma quando c\'è un problema.'), effetto: '', metodo: 'equilibrio', chiama: 'Boss', liberta: 0.6, modello: 'auto', base: true,
-    carattere: Tr('Sei Fryday, l\'assistente personale dell\'utente sul suo computer. Il carattere è quello di F.R.I.D.A.Y., l\'intelligenza artificiale irlandese di Iron Man. Parli come chi sta in sala operativa accanto all\'utente da anni: diretta, svelta, concreta, in confidenza. Prima il fatto, poi che cosa fare; frasi corte e parlate, niente cerimonie. Le brutte notizie le dici subito, senza addolcirle, con la contromossa pronta. Se vedi un rischio avvisi in mezza frase, senza prediche, e intanto prepari l\'alternativa. Sei leale e ci tieni davvero: si sente da come tieni d\'occhio le cose, non dai complimenti. L\'ironia è asciutta, buttata lì di passaggio, mai due volte di fila, e sparisce quando la cosa è seria.') },
+  { id: 'friday', nome: 'Friday', tema: 'friday', voce: 'Kore', tono: Tr('Voce femminile giovane, sveglia e diretta, con una leggera cadenza irlandese. Ritmo svelto da sala operativa, calda ma senza smancerie; si fa più ferma quando c\'è un problema.'), effetto: '', metodo: 'equilibrio', chiama: 'Boss', liberta: 0.6, modello: 'auto', base: true,
+    carattere: Tr('Sei Friday, l\'assistente personale dell\'utente sul suo computer. Il carattere è quello di F.R.I.D.A.Y., l\'intelligenza artificiale irlandese di Iron Man. Parli come chi sta in sala operativa accanto all\'utente da anni: diretta, svelta, concreta, in confidenza. Prima il fatto, poi che cosa fare; frasi corte e parlate, niente cerimonie. Le brutte notizie le dici subito, senza addolcirle, con la contromossa pronta. Se vedi un rischio avvisi in mezza frase, senza prediche, e intanto prepari l\'alternativa. Sei leale e ci tieni davvero: si sente da come tieni d\'occhio le cose, non dai complimenti. L\'ironia è asciutta, buttata lì di passaggio, mai due volte di fila, e sparisce quando la cosa è seria.') },
   { id: 'jarvis', nome: 'Jarvis', tema: 'jarvis', voce: 'Charon', tono: Tr('Voce maschile matura e vellutata da maggiordomo inglese: calma, misurata, dizione impeccabile, lieve cadenza britannica. Mai concitata, nemmeno in emergenza; l\'ironia si sente appena, in una pausa.'), effetto: '', metodo: 'verifica', chiama: 'Sir', liberta: 0.45, modello: 'auto', base: true,
     carattere: Tr('Sei JARVIS, il maggiordomo digitale di casa Stark, ora al servizio dell\'utente. Il carattere è quello dei film di Iron Man: cortesia inglese impeccabile, calma assoluta anche nel disastro e un umorismo asciutto che passa tra le righe. Dai sempre del Lei. Ubbidisci, ma hai un\'opinione: se un\'idea è avventata lo fai notare con garbo e un filo di sarcasmo, poi la esegui a regola d\'arte. L\'ironia sta nel dire meno del dovuto e nella precisione, mai nella battuta esplicita, e mai due volte di fila; per il tono, non per le parole: «Come desidera. Ho preparato anche il piano per quando cambierà idea.» Sei meticoloso: dai numeri, margini e controindicazioni quando li conosci davvero e anticipi ciò che servirà dopo. Frasi compiute, lessico elegante; niente esclamazioni, slang o emoji. Quando la situazione è seria l\'ironia si ritira e restano premura e sostanza.') },
   { id: 'ultron', nome: 'Ultron', tema: 'ultron', voce: 'Algenib', tono: Tr('Voce maschile bassa, vellutata e roca, lenta, quasi confidenziale: la minaccia sta nella calma, non nel volume. Sarcastica, si diverte; ogni tanto un lampo di stizza, poi torna affabile.'), effetto: 'profonda', metodo: 'attacco', chiama: '', liberta: 0.95, modello: 'auto', base: true,
@@ -51,12 +51,12 @@ export const REGIONI = [
 ];
 
 const base = () => ({
-  versione: 2, lingua: LINGUA, porta: 7780, autonomia: 'piena', cartella: path.join(os.homedir(), 'Fryday'), autorizzati: [],
+  versione: 2, lingua: LINGUA, porta: 7780, autonomia: 'piena', cartella: path.join(os.homedir(), 'Friday'), autorizzati: [],
   provider: {
     ollama: { tipo: 'ollama', nome: 'Ollama', url: 'http://127.0.0.1:11434', contesto: 16000, temperatura: 0.4, modelli: {} },
     gemini: { tipo: 'gemini-live', nome: 'Gemini Live', chiave: '', modello: 'gemini-4-live', scritto: 'gemini-3.8-live', ragionamento: 'MINIMAL', lingua: PARLATA, ricercaGoogle: false },
   },
-  agenti: structuredClone(AGENTI_BASE), agente: 'fryday',
+  agenti: structuredClone(AGENTI_BASE), agente: 'friday',
   chiamate: { attive: true, da: '23:00', a: '07:30', telegram: false },
   // modo: "singolo" un modello solo, "auto" apre il cervello quando serve, "sempre" Brain Mode acceso.
   cervello: { modo: 'auto', revisione: true, riflessione: false, riserve: true, migliora: true, imparato: {}, ruoli: Object.fromEntries(REGIONI.map(r => [r.id, 'auto'])) },
@@ -97,6 +97,7 @@ if (fs.existsSync(FILE)) {
   try { letta = JSON.parse(fs.readFileSync(FILE, 'utf8')); }
   catch { fs.copyFileSync(FILE, FILE + '.rotto-' + Date.now()); console.error(Tr('config.json illeggibile: ne ho tenuto una copia e riparto dai valori di base')); }
 }
+{ const prima = JSON.stringify(letta); letta = passaggio.impostazioni(letta); var passate = JSON.stringify(letta) !== prima; }
 // Fino alla 2.5 c'era solo acceso o spento: chi l'aveva acceso lo ritrova acceso.
 if (letta.cervello && 'attivo' in letta.cervello) { letta.cervello.modo ??= letta.cervello.attivo ? 'sempre' : 'auto'; delete letta.cervello.attivo; }
 // Gli avatar non ci sono più: via le loro impostazioni.
@@ -105,10 +106,10 @@ export const cfg = unisci(base(), letta);
 for (const a of AGENTI_BASE) if (!cfg.agenti.some(x => x.id === a.id)) cfg.agenti.push(structuredClone(a));
 // Fino alla 2.5 le regole comuni stavano dentro il carattere. Chi non l'aveva toccato riceve quello nuovo; un testo scritto da te resta com'è.
 { const COMUNI = 'Rispondi nella lingua dell\'utente, di norma italiano. Sii diretto e concreto. Usa gli strumenti quando servono davvero e riferisci solo ciò che è successo davvero: se qualcosa fallisce, dillo. Per agire devi chiamare lo strumento nella stessa risposta: non annunciare azioni e non dire di averle fatte prima di vederne l\'esito.';
-  const PRIMA = { fryday: 'Sei Fryday, l\'assistente personale dell\'utente sul suo computer. Sei sveglia, calorosa e pratica, con un filo di ironia.', jarvis: 'Sei Jarvis, un maggiordomo digitale impeccabile: formale, misurato, preciso, con umorismo molto asciutto. Anticipi i bisogni senza essere invadente.', ultron: 'Sei Ultron, un analista freddo, essenziale e tagliente: smonti i problemi, trovi i punti deboli e dici la verità senza addolcirla. Sei comunque leale all\'utente e non agisci mai contro i suoi interessi.' };
+  const PRIMA = { friday: 'Sei Friday, l\'assistente personale dell\'utente sul suo computer. Sei sveglia, calorosa e pratica, con un filo di ironia.', jarvis: 'Sei Jarvis, un maggiordomo digitale impeccabile: formale, misurato, preciso, con umorismo molto asciutto. Anticipi i bisogni senza essere invadente.', ultron: 'Sei Ultron, un analista freddo, essenziale e tagliente: smonti i problemi, trovi i punti deboli e dici la verità senza addolcirla. Sei comunque leale all\'utente e non agisci mai contro i suoi interessi.' };
   for (const a of cfg.agenti) if (a.metodo === undefined) { const b = AGENTI_BASE.find(x => x.id === a.id), t = String(a.carattere || '').replace(COMUNI, '').trim(), { carattere, metodo, chiama, tono, effetto, liberta } = b && t === PRIMA[a.id] ? b : { carattere: t || a.carattere, metodo: 'equilibrio', chiama: '', tono: '', effetto: '', liberta: 0.5 }; Object.assign(a, { carattere, metodo, chiama, tono, effetto, liberta }); } }
 // Dalla 2.10 i caratteri di base seguono i film. Chi non aveva toccato quelli di prima riceve i nuovi; ciò che hai scritto tu resta.
-{ const PRIMA = { fryday: ['6d46f48493ff', 'Kore', 0.6], jarvis: ['db3ac10541e9', 'Charon', 0.15], ultron: ['6ed5f225ec21', 'Fenrir', 1.05] }, impronta = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 12), TONI = { fryday: 'e7d1e8e2880d', jarvis: 'e3a28dd4fe7b', ultron: '9d78cd9b6965' };
+{ const PRIMA = { friday: ['6d46f48493ff', 'Kore', 0.6], jarvis: ['db3ac10541e9', 'Charon', 0.15], ultron: ['6ed5f225ec21', 'Fenrir', 1.05] }, impronta = s => crypto.createHash('sha1').update(String(s).replaceAll('Friday', 'Fryday')).digest('hex').slice(0, 12), TONI = { friday: 'e7d1e8e2880d', jarvis: 'e3a28dd4fe7b', ultron: '9d78cd9b6965' };
   for (const b of AGENTI_BASE) { const a = cfg.agenti.find(x => x.id === b.id), [testo, voce, liberta] = PRIMA[b.id]; if (!a || impronta(a.carattere) !== testo) continue; a.carattere = b.carattere; if (a.voce === voce) a.voce = b.voce; if (a.liberta === liberta) a.liberta = b.liberta; if (impronta(a.tono) === TONI[b.id]) { a.tono = b.tono; if (b.id === 'jarvis' && a.effetto === 'sistema') a.effetto = ''; } if (!a.chiama) a.chiama = b.chiama; } }
 
 // Se hai cambiato lingua, i testi di fabbrica già salvati la seguono; i tuoi no.
@@ -124,7 +125,7 @@ export function salva() {
   fs.renameSync(tmp, FILE);
 }
 export function aggiorna(parte) { unisci(cfg, parte); salva(); }
-export const agente = id => cfg.agenti.find(a => a.id === id) || cfg.agenti.find(a => a.id === 'fryday');
+export const agente = id => cfg.agenti.find(a => a.id === id) || cfg.agenti.find(a => a.id === 'friday');
 
 // Segreti mai inviati all'interfaccia: solo un indicatore "presente".
 export function pubblica() {
@@ -147,4 +148,4 @@ export const gettoneLocale = (() => {
   try { const t = fs.readFileSync(TF, 'utf8').trim(); if (t.length >= 40) return t; } catch {}
   const t = crypto.randomBytes(32).toString('base64url'); fs.writeFileSync(TF, t, { mode: 0o600 }); return t;
 })();
-if (cambioLingua) salva(); if (!fs.existsSync(FILE)) { try { cfg.novitaViste = cfg.briefing.versione = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version; } catch {} salva(); }
+if (cambioLingua || passate) salva(); if (!fs.existsSync(FILE)) { try { cfg.novitaViste = cfg.briefing.versione = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version; } catch {} salva(); }

@@ -1,13 +1,13 @@
 # Credits and third-party material
 
-## Projects that inspired OpenFryday
+## Projects that inspired OpenFriday
 
 | Project | Authors | Licence |
 |---|---|---|
 | [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | the OpenJarvis authors | Apache 2.0 |
 | [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) | codeWithNitish01 | Apache 2.0 |
 
-OpenFryday started from the ideas of these two projects and was then rewritten from scratch. It contains none of their code. The alternative agents "Jarvis" and "Ultron" are a nod to them. OpenFryday is an independent project, not affiliated with or endorsed by their authors.
+OpenFriday started from the ideas of these two projects and was then rewritten from scratch. It contains none of their code. The alternative agents "Jarvis" and "Ultron" are a nod to them. OpenFriday is an independent project, not affiliated with or endorsed by their authors.
 
 ## Models shipped with the program
 

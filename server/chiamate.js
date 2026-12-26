@@ -1,8 +1,8 @@
-// Telefonate gratuite: Fryday fa squillare PC e telefono; la voce passa da questo PC e da Gemini Live, mai dalla rete telefonica.
+// Telefonate gratuite: Friday fa squillare PC e telefono; la voce passa da questo PC e da Gemini Live, mai dalla rete telefonica.
 import { Tr } from './lingua.js';
 import crypto from 'node:crypto'; import { cfg } from './config.js'; import { conv } from './db.js'; import { emetti } from './bus.js'; import { corri } from './strumenti/file.js'; import * as push from './push.js';
-const DURATA = +process.env.OPENFRYDAY_SQUILLO || 45e3, RIPETI = 12e3; let viva = null; const spontanee = [];
-const motore = () => import('./agente.js'), nomeDi = id => cfg.agenti.find(a => a.id === id)?.nome || 'Fryday', mostra = v => ({ id: v.id, agente: v.agente, nome: nomeDi(v.agente), motivo: v.motivo });
+const DURATA = +process.env.OPENFRIDAY_SQUILLO || 45e3, RIPETI = 12e3; let viva = null; const spontanee = [];
+const motore = () => import('./agente.js'), nomeDi = id => cfg.agenti.find(a => a.id === id)?.nome || 'Friday', mostra = v => ({ id: v.id, agente: v.agente, nome: nomeDi(v.agente), motivo: v.motivo });
 export const inArrivo = () => viva?.stato === 'squilla' ? mostra(viva) : null;
 /** Le ore di silenzio possono scavalcare la mezzanotte. */
 export function silenzio({ da, a }, d = new Date()) { if (!da || !a || da === a) return false; const o = d.toTimeString().slice(0, 5); return da < a ? o >= da && o < a : o >= da || o < a; }
@@ -19,7 +19,7 @@ export async function squilla({ agente, motivo, testo = '', conv: c = null, chie
   v.timer.push(setTimeout(() => persa(v), DURATA)); return { ok: true, id: v.id };
 }
 const smetti = v => { v.timer.forEach(clearTimeout); v.timer = []; if (v.stato === 'squilla') console.log('@zitto'); }, questa = id => { if (viva?.id !== id || viva.stato !== 'squilla') throw new Error(Tr('La chiamata è già finita')); return viva; };
-const inBreve = v => [v.motivo, pulito(v.testo, 220)].filter((x, i, l) => x && l.indexOf(x) === i).join(': '), sulPc = (t, testo) => { if (!process.env.OPENFRYDAY_MUTO) corri('notify-send', ['-a', 'OpenFryday', '-i', 'openfryday-desktop', '--', t, testo]); };
+const inBreve = v => [v.motivo, pulito(v.testo, 220)].filter((x, i, l) => x && l.indexOf(x) === i).join(': '), sulPc = (t, testo) => { if (!process.env.OPENFRIDAY_MUTO) corri('notify-send', ['-a', 'OpenFriday', '-i', 'openfriday-desktop', '--', t, testo]); };
 function persa(v) {
   smetti(v); if (viva === v) viva = null; const t = Tr`Chiamata persa da ${nomeDi(v.agente)}`, testo = inBreve(v); emetti('chiamata', { ...mostra(v), stato: 'persa' }); emetti('agenda.avviso', { id: 'chiamata', titolo: t, testo, conv: v.conv && conv.leggi(v.conv) ? v.conv : null, senzaPush: true }); push.manda({ tipo: 'persa', titolo: t, testo, apri: v.conv || '' });
   sulPc(t, testo); if (cfg.chiamate.telegram) import('./bot.js').then(b => b.recapita(`${t}\n\n${testo}`)).catch(e => emetti('avviso', { testo: 'Telegram: ' + e.message }));
@@ -27,7 +27,7 @@ function persa(v) {
 /** Risponde il primo dispositivo; gli altri smettono di squillare. */
 export async function rispondi(id) {
   const v = questa(id); smetti(v); v.stato = 'risposta'; const { attivi } = await motore();
-  // Se Fryday sta ancora finendo di scrivere in quella chat, aspetta un momento prima di aprirne un'altra.
+  // Se Friday sta ancora finendo di scrivere in quella chat, aspetta un momento prima di aprirne un'altra.
   for (let i = 0; v.conv && attivi.has(v.conv) && i < 40; i++) await new Promise(r => setTimeout(r, 200)); if (!v.conv || !conv.leggi(v.conv) || attivi.has(v.conv)) v.conv = conv.nuova(v.agente, 'app', undefined, v.motivo.slice(0, 60)).id;
   v.timer.push(setTimeout(() => persa(v), 30e3)); emetti('chiamata', { ...mostra(v), stato: 'risposta', conv: v.conv }); push.manda({ tipo: 'finita', titolo: Tr('Hai già risposto'), ttl: 60 }); return { conv: v.conv, agente: v.agente };
 }

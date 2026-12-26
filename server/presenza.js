@@ -18,15 +18,15 @@ async function tornato(da, come) {
   const ora = Date.now(), minuti = Math.round((ora - da) / 60e3), a = trova(cfg.agente); if (come !== 'blocco') su.ritorno?.(); if (!cfg.presenza.attiva) return;
   ultimo = { da, a: ora, minuti, durata: durata(minuti), voci: await raccolta(da) }; const testo = saluto(ultimo, a.chiama); emetti('tornato', { ...ultimo, agente: a.id, testo });
   // Chi non ha la finestra aperta lo legge in un avviso; se non è successo niente basta il companion che si muove.
-  if (ultimo.voci.length && !process.env.OPENFRYDAY_MUTO) corriSemplice('notify-send', ['-a', 'OpenFryday', '-i', 'openfryday-desktop', '--', Tr`Bentornato${a.chiama ? ', ' + a.chiama : ''}`, testo.replace(/^(?:Bentornato|Welcome back)[^.]*\.\s*/, '')]).catch(() => {});
+  if (ultimo.voci.length && !process.env.OPENFRIDAY_MUTO) corriSemplice('notify-send', ['-a', 'OpenFriday', '-i', 'openfriday-desktop', '--', Tr`Bentornato${a.chiama ? ', ' + a.chiama : ''}`, testo.replace(/^(?:Bentornato|Welcome back)[^.]*\.\s*/, '')]).catch(() => {});
   if (cfg.presenza.voce && !silenzio(cfg.chiamate)) su.voce?.(testo, a.id);
 }
-const soglia = () => +process.env.OPENFRYDAY_ASSENZA || cfg.presenza.minuti * 60e3;
+const soglia = () => +process.env.OPENFRIDAY_ASSENZA || cfg.presenza.minuti * 60e3;
 export function vivo() { const da = mosso, ora = Date.now(); if (bloccato) return; mosso = ora; if (ora - da >= soglia()) return tornato(da, 'mossa'); }
 export function blocco(si) { const ora = Date.now(); if (si) { bloccato ||= ora; return; } if (!bloccato) return; const da = Math.min(mosso, bloccato); bloccato = 0; mosso = ora; if (ora - da >= soglia()) return tornato(da, 'blocco'); }
 export const recente = (ora = Date.now()) => ultimo?.voci.length && ora - ultimo.a < 2 * 36e5 ? ultimo : null;
 /** Per chi chiede "quando sono tornato?". */
-export const racconto = () => { const o = t => new Date(t).toLocaleString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' }); return !viva ? '' : ultimo ? Tr`L'utente è tornato al PC ${o(ultimo.a)}, dopo ${ultimo.durata} di assenza.${ultimo.voci.length ? Tr` Mentre era via: ${ultimo.voci.map(v => v.titolo).join('; ')}.` : Tr(' Mentre era via non è successo niente.')}` : Tr`Da quando OpenFryday è acceso l'utente non si è mai allontanato per più di ${cfg.presenza.minuti} minuti.`; };
+export const racconto = () => { const o = t => new Date(t).toLocaleString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' }); return !viva ? '' : ultimo ? Tr`L'utente è tornato al PC ${o(ultimo.a)}, dopo ${ultimo.durata} di assenza.${ultimo.voci.length ? Tr` Mentre era via: ${ultimo.voci.map(v => v.titolo).join('; ')}.` : Tr(' Mentre era via non è successo niente.')}` : Tr`Da quando OpenFriday è acceso l'utente non si è mai allontanato per più di ${cfg.presenza.minuti} minuti.`; };
 export const stato = () => ({ ...cfg.presenza, funziona: !!guardia || !!togli, ultimo });
 export function imposta({ attiva, minuti, voce }) {
   if (typeof attiva === 'boolean') cfg.presenza.attiva = attiva; if (typeof voce === 'boolean') cfg.presenza.voce = voce; if (minuti !== undefined) { const n = Math.round(+minuti); if (!(n >= 5 && n <= 480)) throw new Error(Tr('Da 5 minuti a 8 ore')); cfg.presenza.minuti = n; } if (!cfg.presenza.attiva) ultimo = null; salva(); return stato();

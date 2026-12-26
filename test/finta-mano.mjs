@@ -4,7 +4,7 @@ import readline from 'node:readline';
 const di = o => process.stdout.write(JSON.stringify(o) + '\n'), M = (nome, x, principale) => ({ nome, x, y: 0, w: 1920, h: 1080, ax: x, ay: 0, aw: 1920, ah: 1040, principale: !!principale });
 const monitor = [M('DISPLAY1', 0), M('DISPLAY2', 1920, true), M('DISPLAY3', 3840)]; let cursore = [2500, 300], appunti = 'ciao', volume = { valore: 40, muto: false }, n = 100, guarda = {}; const fatti = [];
 const F = (titolo, app, x, y, w, h, o = {}) => ({ id: String(n++), titolo, app, pid: n, attiva: false, ridotta: false, max: false, normale: true, arnese: false, dialogo: false, tendina: false, sopra: false, cornice: true, x, y, w, h, ...o, get cx() { return this.x + 8; }, get cy() { return this.y + 30; }, get cw() { return this.w - 16; }, get ch() { return this.h - 38; } });
-let finestre = [F('Senza titolo - Blocco note', 'notepad', 100, 100, 800, 600, { attiva: true }), F('Documenti', 'explorer', 2000, 100, 900, 700), F('OpenFryday', 'openfryday-desktop', 4000, 100, 1200, 800)];
+let finestre = [F('Senza titolo - Blocco note', 'notepad', 100, 100, 800, 600, { attiva: true }), F('Documenti', 'explorer', 2000, 100, 900, 700), F('OpenFriday', 'openfriday-desktop', 4000, 100, 1200, 800)];
 const trova = id => finestre.find(f => f.id === id), davanti = f => { for (const x of finestre) x.attiva = x === f; finestre = [f, ...finestre.filter(x => x !== f)]; }, avvisa = () => guarda.finestre && setTimeout(() => di({ evento: 'finestre' }), 5);
 const COMANDI = {
   monitor: () => monitor, finestre: () => ({ monitor, finestre: finestre.map(f => ({ ...f })), cursore }), cursore: () => cursore,

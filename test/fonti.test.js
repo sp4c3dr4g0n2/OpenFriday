@@ -2,7 +2,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 // Una persona finta con le cartelle in inglese, come su molti Linux usati in italiano.
 const casa = fs.mkdtempSync('/tmp/persona-'); process.on('exit', () => fs.rmSync(casa, { recursive: true, force: true })); for (const d of ['Documents/Contratti', 'Downloads', '.config', 'dati']) fs.mkdirSync(path.join(casa, d), { recursive: true });
 fs.writeFileSync(casa + '/.config/user-dirs.dirs', 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_DOWNLOAD_DIR="$HOME/Downloads"\nXDG_MUSIC_DIR="$HOME/"\n'); fs.writeFileSync(casa + '/Documents/Contratti/affitto.md', '# Affitto\n\nIl conduttore può recedere con lettera raccomandata, almeno sei mesi prima della data di uscita.\n');
-Object.assign(process.env, { HOME: casa, XDG_CONFIG_HOME: '', OPENFRYDAY_HOME: casa + '/dati' }); const { espandi, simili } = await import('../server/regole.js'), { promessa, senzaAnnuncio, nomiEsatti } = await import('../server/agente.js'), { correggiCitazioni } = await import('../server/libreria.js');
+Object.assign(process.env, { HOME: casa, XDG_CONFIG_HOME: '', OPENFRIDAY_HOME: casa + '/dati' }); const { espandi, simili } = await import('../server/regole.js'), { promessa, senzaAnnuncio, nomiEsatti } = await import('../server/agente.js'), { correggiCitazioni } = await import('../server/libreria.js');
 const con = async (copione, f) => { const o = await finto(copione), s = await avvia({ config: conOllama(o), env: { HOME: casa, XDG_CONFIG_HOME: '' } }); try { await f(s, o); } finally { await s.chiudi(); o.chiudi(); } };
 
 test('"Documenti" è la cartella vera del PC, e un percorso sbagliato di poco suggerisce quello giusto', () => {
