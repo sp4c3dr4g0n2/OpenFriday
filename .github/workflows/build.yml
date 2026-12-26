@@ -13,6 +13,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions: { contents: write } # TEMPORARY
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +36,11 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: ./scripts/prova-pacchetto.ps1
+      - name: TEMPORARY pictures
+        if: ${{ !cancelled() && github.ref == 'refs/heads/windows' }}
+        shell: bash
+        run: |
+          cd release/prova && git init -q -b immagini && git add *.png && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m pictures && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" immagini
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: windows, path: "release/*.exe\nrelease/prova/*", if-no-files-found: warn }

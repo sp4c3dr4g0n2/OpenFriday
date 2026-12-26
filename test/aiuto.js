@@ -3,7 +3,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import WebSocket, { WebSocketServer } from 'ws';
 process.env.OPENFRYDAY_LINGUA ??= 'it';
 // Chi carica il motore nello stesso processo dei test non deve mai toccare i dati veri.
-if (!process.env.OPENFRYDAY_HOME) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-prova-')); Object.assign(process.env, { OPENFRYDAY_HOME: d, OPENFRYDAY_VECCHIO: '/inesistente' }); process.on('exit', () => fs.rmSync(d, { recursive: true, force: true })); }
+if (!process.env.OPENFRYDAY_HOME) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fryday-prova-')); Object.assign(process.env, { OPENFRYDAY_HOME: d, OPENFRYDAY_VECCHIO: '/inesistente' }); process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }); } // su Windows l'archivio è ancora aperto
 // Una porta libera scelta dal sistema: più file di prove girano insieme senza pestarsi i piedi.
 /** Sotto l'intervallo che il sistema usa per i collegamenti in uscita: così nessuno la occupa tra la scelta e l'uso. */
 const libera = async () => { for (;;) { const p = 12000 + Math.floor(Math.random() * 19000); if (await new Promise(r => { const s = net.createServer(); s.once('error', () => r(false)); s.listen(p, '127.0.0.1', () => s.close(() => r(true))); })) return p; } };
@@ -21,7 +21,7 @@ export async function avvia({ config = {}, env = {} } = {}) {
   ws.on('message', d => { const e = JSON.parse(d); eventi.push(e); for (const a of att) a(e); }); await new Promise(r => ws.on('open', r));
   const aspetta = (f, ms = 8000) => new Promise((ok, no) => { const g = eventi.find(f); if (g) return ok(g); const t = setTimeout(() => no(new Error('evento non arrivato; ultimi: ' + JSON.stringify(eventi.filter(e => e.tipo !== 'sistema').slice(-6)).slice(0, 900) + log)), ms), a = e => { if (f(e)) { clearTimeout(t); att.delete(a); ok(e); } }; att.add(a); });
   const chiedi = async (testo, extra = {}) => { const c = extra.conv ? { id: extra.conv } : await api('nuova', { agente: extra.agente }); const n = eventi.length; await api('parla', { ...extra, conv: c.id, testo }); await aspetta(e => eventi.indexOf(e) >= n && e.tipo === 'stato' && !e.padre && e.conv === c.id && ['fatto', 'errore', 'fermato'].includes(e.stato), extra.ms || 8000); const m = (await api('apri', { id: c.id })).messaggi; return { conv: c.id, testo: m.at(-1).ruolo === 'assistant' ? m.at(-1).testo : null, messaggi: m }; };
-  return { motore: p, casa, lavoro, url, api, grezzo, eventi, aspetta, chiedi, cookie: () => cookie, async chiudi() { process.off('exit', via); ws.close(); p.kill('SIGTERM'); await new Promise(r => p.on('exit', r)); for (const d of [casa, lavoro]) fs.rmSync(d, { recursive: true, force: true }); } };
+  return { motore: p, casa, lavoro, url, api, grezzo, eventi, aspetta, chiedi, cookie: () => cookie, async chiudi() { process.off('exit', via); ws.close(); p.kill('SIGTERM'); await new Promise(r => p.on('exit', r)); for (const d of [casa, lavoro]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } };
 }
 /** Ollama finto: "copione" riceve la richiesta e restituisce { testo, chiamate }. */
 export async function finto(copione, scheda = {}) {
