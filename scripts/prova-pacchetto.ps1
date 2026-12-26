@@ -17,7 +17,7 @@ $r = (Invoke-WebRequest 'http://127.0.0.1:17991/api/schermi' -Method Post -Heade
 function Chiama($nome, $dati) { $r = (Invoke-WebRequest "http://127.0.0.1:17991/api/$nome" -Method Post -Headers $h -ContentType 'application/json' -Body ($dati | ConvertTo-Json -Depth 5) -WebSession $s -UseBasicParsing -SkipHttpErrorCheck).Content; Write-Host "${nome}: $($r.Substring(0, [math]::Min(500, $r.Length)))"; $r }
 function Finestre { (Chiama 'schermi' @{} | ConvertFrom-Json).dati.finestre | ForEach-Object { "$($_.app) $($_.x),$($_.y) $($_.w)x$($_.h)" } | Write-Host }
 Chiama 'salva_globo' @{ attivo = $true } | Out-Null; Start-Sleep 6; Foto companion
-[Windows.Forms.SendKeys]::SendWait('^%f'); Start-Sleep 6; Foto popup; Finestre
+[Windows.Forms.SendKeys]::SendWait('^%f'); Start-Sleep 6; Foto popup; Finestre; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 2
 $sc = (Chiama 'scorciatoie' @{} | ConvertFrom-Json).dati.voci; Write-Host "Shortcuts: $(($sc | Where-Object ok).tasti -join ', ')"; if (-not ($sc | Where-Object ok)) { throw 'No shortcut registered' }
 $r = Chiama 'apri_plancia' @{ fai = 'apri' }; Start-Sleep 7; Foto plancia; if ($luce -gt 0.3) { throw 'The deck is drawn too bright' }; if ($r -notmatch '"ok":true') { throw 'The deck did not open' }; Chiama 'apri_plancia' @{ fai = 'chiudi' } | Out-Null; Start-Sleep 2
 $w = Get-Process OpenFryday | Where-Object MainWindowTitle; Write-Host "Windows: $($w.MainWindowTitle -join ', ')"; if (-not $w) { throw 'No window' }

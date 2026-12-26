@@ -48,7 +48,7 @@ export function creaScena(canvas, { suRegione, suGruppo, suImpegno, suObiettivo,
   }
   var comp, bloom; const alta = () => grafica.qualita === 'alta' || (grafica.qualita === 'auto' && !mob);
   // La memoria video è quasi sempre piena di modelli. Se tela o finitura non ci stanno, il browser le dà dimezzate o incomplete senza dirlo e il disegno esce sbagliato: qui ce ne accorgiamo e scendiamo di un gradino (prima la nitidezza, poi il bagliore). I bordi si levigano alla fine: i campioni multipli costavano un quarto della velocità dei modelli locali.
-  const gl = r.getContext(), GRADINI = [[1.5, true], [1, true], [1, false], [0.6, false]]; let gradino = 0, stretta = 1, daProvare = 0, caduta = 0;
+  const gl = r.getContext(), GRADINI = [[1.5, true], [1, true], [1, false], [0.6, false]], info = gl.getExtension('WEBGL_debug_renderer_info'), LENTA = /swiftshader|basic render|llvmpipe|softpipe|warp/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ''); let gradino = LENTA ? 2 : 0, /* senza scheda video disegna il processore: niente bagliore */ stretta = 1, daProvare = 0, caduta = 0;
   const errori = () => { const l = []; for (let e, i = 0; i < 8 && (e = gl.getError()); i++) l.push(e); return l; }, scendi = () => { caduta = performance.now(); if (gradino < GRADINI.length - 1) { gradino++; finitura(); } else stretta *= 0.7; };
   function finitura() { if (comp) { bloom.dispose(); comp.dispose(); } comp = null; if (!alta() || !GRADINI[gradino][1]) return; comp = new EffectComposer(r); comp.addPass(new RenderPass(scena, cam)); comp.addPass(bloom = new UnrealBloomPass(new T.Vector2(512, 512), 0.55, 0.5, 0.28)); comp.addPass(new OutputPass()); comp.addPass(new FXAAPass()); }
   function controlla() { if (comp && errori().some(e => e === gl.OUT_OF_MEMORY || e === gl.INVALID_FRAMEBUFFER_OPERATION)) { scendi(); misura(); tocca(); } }
@@ -69,12 +69,13 @@ export function creaScena(canvas, { suRegione, suGruppo, suImpegno, suObiettivo,
   const zero = new T.Vector3(), alto = new T.Vector3(0, 2.06, 0);
   function quadro(ora) {
     const vivo = stato !== 'quiete' && RIT[stato][0] > 0 || avvio > 0 || nu.inOnda() || tTema < 1 || scie.length || Math.abs(U.uM.value - +cervello) > 0.01 || tr || livello > 0.02 || luci.size; if (pausato || fermoDoc || document.hidden || !vivo && ora > Math.max(fino, finoDisegno)) { inMoto = false; return; }
-    requestAnimationFrame(quadro); if (ora - ultimo < (tr || livello > 0.02 ? 15 : tranquilla ? 50 : vivo ? 30 : 40)) return; // meno quadri mentre lavora un modello di questo PC: la scheda serve a lui
+    requestAnimationFrame(quadro); if (!temaA) return; // senza i colori dell'agente il primo quadro sarebbe tutto bianco
+    if (ora - ultimo < (tr || livello > 0.02 ? 15 : tranquilla ? 50 : vivo ? 30 : 40)) return; // meno quadri mentre lavora un modello di questo PC: la scheda serve a lui
     ultimo = ora;
-    const dt = Math.min(0.06, (ora - prec) / 1000); prec = ora; const calmo = fermo.matches || !grafica.movimento;
+    const passato = Math.min(0.4, (ora - prec) / 1000), dt = Math.min(0.06, passato); prec = ora; const calmo = fermo.matches || !grafica.movimento;
     andatura += ((vivo ? 1 : Math.max(0, Math.min(1, (fino - ora) / 4000))) - andatura) * (1 - Math.exp(-dt * 4)); const { M, chiaro, k, livello: resta } = nu.passo(dt, { stato, cervello, livello, calmo, andatura, resa: comp ? 1 : 1.7 }); livello = resta;
     const ay = cervello ? (calmo ? 0.6 : 0.6 + Math.sin(U.uT.value * 0.16) * 0.4) : -0.38; gruppo.rotation.y += (rot.y + ay + (calmo ? 0 : mira.x * 0.35) - gruppo.rotation.y) * k; gruppo.rotation.x += (rot.x + (cervello ? 0.16 : 0.2) + (calmo ? 0 : mira.y * 0.22) - gruppo.rotation.x) * k; gruppo.updateMatrixWorld();
-    { const e = avvio > 0 ? (avvio = Math.max(0, avvio - dt / 1.7)) ** 3 : 0; anelli.scale.setScalar((1 + M * 0.8) * (1 + e * 0.9)); anelli.rotation.z = -e * 2.4; ponte.position.y = -2.02 - e * 1.5; ponte.userData.gira = e * 1.4;
+    { const e = avvio > 0 ? (avvio = Math.max(0, avvio - passato / 1.7)) ** 3 : 0; anelli.scale.setScalar((1 + M * 0.8) * (1 + e * 0.9)); anelli.rotation.z = -e * 2.4; ponte.position.y = -2.02 - e * 1.5; ponte.userData.gira = e * 1.4;
       nu.ondeggia(dt, e * 2.6);
       if (tTema < 1) { tTema = Math.min(1, tTema + dt / 0.55); dipingi(tTema * tTema * (3 - 2 * tTema)); } const lav = stato !== 'quiete' && stato !== 'errore'; nu.accendi(k, { lavora: lav, cervello, parte: i => regioni[IDR[i]] });
       forzaF += ((lav ? 0.55 : 0.13) + livello * 0.5 - forzaF) * k; UF.uF.value = forzaF * (1 - e); } lampo.position.set(-3 + mira.x * 9, 4 - mira.y * 7, 5);
@@ -121,7 +122,7 @@ export function creaScena(canvas, { suRegione, suGruppo, suImpegno, suObiettivo,
     /** Dove sta l'anello sullo schermo: lì arrivano i fili della plancia. */ centro: () => ({ x: W / 2 + cx, y: H / 2 + cy, r: 236 * zoom }), /** Sulla plancia la scena non si addormenta: qualcuno la sta guardando. */ veglia(si) { fino = si ? Infinity : 0; accendi(); },
     /** Due colpi, come un cuore: un agente ha avuto un momento suo. */ batti() { desta(3000); for (const [t, f] of [[0, 0.9], [260, 0.6], [1100, 0.8], [1360, 0.5]]) setTimeout(() => { livello = Math.max(livello, f); accendi(); }, t); }, grafica(g) { Object.assign(grafica, g); finitura(); misura(); }, ridotta: () => gradino > 0,
     /** Megabyte liberi sulla scheda: quando i modelli lasciano spazio si torna alla finitura piena. */
-    memoria(mb) { if (gradino && mb > 1200 && performance.now() - caduta > 60e3) { gradino = 0; stretta = 1; caduta = performance.now(); finitura(); misura(); tocca(); } },
+    memoria(mb) { const base = LENTA ? 2 : 0; if (gradino > base && mb > 1200 && performance.now() - caduta > 60e3) { gradino = base; stretta = 1; caduta = performance.now(); finitura(); misura(); tocca(); } },
   };
   for (const [come, l] of [[desta, ['cervello', 'illumina', 'segnale', 'strumento', 'satellite', 'togliSatellite', 'grafica']], [tocca, ['tema', 'ore', 'documenti', 'agenda', 'obiettivi', 'inquadra', 'spegni']]]) for (const n of l) { const f = S[n]; S[n] = (...a) => { const r = f(...a); come(); return r; }; }
   return S;
