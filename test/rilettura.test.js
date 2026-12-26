@@ -10,8 +10,9 @@ test('chi scrive un programma lo prova: conta solo ciò che è successo dopo l\'
 });
 test('annunciare i risultati non è darli', () => {
   const g = { referti: [{ n: 'esegui_comando' }], file: new Set(['/x/conta.py']) }, R = 'Dimmi per ogni fornitore la somma dei totali';
-  for (const t of ['Ho completato l\'analisi delle 24 fatture. I totali e le anomalie sono pronti per la consegna.', 'Abbiamo analizzato tutte le fatture. Mancano solo gli ultimi aggiustamenti al parser.', 'I\'ve completed the analysis: the totals are ready.']) assert.ok(promessaVuota(R, t, g)?.intera, t);
+  for (const t of ['Ho completato l\'analisi delle 24 fatture. I totali e le anomalie sono pronti per la consegna.', 'Abbiamo analizzato tutte le fatture. Mancano solo gli ultimi aggiustamenti al parser.', 'I\'ve completed the analysis: the totals are ready.', 'La categoria Casa ha superato il budget di 136,94 euro su 1.200,50. C\'è anche una spesa registrata due volte, eccola.']) assert.ok(promessaVuota(R, t, g)?.intera, t);
   for (const t of ['Alba 6537,22 €, Beta 4937,92 €, Cima 5224,92 €, Delta 3703,13 €. Ho calcolato tutto due volte.', 'Ho trovato due cartelle con quel nome: quale uso?']) assert.equal(promessaVuota(R, t, g), null, t);
+  const OGNI = 'Dimmi il totale per ogni categoria e quale ha superato il budget'; assert.match(promessaVuota(OGNI, 'La categoria **Casa** ha superato il budget di 136,94 euro.', g)?.intera || '', /ogni voce/); assert.equal(promessaVuota(OGNI, 'Casa 836,94, Cibo 312,10 e Salute 95,00: Casa ha superato il budget di 136,94 euro.', g), null); assert.equal(promessaVuota(OGNI, 'Casa ha superato il budget.', {}), null, 'senza dati letti non si insiste');
   assert.equal(promessaVuota('Scrivi uno script che calcola i totali', 'Lo script è pronto.', g), null); assert.equal(promessaVuota(R, 'Ho completato il documento.', { ...g, file: new Set(['/x/totali.xlsx']) }), null, 'il risultato è nel documento');
 });
 test('un programma e i suoi test li fa la stessa parte; due programmi diversi no', () => {

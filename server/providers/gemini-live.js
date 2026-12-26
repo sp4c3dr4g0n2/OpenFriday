@@ -26,6 +26,8 @@ const PER_INTERO = Tr('\n\nStai chattando per iscritto e la tua voce arriva a ch
 // Con 4 Live conta l'ultima cosa che legge: senza questo promemoria torna a parlare.
 const RICORDA = (m, consegna) => /gemini-3/.test(m) ? null : consegna ? Tr('\n\n[Quando hai finito scrivi tutto con mostra_testo. Non parlare: nessuno sente la voce.]') : Tr('\n\n[Se rispondi con più di una frase scrivi tutto con mostra_testo, non dettarlo.]');
 const COMMENTO = 2500;                         // quanto si aspetta, dopo una risposta già scritta, che arrivi un altro pezzo scritto invece di un commento a voce
+// Anche 3.8, ogni tanto, legge ad alta voce un documento intero e la chat resta ad aspettare che finisca: dopo questo tempo lo si ferma e glielo si fa scrivere.
+const PAZIENZA = +process.env.OPENFRIDAY_DETTA || 25_000;
 let dettature = 0;                            // quante volte ha insistito a dettare: dopo due non lo si richiama più, scrive subito l'altro
 const BASTA = Tr('[Controllo automatico] Nessuno ti sente: smetti di parlare. Se il lavoro è finito chiama subito mostra_testo con il risultato completo; se ti serve ancora uno strumento, usa quello.');
 
@@ -170,7 +172,7 @@ async function unaVolta(p, modello, { system, messages, tools = [], sessione, vo
   const pensa = p.ragionamento && p.ragionamento !== 'MINIMAL', promemoria = RICORDA(modello, consegna), soglia = consegna ? 40 : promemoria ? 120 : Infinity;
   try {
     return await new Promise((ok, no) => {
-      let testo = '', inizio = true, uso = s.uso || {}, sveglia, presto, raccolta, commento, generata = false, zittito = 0, parlato = 0, lungo = false, dopo = '', mostrato = '', vuoti = 0;
+      let testo = '', inizio = true, uso = s.uso || {}, sveglia, presto, raccolta, commento, generata = false, zittito = 0, parlato = 0, parlaDa = 0, lungo = false, dopo = '', mostrato = '', vuoti = 0;
       // Se l'audio della risposta precedente non è finito, il nuovo messaggio lo interrompe: ciò che arriva fino a quella chiusura non è la risposta.
       let salta = continua && !risultati.length && s.suona; s.suona = false; const chiamate = [], visti = new Set();
       // Una parte si consegna intera: così, se la connessione cade a metà, può ancora continuare un altro modello.
@@ -210,10 +212,11 @@ async function unaVolta(p, modello, { system, messages, tools = [], sessione, vo
         if (sc.groundingMetadata?.groundingChunks?.length) onNonFidato?.();
         if (sc.outputTranscription?.text) {
           // Chi detta, dopo aver scritto una risposta lunga la commenta a voce. Si tiene da parte: serve solo se introduce un altro pezzo scritto.
-          if (mostrato) { dopo += sc.outputTranscription.text; if (lungo) commento ||= setTimeout(primaDellAudio, COMMENTO); } else { const n = testo.length; scrivi(sc.outputTranscription.text); parlato += testo.length - n; }
+          if (mostrato) { dopo += sc.outputTranscription.text; if (lungo) commento ||= setTimeout(primaDellAudio, COMMENTO); } else { const n = testo.length; scrivi(sc.outputTranscription.text); parlato += testo.length - n; parlaDa ||= Date.now(); }
         }
         // Un richiamo; se insiste a dettare scrive un altro modello, e solo se non c'è lo si lascia finire.
-        if (parlato > soglia && !generata && !chiamate.length && (zittito < 1 || scrive)) {
+        const eterno = !promemoria && !consegna && parlato > 900 && Date.now() - parlaDa > PAZIENZA;
+        if ((parlato > soglia || eterno) && !generata && !chiamate.length && (zittito < 1 || scrive)) {
           if (scrive && (zittito || dettature > 1)) { dettature++; return male(Object.assign(new Error(Tr`${modello} detta invece di scrivere`), { parla: true })); }
           zittito++; salta = inizio = true; testo = ''; parlato = 0; onAzzera?.(); return manda({ clientContent: { turns: [{ role: 'user', parts: [{ text: BASTA }] }], turnComplete: true } });
         }

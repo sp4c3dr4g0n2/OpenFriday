@@ -1,7 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import WebSocket from 'ws';
 import { avvia, gemini, dice } from './aiuto.js';
 const KEY = 'chiave-di-prova-123456';
-async function con(copione, prov, f, cervello) { const g = await gemini(copione), s = await avvia({ config: { provider: { ollama: { url: 'http://127.0.0.1:1' }, gemini: { chiave: KEY, ...prov } }, ...(cervello ? { cervello } : {}) }, env: { OPENFRIDAY_GEMINI_WS: g.url } }); try { await f(s, g); } finally { await s.chiudi(); g.chiudi(); } }
+async function con(copione, prov, f, cervello, env) { const g = await gemini(copione), s = await avvia({ config: { provider: { ollama: { url: 'http://127.0.0.1:1' }, gemini: { chiave: KEY, ...prov } }, ...(cervello ? { cervello } : {}) }, env: { OPENFRIDAY_GEMINI_WS: g.url, ...env } }); try { await f(s, g); } finally { await s.chiudi(); g.chiudi(); } }
 const utente = j => j.clientContent?.turns.at(-1).parts.at(-1).text || '';
 
 test('testo dalla trascrizione, codice intatto da mostra_testo, sessione riusata', () => con({ msg(j, m) {
@@ -39,6 +39,10 @@ test('4 Live in una chat scritta: se detta lo si richiama, se insiste scrive 3.8
   const c = await s.api('nuova'); await s.api('cervello', { ruoli: { coordinatore: 'gemini:gemini-4-live' } }); const r = await s.chiedi('raccontami una storia', { conv: c.id }); assert.match(r.testo, /^Risposta intera e scritta\.$/); assert.equal(r.messaggi.at(-1).extra.modello, 'gemini:gemini-3.8-live'); assert.equal(Object.keys(richiami).length, 1);
   let t = ''; for (const e of s.eventi.filter(e => e.tipo === 'testo')) { if (e.taglia) t = t.slice(0, -e.taglia); t += e.testo; } assert.equal(t.trim(), 'Risposta intera e scritta.', 'anche mentre compare'); assert.ok(!s.eventi.some(e => e.tipo === 'avviso'));
 }, { modo: 'sempre', revisione: false }); });
+test('3.8 che legge ad alta voce un documento senza finire mai viene fermato e lo scrive', () => { let richiami = 0, t; return con({ msg(j, m) {
+  if (/Nessuno ti sente/.test(JSON.stringify(j))) { richiami++; clearInterval(t); m({ serverContent: { interrupted: true } }); m({ serverContent: { turnComplete: true } }); m({ toolCall: { functionCalls: [{ id: 'k', name: 'mostra_testo', args: { formato: 'markdown', contenuto: 'Relazione intera.' } }] } }); return dice(m, ' '); }
+  if (j.clientContent) t = setInterval(() => m({ serverContent: { outputTranscription: { text: 'e poi un altro punto. Il modulo ' } } }), 5);
+} }, {}, async s => { const r = await s.chiedi('scrivi la relazione'); assert.equal(r.testo, 'Relazione intera.'); assert.equal(richiami, 1); }, { modo: 'singolo' }, { OPENFRIDAY_DETTA: '300' }); });
 test('4 Live: il commento a voce dopo una risposta scritta si lascia perdere, ma un secondo pezzo scritto non si perde', () => { const A = 'Tabella dei costi. '.repeat(30).trim(), B = 'Secondo pezzo.'; let richiami = 0; return con({ msg(j, m) {
   const parla = t => m({ serverContent: { outputTranscription: { text: t } } }), scrive = (id, contenuto) => m({ toolCall: { functionCalls: [{ id, name: 'mostra_testo', args: { formato: 'markdown', contenuto } }] } }); if (/Nessuno ti sente/.test(JSON.stringify(j))) return richiami++;
   if (j.clientContent) { this.due = /due pezzi/.test(JSON.stringify(j.clientContent.turns.at(-1))); return scrive('a', A); }
