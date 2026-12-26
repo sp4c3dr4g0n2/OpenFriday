@@ -3,6 +3,9 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['3.24.1', Tr('Correzioni'), [
+    [Tr('Niente risposte vuote'), Tr('A volte scriveva "Ecco il quadro completo" e sotto non c\'era niente: adesso se ne accorge e scrive ciò che aveva annunciato.'), null],
+  ]],
   ['3.24.0', Tr('Impara da te'), [
     [Tr('Le tue correzioni restano'), Tr('Quando dici che una cosa non andava, o come la vuoi da ora in poi, ne ricava una regola e la segue nelle chat dopo, anche a voce e su Telegram. Sotto la risposta vedi che cosa ha imparato; in Brain Mode le regole si cambiano, si tolgono o si scrivono.'), { impostazioni: 'cervello' }],
     [Tr('Ricontrolla prima di risponderti'), Tr('Se scrive un programma lo prova. Se la risposta contiene conti o dati presi dai file, il critico rifà il lavoro e li confronta: molti errori si correggono prima che tu li legga.'), null],

@@ -182,6 +182,9 @@ export function maiProvato(giro, tools, richiesta) {
 }
 /** "I totali sono pronti", e i totali non ci sono: chi legge ha solo il testo. */
 export function promessaVuota(richiesta, testo, giro) {
+  const vuota = Tr('[Controllo automatico, non è l\'utente] Dici di avere i risultati, ma nella risposta non ci sono: chi legge vede solo ciò che scrivi. Scrivi adesso la risposta intera, con tutti i dati chiesti. Se il lavoro non è finito finiscilo prima, con gli strumenti: ne hai ancora.');
+  // "Ecco il quadro completo." e sotto non c'è niente: vale anche se ha ragionato senza strumenti.
+  if (richiesta.length > 80 && testo.length < 220 && !/[\d:\n`|]/.test(testo) && !giro.ologrammi?.size && ![...giro.file || []].some(f => !PROGRAMMA.test(f)) && /(?<!\p{L})(?:ecco (?:qui |a te )?(?:il|lo|la|i|gli|le|un[oa]?|tutt\p{L}+)(?!\p{L})|ecco l'|here(?:'s| is| are) (?:the|your|a|all)(?!\p{L}))/iu.test(testo)) return { intera: vuota };
   // Chiede una cosa "per ogni" e riceve solo la conclusione: due righe con un numero non possono contenere l'elenco.
   if (giro.referti?.length && testo.length < 350 && !/\?\s*$/.test(testo) && ![...giro.file || []].some(f => !PROGRAMMA.test(f)) && !suCodice(richiesta) && /(?<!\p{L})(?:(?:per|di) (?:ogni|ciascun[oa]?|ognun[oa])|elenca(?:mi|re)?|(?:for|per|of) each|every|list (?:the|all|each))(?!\p{L})/iu.test(richiesta) && new Set(testo.match(/\d+(?:[.,]\d+)*/g) || []).size < 3 && (testo.match(/^\s*(?:[-*•|]|\d+[.)])\s/gm) || []).length < 2)
     return { intera: Tr('[Controllo automatico, non è l\'utente] La risposta è incompleta: ha chiesto un dato per ogni voce e ci sono solo le conclusioni. Rileggi la richiesta parte per parte e scrivi da capo la risposta intera, con l\'elenco di tutte le voci e il loro valore. Se ti manca un dato cercalo adesso. Non parlare di questo messaggio.') };
@@ -189,7 +192,7 @@ export function promessaVuota(richiesta, testo, giro) {
   const sospesa = /(?<!\p{L})(?:ecco(?:l[aeio]|ti|vi|ne)?|here (?:it is|they are|you go))[^.!?:\n]{0,40}[.:!]?\s*$/iu.test(testo);
   if (!giro.referti?.length || testo.length > 700 || /\?\s*$/.test(testo) || [...giro.file || []].some(f => !PROGRAMMA.test(f)) || /(?<!\p{L})(script|programma|funzione|codice|program|function|code)(?!\p{L})/iu.test(richiesta) || !sospesa && (testo.match(/\d/g) || []).length > 6) return null;
   if (!sospesa && !/(?<!\p{L})(pront[ioae]|completat[oaie]|conclus[oaie]|elaborat[oaie]|identificat[oaie]|raccolt[oaie]|calcolat[oaie]|analizzat[oaie]|mancano solo|manca solo|resta(?:no)? da|devo ancora|i dati ci sono|ho (?:estratto|trovato|completato|calcolato|analizzato|raccolto|verificato)|ready|completed|done analy|i(?:'ve| have) (?:found|completed|calculated|analy))(?!\p{L})/iu.test(testo) || !/(?<!\p{L})(quant|total|elenc|list|confront|dimmi|quali|somm|calcol|trova|tell me|how m|which|compare)/iu.test(richiesta)) return null;
-  return { intera: Tr('[Controllo automatico, non è l\'utente] Dici di avere i risultati, ma nella risposta non ci sono: chi legge vede solo ciò che scrivi. Scrivi adesso la risposta intera, con tutti i dati chiesti. Se il lavoro non è finito finiscilo prima, con gli strumenti: ne hai ancora.') };
+  return { intera: vuota };
 }
 /** Chi rifà la stessa identica mossa senza aver scoperto nulla di nuovo nel frattempo gira a vuoto: capita ai modelli piccoli, e può durare cinquanta passi. */
 const RIPETIBILI = new Set(['timer', 'lista', 'stato_pc', 'guarda_schermo', 'guarda_sito', 'usa_sito', 'scorri', 'premi_tasti', 'clicca', 'clicca_su', 'digita', 'trascina', 'agisci', 'usa_computer', 'esegui_comando', 'leggi_finestra', 'finestre_aperte']);
