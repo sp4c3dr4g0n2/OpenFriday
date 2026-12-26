@@ -59,6 +59,8 @@ Some features use other programs, if they are there:
 - **Protocols.** A named sequence of actions: say "cinema protocol" and it runs, without going through a model.
 - **Memory.** It remembers what matters and tidies itself up at night. Every memory can be read, edited and deleted.
 - **Skills and connectors.** Built-in skills, skills learned from finished jobs, skills from official collections, and MCP servers.
+- **Google.** Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks, Contacts and YouTube, with one or more accounts. The key is yours: you create it for free and nothing passes through our servers. Settings → Google has the three steps.
+- **Craft apps.** If the [ArtCraft](https://getartcraft.com/apps) Craft apps are installed, Friday works with them without opening windows: images, vector drawing, video, audio, 3D, CAD, spreadsheets, PDF and more. It finds the ones you have by itself.
 - **Deck.** A full-screen dashboard on every monitor: the PC, the bridge, the day.
 - **Companion.** The core in miniature, always on top. One click opens a small chat, and it can look at what you are looking at.
 - **Phone, Telegram, Discord.** The same assistant from the browser on your phone, installable as an app, or from a bot. A light version opens inside the Telegram chat, from any network: chat, PC remote control, agenda and voice.
@@ -93,6 +95,7 @@ Read this part. The defaults favour convenience.
 - **A web page can contain hidden instructions** aimed at the agent. With full autonomy that is a real risk.
 - **Your data stays on your PC**: `~/.local/share/openfriday` on Linux, `%APPDATA%\OpenFriday\dati` on Windows. What you write goes to the services you choose as models. To keep everything local, assign an Ollama model to the agent and to every role in Brain Mode.
 - **The Telegram Mini App is off by default.** When you turn it on, OpenFriday downloads `cloudflared` and opens a temporary Cloudflare address for that page only. Only the Telegram IDs you authorised get in, checked with Telegram's signature. Cloudflare runs the connection and can technically read the traffic. Settings, keys and room recordings cannot be reached from there, except for connecting the VoIP phone. An authorised person can also turn the page on and off from the bot (`/apri`, `/spegni_app`).
+- **With Google connected, the text of your mail and files reaches the model you are using**: Gemini, NVIDIA or a local one. The keys stay on your PC, in the settings file. Emails, invitations and sharing go out by themselves only if you just asked for them, to someone you know, and nothing written by others was read first; otherwise you see them before they leave. You can make this stricter or looser in Settings → Google. Emails and files are moved to the bin, never deleted for good. Home devices that came in without a password cannot use Google unless you allow it.
 - **VoIP calls** go through the SIP service you choose. Friday can call only your address and answers only that one. Audio is encrypted when the app allows it; you can require it.
 - **There is no telemetry.**
 
@@ -131,6 +134,8 @@ Names and comments in the code are in Italian. Issues and pull requests are welc
 
 - The free web search handles about eight searches in a row, then slows down. With your own SearXNG server this limit disappears.
 - Double-checking the data reduces mistakes but does not rule them out. Before an important decision, open the sources.
+- Google Photos, Keep, Chat and Maps are not included: Google does not open them to a personal account in the same way.
+- The Google integration passes its tests against a simulated Google and has had little use with real accounts.
 - The Mini App uses a free Cloudflare service with no uptime guarantee. If it drops, the program opens it again and updates the button.
 - Dictation and transcription need a Parakeet speech model on the PC. Settings → Dictation tells you whether one was found.
 

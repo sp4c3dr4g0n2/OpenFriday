@@ -5,7 +5,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { cfg, salva, pulisci, agente as trova } from './config.js';
 import { bus, emetti } from './bus.js'; import { Tunnel, possibile, pronto, peso } from './tunnel.js';
 import { inAttesa, rispondi, sensibile } from './regole.js'; import { attivi, ferma as fermaChat } from './agente.js'; import { conv, db } from './db.js';
-import * as tel from './chiamate.js';
+import * as tel from './chiamate.js'; import { dettagli } from './nomi.js';
 const UI = fileURLToPath(new URL('../ui/dist/', import.meta.url)), DURATA = 12 * 36e5, MAX = 24 << 20;
 const PAGINE = { '/': ['mini.html', 'text/html; charset=utf-8'], '/mini.js': ['mini.js', 'text/javascript; charset=utf-8'], '/mini.css': ['mini.css', 'text/css; charset=utf-8'], '/worklet.js': ['worklet.js', 'text/javascript; charset=utf-8'], '/voce.js': ['voce.js', 'text/javascript; charset=utf-8'], '/icona.svg': ['icona.svg', 'image/svg+xml'] };
 let API = null, srv, tunnel, avanzamento = null; const sess = new Map(), ascoltano = new Set();
@@ -24,7 +24,7 @@ const tenta = new Map(); function troppi(ip) { const m = Math.floor(Date.now() /
 /* ---------- ciò che si può fare da qui, e nient'altro ---------- */
 const snello = m => { const x = m.extra || {}, file = (x.file || []).map((f, i) => ({ i, nome: path.basename(f), foto: /\.(png|jpe?g|webp)$/i.test(f) })); return { id: m.id, ruolo: m.ruolo, testo: m.testo, quando: m.quando, ...(file.length && { file }), ...(x.immagini && { immagini: x.immagini }), ...(x.documenti?.length && { documenti: x.documenti.map(d => d.nome) }), ...(x.voce && { voce: true }), ...(x.errore && { errore: true }) }; };
 const chat = c => ({ id: c.id, titolo: c.titolo || '', agente: c.agente, quando: c.quando ?? c.toccata ?? c.aggiornata }), S = { locale: false, aperta: true, mini: true }, serve = (v, che) => { if (v === undefined || v === null || v === '') throw new Error(che); return v; };
-const consensoDi = c => ({ id: c.id, conv: c.conv, strumento: c.strumento, motivo: c.motivo, che: JSON.stringify(c.args ?? {}, null, 1).slice(0, 1500) }), strumento = async (nome, a) => { const { catalogo } = await import('./strumenti/index.js'), r = await catalogo().find(t => t.name === nome).esegui(a, { visti: [], origine: 'mini' }); return typeof r === 'string' ? r : r.testo; };
+const consensoDi = c => ({ id: c.id, conv: c.conv, strumento: c.strumento, motivo: c.motivo, che: dettagli(c.args ?? {}, 2500) }), strumento = async (nome, a) => { const { catalogo } = await import('./strumenti/index.js'), r = await catalogo().find(t => t.name === nome).esegui(a, { visti: [], origine: 'mini' }); return typeof r === 'string' ? r : r.testo; };
 const fileDi = (id, i) => { const m = conv.messaggio(+id), f = m?.extra?.file?.[+i]; if (!f || sensibile(f) || !fs.existsSync(f)) throw new Error(Tr('File inesistente')); return f; };
 let scatta = 0; const COMANDI = {
   avvio: async () => ({ agenti: cfg.agenti.map(a => ({ id: a.id, nome: a.nome, tema: a.tema, colori: a.colori, effetto: a.effetto })), agente: cfg.agente, attivi: [...attivi].map(([c, a]) => ({ conv: c, testo: a.testo })), consensi: inAttesa().map(consensoDi), chiamata: tel.inArrivo(), voce: !!cfg.provider.gemini.chiave, telefono: cfg.voip.attivo && !!cfg.voip.tu, recenti: conv.lista(cfg.agente).slice(0, 30).map(chat) }),
@@ -74,7 +74,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20 });
 function sali(req, sock, testa) {
   sock.on('error', () => {}); const no = c => { sock.write(`HTTP/1.1 ${c}\r\nConnection: close\r\n\r\n`); sock.destroy(); }; let u; try { u = new URL(req.url, 'http://x'); } catch { return no('400 Bad Request'); }
   const g = String(req.headers['sec-websocket-protocol'] || '').split(',').map(x => x.trim()), s = g[0] === 'friday' && chi(g[1]); if (req.headers.host !== host() || req.headers.origin !== tunnel.url) return no('403 Forbidden'); if (!s) return no('401 Unauthorized');
-  wss.handleUpgrade(req, sock, testa, ws => { ws.on('error', () => {}); ws.vivo = true; ws.gettone = g[1]; ws.on('pong', () => ws.vivo = true); if (u.pathname === '/ws/eventi') { ascoltano.add(ws); ws.on('close', () => ascoltano.delete(ws)); } else if (u.pathname === '/ws/voce') import('./voce.js').then(m => m.voce(ws, u.searchParams.get('conv'), u.searchParams.get('chiamata'), true)).catch(e => { console.error(Tr('Voce:'), pulisci(e?.message || e)); ws.close(1011); }); else ws.close(4004); });
+  wss.handleUpgrade(req, sock, testa, ws => { ws.on('error', () => {}); ws.vivo = true; ws.gettone = g[1]; ws.on('pong', () => ws.vivo = true); if (u.pathname === '/ws/eventi') { ascoltano.add(ws); ws.on('close', () => ascoltano.delete(ws)); } else if (u.pathname === '/ws/voce') import('./voce.js').then(m => m.voce(ws, u.searchParams.get('conv'), u.searchParams.get('chiamata'), true, true)).catch(e => { console.error(Tr('Voce:'), pulisci(e?.message || e)); ws.close(1011); }); else ws.close(4004); });
 }
 let ping;
 

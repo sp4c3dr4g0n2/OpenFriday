@@ -1,16 +1,12 @@
-**Set up phone calls while you are away from the PC.**
+**Google and the Craft apps.**
 
-- **`/telefono` in the bot** guides you through connecting Linphone, and opens the form inside Telegram. It tells you at once whether the name and password are right.
-- **`/apri` turns the Mini App on** if it is off, after asking you. `/spegni_app` turns it off.
-- **No limit on calls, if you want.** Settings → Calls has "No limit" next to the daily number, and quiet hours can be removed with one button or by asking.
+- **The whole Google suite.** Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks, Contacts and YouTube, with one or more accounts. You create the key yourself, for free, in three steps: Settings → Google walks you through it. Nothing passes through other people's servers.
+- **You see it before it leaves.** An email, an invitation or a shared file goes out by itself only if you just asked for it, to someone you know, and nothing written by others was read first. Otherwise you see recipients, text and attachments first. You can change this rule. Emails and files go to the bin, never deleted for good.
+- **The Craft apps by ArtCraft.** PhotoCraft, VectorCraft, FilmCraft, SoundCraft, GridCraft, PdfCraft, SolidCraft and the others: Friday finds the ones you have installed and works with them without opening windows. It keeps a copy before overwriting a file.
+- **The briefing** also reports your Google Calendar events and unread mail.
+- **Clearer approvals.** Requests list who and what first, in plain text, in the app, in the Mini App and in the bot.
 
-New in 3.25:
-
-- **Real calls, without Tailscale.** Connect a VoIP app such as Linphone (free): Friday rings your phone on any network, even with the screen locked, and you can call it back. Settings → Calls walks you through it. It can call only your address and answers only that one.
-- **It can call on its own**, at most three times a day and never in quiet hours: when a goal is stuck until you decide, when something is wrong with the PC, when a reminder goes off while you are away, when a long job is done. You choose the reasons. Say "don't call me for this" and it stops.
-- **OpenFriday inside Telegram.** A light version opens in the chat with your bot, from any network: chat, photos, approvals, PC remote control, agenda, lists and voice. Off by default. Only the IDs you authorised get in, and settings and keys cannot be reached from there. It uses a temporary Cloudflare address: Cloudflare can technically read that traffic.
-- **New bot commands**: `/apri` (open), `/stato` (status), `/schermate` (screenshots).
-- **Pause works with Firefox installed as a snap**, which used to refuse the command. It now pauses every player that is playing.
+The Google part passes its tests against a simulated Google and has had little use with real accounts. The text of your mail and files reaches the model you are using. Google Photos, Keep, Chat and Maps are not included.
 
 Install it over the previous version: chats, memory and settings stay.
 

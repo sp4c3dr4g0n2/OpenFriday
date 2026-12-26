@@ -221,6 +221,30 @@ Impostazioni → Telegram e Discord → "Apri OpenFriday da Telegram". Nella cha
 - **Come passa il traffico**: attraverso un collegamento temporaneo di Cloudflare. La prima volta il programma scarica `cloudflared` (circa 40 MB) e ne controlla l'impronta. Il tratto è cifrato, ma Cloudflare, che lo gestisce, tecnicamente può leggerlo. L'indirizzo cambia a ogni avvio e il pulsante si aggiorna da solo.
 - È un servizio gratuito senza garanzie: se cade, il programma lo riapre. Il PC deve essere acceso.
 
+## Google
+
+Impostazioni → Google. Friday usa Gmail, Calendar, Drive, Documenti, Fogli, Presentazioni, Moduli, Tasks, Contatti e YouTube, anche con più account. La chiave la crei tu, gratis, in tre passi:
+
+1. apri [Google Cloud in modalità personale](https://console.cloud.google.com/auth/overview/personal?apis=ws&clientType=desktop&isAgent=true), scegli "App desktop", accetta e scarica il file JSON;
+2. attiva i servizi con il secondo pulsante, nello stesso progetto;
+3. scegli il file in OpenFriday e accedi, lasciando spuntate le caselle di ciò che vuoi usare.
+
+La chiave vale solo per l'account che la crea. Da un altro dispositivo la pagina finale non si apre: copia il suo indirizzo e incollalo in "Stai usando un altro dispositivo?".
+
+- "Ci sono mail importanti?", "Rispondi ad Anna che vengo", "Archivia le offerte"
+- "Che cosa ho giovedì?", "Metti il dentista martedì alle 15", "Invita Marco con un Meet"
+- "Trova la tesi su Drive e riassumila", "Aggiungi una riga al foglio Conti", "Fai un modulo per la cena e dimmi chi ha risposto"
+
+**Mail, inviti e condivisioni** partono da soli solo se li hai chiesti tu adesso, verso qualcuno che conosci, e se prima non è stato letto un testo scritto da altri: una mail può contenere istruzioni nascoste. Altrimenti vedi tutto prima. Si cambia nella stessa pagina. Un file aperto a "chiunque abbia il collegamento" chiede conferma, a meno che tu abbia scelto "Mai chiedere". Mail e file vanno nel cestino, mai eliminati per sempre; un impegno cancellato dal calendario si recupera dal cestino di Google Calendar.
+
+Il testo di mail e file arriva al modello che stai usando. I dispositivi di casa entrati senza password non possono usare Google, se non lo permetti. Google Foto, Keep, Chat e Maps non ci sono: con un account personale non si aprono allo stesso modo.
+
+## App Craft
+
+Se sul PC ci sono le app Craft di [ArtCraft](https://getartcraft.com/apps), Friday le trova da sola e le usa senza aprire finestre: PhotoCraft per le immagini, VectorCraft per il disegno, FilmCraft per i video, SoundCraft per l'audio, GridCraft per i fogli, PdfCraft, SolidCraft e le altre. Il documento resta aperto finché dura la conversazione e si chiude dopo dieci minuti fermo. I file vanno nella cartella di lavoro, e prima di sovrascriverne uno ne resta una copia.
+
+Impostazioni → App Craft le accende e le spegne. Per farle lavorare dentro una finestra già aperta serve l'interruttore di ArtCraft Launcher: OpenFriday non lo tocca.
+
 ## Accesso remoto
 
 - **In casa**: è attivo e **non chiede password**. Chiunque sia sulla tua stessa rete può usare Friday e comandare il PC, ospiti compresi. Da Internet, VPN, container e reti con più di mille indirizzi non si entra. Codice QR, dispositivi entrati, blocco e password sono in Impostazioni → Accesso remoto. Senza password non si possono cambiare chiavi, connettori e bot, né accendere il microfono del PC.

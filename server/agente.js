@@ -18,7 +18,7 @@ import { inserisci } from './documenti.js';
 import { personali } from './regole.js'; import { indoleDi } from './battito.js';
 import { comuni, correggiCitazioni } from './libreria.js';
 import { istruzioni as delProgetto } from './progetti.js'; import * as esperienza from './esperienza.js'; import { vuoleSchermata } from './consegna.js';
-import { catalogo, esegui, riconosci, recupera } from './strumenti/index.js'; import * as ologrammi from './ologrammi.js'; import * as diretti from './diretti.js'; const fatti = async (...x) => (await import('./conosci.js')).fatti(...x);
+import { catalogo, esegui, riconosci, recupera, chiuso } from './strumenti/index.js'; import * as ologrammi from './ologrammi.js'; import * as diretti from './diretti.js'; const fatti = async (...x) => (await import('./conosci.js')).fatti(...x);
 import { strumentiCervello, istruzioniCervello, capo, rileggi, consulta, conviene, aggancia, fontiWeb, suCodice, confronta } from './cervello.js';
 import { fermaPiani } from './parti.js'; import * as verb from './verbale.js'; import * as proto from './protocolli.js';
 import { collega, elenca, veri, attinenti } from './collegamenti.js'; import { inventati } from './controllo.js';
@@ -32,6 +32,8 @@ export class Giro {
     this._nf = origine === 'telegram' || origine === 'discord' || !!padre?.nonFidato;
   }
   get nonFidato() { return this._nf || !!this.padre?.nonFidato; }
+  /** Chi scrive sta usando un dispositivo entrato senza password: la posta e i file di Google restano chiusi. */
+  get estraneo() { return !!(this._es || this.padre?.estraneo); } set estraneo(x) { this._es = !!x; }
   // Se un subagente legge testo esterno, anche chi riceve il suo risultato va trattato con prudenza.
   contamina() { this._nf = true; this.padre?.contamina(); }
   // Fonti e file raccolti da chiunque lavori a questa risposta: subagenti e regioni compresi.
@@ -77,11 +79,14 @@ export const vuoleFonti = (t, fatti) => t.length < 160 && (RECENTE.test(t) || EN
 /** Leggere una lista o un protocollo non è averli cambiati. */
 const gesto = c => ['leggi', 'quanto'].includes(c.args?.fai) ? c.name + ':leggi' : c.name;
 /* Aver letto, o imparato una skill, non è aver fatto ciò che era stato chiesto. */
-const LEGGE = new Set(['crea_skill', 'conosci_openfriday', 'elenca_cartella', 'cerca_file', 'leggi_file', 'stato_pc', 'diagnosi_pc', 'usa_skill', 'consulta_libreria']);
+const LEGGE = new Set(['leggi_posta', 'leggi_calendario', 'cerca_drive', 'cerca_youtube', 'craft_cerca', 'crea_skill', 'conosci_openfriday', 'elenca_cartella', 'cerca_file', 'leggi_file', 'stato_pc', 'diagnosi_pc', 'usa_skill', 'consulta_libreria']);
 const VANTI = [
   [t => vuoleSchermata(t), 'guarda_schermo', ['guarda_schermo', 'consulta_regioni']],
   [t => /(?<!\p{L})(metti(mi)?|imposta(mi)?|fai partire|avvia|fammi)(?!\p{L}).{0,40}(?<!\p{L})timer(?!\p{L})/iu.test(t) && !/python|javascript|codice|script|html|react|css/iu.test(t) || VANTI_EN[0].test(t) && !/python|javascript|code|script|html|react|css/iu.test(t), 'timer', ['timer', 'programma', 'crea_automazione', 'chiama_utente', 'protocollo']],
-  [t => /(?<!\p{L})(quando|appena|ogni volta che)(?!\p{L}).{3,90}(?<!\p{L})(fai|avvia|apri|sposta|copia|metti|manda|avvisami|chiudi|spegni|chiamami)(?!\p{L})/iu.test(t) || VANTI_EN[1].test(t), 'crea_automazione', ['crea_automazione', 'programma', 'protocollo', 'nuovo_obiettivo', 'chiama_utente']],
+  [t => /(?<!\p{L})(quando|appena|ogni volta che)(?!\p{L}).{3,90}(?<!\p{L})(fai|avvia|apri|sposta|copia|metti|manda|avvisami|chiudi|spegni|chiamami)(?!\p{L})/iu.test(t) || VANTI_EN[1].test(t), 'crea_automazione', ['crea_automazione', 'programma', 'protocollo', 'nuovo_obiettivo', 'chiama_utente', 'cambia_calendario', 'scrivi_posta']],
+  // Una mail o un invito che non sono partiti sono la cosa peggiore da dare per fatta.
+  [t => /(?<!\p{L})(manda|invia|spedisci|inoltra|rispondi)(gli|le|l[oa]|mi|glie\p{L}+)?(?!\p{L}).{0,80}(?<!\p{L})(e-?mail|mail)(?!\p{L})/iu.test(t) || /\b(send|forward|reply)\b.{0,80}\be-?mail\b|^\W*e-?mail \w+/i.test(t), 'scrivi_posta', ['scrivi_posta']],
+  [t => /(?<!\p{L})(metti(l[oa])?|segna(l[oa])?|aggiungi(l[oa])?|fissa(l[oa])?|sposta|togli|crea)(?!\p{L}).{0,90}(?<!\p{L})calendario(?!\p{L})/iu.test(t) || /\b(put|add|move|remove|schedule|create)\b.{0,90}\bcalendar\b/i.test(t), 'cambia_calendario', ['cambia_calendario', 'programma', 'togli_da_agenda']],
   [t => /(?<!\p{L})protocoll[oi](?!\p{L})/iu.test(t) && /(?<!\p{L})(crea|creami|fammi|metti|cambia|modifica|aggiungi|togli|elimina|cancella|rinomina|abbassa|alza|sostituisci|salva)(?!\p{L})/iu.test(t) || VANTI_EN[2].test(t), 'protocollo', ['protocollo', 'crea_automazione', 'programma']],
   [(t, { ologramma }) => /(?<!\p{L})(crea(mi)?|fammi|progetta(mi)?|costruisci(mi)?|modella(mi)?|disegna(mi)?|mostrami)(?!\p{L}).{0,90}(ologramm|(?<!\p{L})3d(?!\p{L}))/iu.test(t) || ologramma && /(?<!\p{L})(fall[oaie]|rendil[oa]|allarga(l[oa])?|allunga(l[oa])?|accorcia(l[oa])?|alza(l[oa])?|abbassa(l[oa])?|aggiungi|togli|sposta|ingrandisci(l[oa])?|rimpicciolisci(l[oa])?|cambia|ruota|arrotonda|smussa|buca|fora|smonta(l[oa])?|rimonta(l[oa])?|taglia(l[oa])?|salva(l[oa])?|esporta(l[oa])?|scarica(l[oa])?)(?!\p{L})/iu.test(t) || VANTI_EN[3].test(t) || ologramma && VANTI_EN[8].test(t), 'crea_ologramma', ['crea_ologramma']],
   [t => /(?<!\p{L})(salva|esporta|scrivi|crea|fammi)(l[oa]|mi)?(?!\p{L}).{0,70}(?<!\p{L})(file|documento|pdf|word|excel|powerpoint|cartella|scrivania)(?!\p{L})/iu.test(t) || VANTI_EN[4].test(t), null, null],
@@ -311,7 +316,7 @@ export const conMemoria = (t, m, e = []) => esperienza.inserto(e) + (m.length ? 
 
 export function strumentiPer(giro, testo, modo) {
   const altri = nominati(testo, giro.agente);
-  return [...LIBERI(), SUB, ...(altri.length ? [contatta(altri)] : []), ...(modo !== 'singolo' ? strumentiCervello() : [])];
+  return [...LIBERI().filter(t => !chiuso(giro, t)), SUB, ...(altri.length ? [contatta(altri)] : []), ...(modo !== 'singolo' ? strumentiCervello() : [])];
 }
 function storia(id, maxCar = 40000) {
   const l = conv.messaggi(id).filter(m => m.ruolo === 'user' || m.ruolo === 'assistant'), r = []; let n = 0;
@@ -326,12 +331,12 @@ function raccolto(g, testo) {
   const t = [...g.fonti?.values() || []], c = t.filter(x => new RegExp(`\\bL${x.id}\\b`).test(testo)), v = c.length ? c : t.map(x => [comuni(testo, x.testo), x]).sort((a, b) => b[0] - a[0]).filter(([n], i, l) => n >= Math.max(2, l[0][0] / 2)).slice(0, 3).map(([, x]) => x);
   const web = [...new Map([...fontiWeb(testo, g.pagine), ...(g.piano?.parti.flatMap(p => p.fonti) || [])].map(f => [f.indirizzo, f])).values()].slice(0, 8); return { ...(g.impegni?.size ? { agenda: [...g.impegni].slice(-3) } : {}), ...(web.length ? { web } : {}), ...(v.length ? { fonti: v.slice(0, 12).map(({ testo, ...x }) => x), citate: c.length > 0 } : {}), ...(g.file ? { file: [...g.file].slice(0, 12) } : {}), ...(g.ologrammi ? { ologrammi: [...g.ologrammi.values()].slice(-6) } : {}) };
 }
-export async function parla({ conv: id, testo, images = [], documenti = [], origine = 'app', cervello, senzaStoria = false, nota = '', contorno = '', su, esterno = false, ospite = false, strumenti, aggiunti = [], senza, controlla, brio = 0, suGiro, detto = testo }) {
+export async function parla({ conv: id, testo, images = [], documenti = [], origine = 'app', cervello, senzaStoria = false, nota = '', contorno = '', su, esterno = false, ospite = false, estraneo = false, strumenti, aggiunti = [], senza, controlla, brio = 0, suGiro, detto = testo }) {
   const c = conv.leggi(id); if (!c) throw new Error(Tr('Conversazione inesistente')); if (attivi.has(id)) throw new Error(Tr('Sto ancora rispondendo in questa conversazione'));
   const modo = cervello === true ? 'sempre' : cervello === false ? 'singolo' : ['singolo', 'auto', 'sempre'].includes(cervello) ? cervello : cfg.cervello.modo;
   const a = trova(c.agente), ctl = new AbortController(), giro = new Giro({ conv: id, agente: a.id, origine, segnale: ctl.signal, nodo: modo === 'sempre' ? 'coordinatore' : undefined });
   // In chat, dopo un po' si risponde con le parti pronte e il resto si aggiunge da solo; altrove si aspetta tutto.
-  if (esterno) giro.contamina(); Object.assign(giro, { ospite, richiesta: detto, immagini: images, pazienza: origine === 'app' ? +process.env.OPENFRIDAY_PAZIENZA || 45e3 : 0 }); attivi.set(id, { ctl, giro, testo: '' });
+  if (esterno) giro.contamina(); Object.assign(giro, { ospite, estraneo, richiesta: detto, immagini: images, pazienza: origine === 'app' ? +process.env.OPENFRIDAY_PAZIENZA || 45e3 : 0 }); attivi.set(id, { ctl, giro, testo: '' });
   let risposta = '';
   try {
     fs.mkdirSync(cfg.cartella, { recursive: true });

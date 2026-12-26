@@ -20,14 +20,14 @@ function cedi(da, a, dove) {
 }
 const raccogli = id => { const x = id && passaggi.get(id); if (x) passaggi.delete(id); return x; };
 
-export async function voce(cl, idConv, idChiamata, ospite = false) {
+export async function voce(cl, idConv, idChiamata, ospite = false, mini = false) {
   const c = conv.leggi(idConv); if (!c) return cl.close(4004, Tr('Conversazione inesistente'));
   if (attivi.has(idConv)) return cl.close(4009, Tr('Conversazione occupata'));
   const a = trova(c.agente), p = cfg.provider.gemini, ctl = new AbortController(), modo = cfg.cervello.modo;
   const giro = new Giro({ conv: idConv, agente: a.id, origine: 'voce', segnale: ctl.signal, nodo: modo === 'sempre' ? 'coordinatore' : undefined }); giro.pazienza = +process.env.OPENFRIDAY_PAZIENZA || 45e3;
   attivi.set(idConv, { ctl, giro, testo: '' });
   // Se ha chiamato lui, parla lui per primo. I dettagli possono venire dal web: da qui in poi le azioni rischiose chiedono conferma.
-  let inizio = apertura(idChiamata) || daAscolto(idChiamata) || raccogli(idChiamata), saluto = false, ceduta = null; if (inizio?.conDettagli) giro.contamina(); giro.ospite = ospite; const sua = inizio?.sua;
+  let inizio = apertura(idChiamata) || daAscolto(idChiamata) || raccogli(idChiamata), saluto = false, ceduta = null; if (inizio?.conDettagli) giro.contamina(); giro.ospite = ospite; giro.estraneo = ospite && !mini; const sua = inizio?.sua;
   // Una domanda al volo non lascia la linea aperta: finita la risposta, se non aggiungi altro la chiamata si chiude da sola.
   const breve = !!inizio?.breve; let finoA = 0, stacca; const quasi = ms => { clearTimeout(stacca); if (breve && !chiuso) { stacca = setTimeout(riattacca, Math.max(0, finoA - Date.now()) + ms); stacca.unref(); } };
   const js = x => cl.readyState === 1 && cl.send(JSON.stringify(x));

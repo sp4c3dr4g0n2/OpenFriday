@@ -9,8 +9,8 @@ import * as ollama from './providers/ollama.js';
 import * as skill from './skill.js';
 
 // Azioni da un gesto solo o passaggi interni: da soli non fanno un procedimento.
-const POCO = new Set(['usa_skill', 'crea_skill', 'ricorda', 'cerca_memoria', 'dimentica', 'notifica', 'stato_pc', 'diagnosi_pc', 'leggi_agenda', 'programma', 'timer', 'lista', 'togli_da_agenda', 'consulta_regioni', 'crea_subagenti', 'chiedi_regione', 'contatta_agente', 'riaggancia', 'passa_la_linea', 'chiama_utente', 'regola_pc', 'apri_app', 'apri', 'mostra_testo', 'cambia_brano', 'aggiungi_in_fondo', 'riscrivi_tutto']);
-const LEGGE = new Set(['leggi_file', 'elenca_cartella', 'cerca_file', 'cerca_web', 'leggi_pagina', 'cerca_libreria', 'guarda_schermo', 'finestre_aperte', 'leggi_finestra', 'testo_copiato', 'leggi_automazioni']);
+const POCO = new Set(['usa_skill', 'crea_skill', 'ricorda', 'cerca_memoria', 'dimentica', 'notifica', 'stato_pc', 'diagnosi_pc', 'leggi_agenda', 'programma', 'timer', 'lista', 'togli_da_agenda', 'consulta_regioni', 'crea_subagenti', 'chiedi_regione', 'contatta_agente', 'riaggancia', 'passa_la_linea', 'chiama_utente', 'regola_pc', 'apri_app', 'apri', 'mostra_testo', 'rubrica', 'cambia_brano', 'aggiungi_in_fondo', 'riscrivi_tutto']);
+const LEGGE = new Set(['leggi_file', 'elenca_cartella', 'cerca_file', 'cerca_web', 'leggi_pagina', 'cerca_libreria', 'guarda_schermo', 'finestre_aperte', 'leggi_finestra', 'testo_copiato', 'leggi_automazioni', 'leggi_posta', 'leggi_calendario', 'cerca_drive', 'cerca_youtube', 'craft_cerca']), ALTRUI = new Set(['foglio_google', 'modulo_google', 'attivita_google', 'craft_usa']); // questi fanno, ma riportano anche testo di altri
 export const somiglia = (a, b) => { const x = skill.radici(a), y = skill.radici(b), n = [...x].filter(w => y.has(w)).length; return n >= 2 && n / Math.min(x.size, y.size) >= 0.5; };
 /** Vale la pena tenerlo? Un lavoro con più azioni, uno in cui si è inciampato e poi riusciti, o uno che si ripete. */
 export function valeLaPena(passi, simili) {
@@ -43,7 +43,7 @@ let coda = Promise.resolve();
 export function lodato({ agente, conv: c, msg, richiesta }) {
   const l = lavori.recenti(agente, 40).find(x => x.conv === c && x.richiesta === richiesta.slice(0, 2000)), buoni = (l?.passi || []).filter(x => x.ok && !POCO.has(x.n)); if (cfg.skill.impara === false || !l || l.skill || buoni.length < 3 || !buoni.some(x => !LEGGE.has(x.n)) || conv.messaggio(msg)?.extra?.imparata) return coda;
   if (skill.lista().filter(s => s.tipo === 'imparata' && Date.now() - s.quando < 864e5).length >= 3) return coda; const a = cfg.agenti.find(x => x.id === agente); if (!a) return coda;
-  return coda = coda.then(() => scrivi({ giro: { conv: c, nonFidato: l.passi.some(x => LEGGE.has(x.n)) }, a, msg, richiesta, passi: l.passi })).catch(e => emetti('registro', { testo: Tr('Skill non imparata: ') + pulisci(e.message) }));
+  return coda = coda.then(() => scrivi({ giro: { conv: c, nonFidato: l.passi.some(x => LEGGE.has(x.n) || ALTRUI.has(x.n)) }, a, msg, richiesta, passi: l.passi })).catch(e => emetti('registro', { testo: Tr('Skill non imparata: ') + pulisci(e.message) }));
 }
 /** Annota il lavoro e, se è il caso, lo trasforma in skill in silenzio, dopo la risposta. */
 export function annota(giro, { a, msg, richiesta, liberi }) {

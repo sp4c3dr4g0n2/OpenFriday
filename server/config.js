@@ -85,7 +85,7 @@ const base = () => ({
   battito: { attivo: true, ogni: 90, da: '', a: '', agenti: [], spenti: [], evolvi: 'piccole' },
   presenza: { attiva: true, minuti: 15, voce: false },
   briefing: { mattina: { attivo: true, ora: '08:30' }, sera: { attivo: true, ora: '22:00' }, telegram: true, chiama: false, agente: '', luogo: '', temi: '' },
-  rinnovo: { piccole: false }, mcp: [], searxng: '', grafica: { qualita: 'auto', movimento: true },
+  rinnovo: { piccole: false }, mcp: [], google: { conti: [], invio: 'prudente', inCasa: false }, craft: { attivo: true, spente: [] }, searxng: '', grafica: { qualita: 'auto', movimento: true },
 });
 
 function unisci(a, b) {
@@ -137,11 +137,12 @@ export function pubblica() {
   for (const p of Object.values(c.provider)) if ('chiave' in p) { p.chiavePresente = !!p.chiave; delete p.chiave; }
   for (const b of Object.values(c.bot)) { b.tokenPresente = !!b.token; delete b.token; }
   c.remoto.passwordPresente = !!c.remoto.password; delete c.remoto.password; c.voip.passwordPresente = !!c.voip.password; delete c.voip.password; delete c.voip.istanza;
+  c.google.conti = c.google.conti.map(({ id, email, nome }) => ({ id, email, nome }));
   c.mcp = c.mcp.map(m => ({ ...m, env: m.env ? Object.keys(m.env) : [], intestazioni: m.intestazioni ? Object.keys(m.intestazioni) : [] }));
   return c;
 }
 export function segreti() {
-  return [...Object.values(cfg.provider).map(p => p.chiave), cfg.bot.telegram.token, cfg.bot.discord.token, cfg.voip.password,
+  return [...Object.values(cfg.provider).map(p => p.chiave), cfg.bot.telegram.token, cfg.bot.discord.token, cfg.voip.password, ...cfg.google.conti.flatMap(c => [c.segreto, c.rinnovo]),
     ...cfg.mcp.flatMap(m => [...Object.values(m.env || {}), ...Object.values(m.intestazioni || {})])].filter(s => s && s.length > 7);
 }
 export const pulisci = t => segreti().reduce((s, k) => s.replaceAll(k, '•••'), String(t));

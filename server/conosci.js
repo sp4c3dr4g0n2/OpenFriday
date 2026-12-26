@@ -13,7 +13,7 @@ import { VERSIONE, qui, gb, monitor, elencoMonitor } from './dove.js';
 /** Ciò che gli strumenti possono fare al programma senza conoscerne l'interno. */
 export const mano = {};
 let regolabili = {}; export const registra = r => { regolabili = r; }; export const regole = () => regolabili;
-const NOMI = { file: Tr('File e comandi'), web: Tr('Web'), base: Tr('Memoria, skill e PC'), agenda: 'Agenda', libreria: Tr('Libreria'), desktop: 'Desktop', rinnovo: Tr('Il proprio codice'), casa: 'OpenFriday', ascolto: Tr('Ciò che si è appena sentito') }, frase = t => String(t || '').split(/(?<=\.)\s/)[0].slice(0, 110);
+const NOMI = { file: Tr('File e comandi'), web: Tr('Web'), base: Tr('Memoria, skill e PC'), agenda: 'Agenda', libreria: Tr('Libreria'), desktop: 'Desktop', rinnovo: Tr('Il proprio codice'), casa: 'OpenFriday', ascolto: Tr('Ciò che si è appena sentito'), google: 'Google', craft: Tr('App Craft') }, frase = t => String(t || '').split(/(?<=\.)\s/)[0].slice(0, 110);
 const modello = r => !r || r === 'auto' ? Tr('automatico') : r;
 
 /** Alla domanda "su che modello giri?" risponde chi sta parlando adesso, non la lista di quelli configurati. */

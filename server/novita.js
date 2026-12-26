@@ -3,6 +3,11 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['3.27.0', Tr('Google e le app Craft'), [
+    [Tr('Tutta la suite Google'), Tr('Gmail, Calendar, Drive, Documenti, Fogli, Presentazioni, Moduli, Tasks, Contatti e YouTube. La chiave la crei tu in tre passi. Prima di mandare una mail te la fa vedere, se non è sicura di poterlo fare da sola.'), { impostazioni: 'google' }],
+    [Tr('Le app Craft'), Tr('PhotoCraft, VectorCraft, FilmCraft, GridCraft e le altre app di ArtCraft: Friday trova quelle installate e ci lavora senza aprire finestre.'), { impostazioni: 'craft' }],
+    [Tr('Il briefing guarda anche lì'), Tr('Con Google collegato, mattina e sera dicono gli impegni del calendario e la posta da leggere.'), { impostazioni: 'briefing' }],
+  ]],
   ['3.26.0', Tr('Si collega anche da fuori casa'), [
     [Tr('Linphone dal telefono'), Tr('Scrivi /telefono al bot di Telegram: ti guida e apre il modulo lì dentro. Se la Mini App è spenta, chiede se accenderla.'), { impostazioni: 'chiamate' }],
     [Tr('Chiamate senza limiti'), Tr('Puoi togliere il tetto al giorno e le ore di silenzio, dalle impostazioni o a parole.'), { scrivi: Tr('Togli le ore di silenzio alle chiamate') }],
