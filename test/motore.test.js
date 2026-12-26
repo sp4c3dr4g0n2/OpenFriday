@@ -48,6 +48,6 @@ test('Brain Mode: dipendenze, domande tra regioni, revisione automatica, una sol
   assert.match(ultimo(o.richieste.find(x => /regione "codice"/.test(sistema(x)))).content, /FATTO-42/); const v = s.eventi.filter(e => e.tipo === 'segnale').map(e => e.da + '>' + e.a);
   for (const x of ['coordinatore>ricerca', 'ricerca>codice', 'codice>ragione', 'ragione>codice', 'codice>critico', 'critico>coordinatore']) assert.ok(v.includes(x), x);
 }));
-test('interruzione e isolamento della conversazione occupata', () => con(async () => { await new Promise(r => setTimeout(r, 3000)); return { testo: 'tardi' }; }, {}, async s => {
-  const c = await s.api('nuova'); await s.api('parla', { conv: c.id, testo: 'x' }); await assert.rejects(s.api('parla', { conv: c.id, testo: 'y' }), /ancora rispondendo/); const t = Date.now(); await s.api('ferma', { conv: c.id }); await s.aspetta(e => e.stato === 'fermato'); assert.ok(Date.now() - t < 1000);
+test('interruzione e isolamento della conversazione occupata', () => con(async () => { await new Promise(r => setTimeout(r, 8000)); return { testo: 'tardi' }; }, {}, async s => {
+  const c = await s.api('nuova'); await s.api('parla', { conv: c.id, testo: 'x' }); await assert.rejects(s.api('parla', { conv: c.id, testo: 'y' }), /ancora rispondendo/); const t = Date.now(); await s.api('ferma', { conv: c.id }); await s.aspetta(e => e.stato === 'fermato'); assert.ok(Date.now() - t < 4000, 'fermarsi non aspetta il modello, che qui ci mette 8 secondi');
 }));

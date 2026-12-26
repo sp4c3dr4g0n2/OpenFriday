@@ -10,7 +10,7 @@ $env:OPENFRYDAY_HOME = Join-Path $env:RUNNER_TEMP 'fryday-casa'; $env:OPENFRYDAY
 $ok = $false; foreach ($i in 1..60) { Start-Sleep 1; try { $r = Invoke-WebRequest 'http://127.0.0.1:17991/' -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {} }
 if (-not $ok) { Get-Content "$fuori\*.txt"; throw 'The engine does not answer' }; Write-Host "Engine ready after $i s"; Start-Sleep 12
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-function Foto($nome) { $b = [Windows.Forms.SystemInformation]::VirtualScreen; $img = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($img); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $img.Save("$fuori\$nome.png") }
+function Foto($nome) { $b = [Windows.Forms.SystemInformation]::VirtualScreen; $img = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($img); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $img.Save("$fuori\$nome.png"); $k = 0; $n = 0; for ($x = 0; $x -lt $b.Width; $x += 16) { for ($y = 0; $y -lt $b.Height; $y += 16) { $k += $img.GetPixel($x, $y).GetBrightness(); $n++ } }; $script:luce = [math]::Round($k / $n, 2); Write-Host "Picture ${nome}: brightness $luce" }
 Foto finestra
 $h = @{ 'x-fryday' = '1' }; $t = (Get-Content "$env:OPENFRYDAY_HOME\gettone-locale" -Raw).Trim(); Invoke-WebRequest 'http://127.0.0.1:17991/api/entra' -Method Post -Headers $h -ContentType 'application/json' -Body (@{ gettone = $t } | ConvertTo-Json) -SessionVariable s -UseBasicParsing | Out-Null
 $r = (Invoke-WebRequest 'http://127.0.0.1:17991/api/schermi' -Method Post -Headers $h -ContentType 'application/json' -Body '{}' -WebSession $s -UseBasicParsing).Content; Write-Host "Monitors: $r"; if ($r -notmatch '"ok":true') { throw 'The window control does not answer' }
@@ -19,7 +19,7 @@ function Finestre { (Chiama 'schermi' @{} | ConvertFrom-Json).dati.finestre | Fo
 Chiama 'salva_globo' @{ attivo = $true } | Out-Null; Start-Sleep 6; Foto companion
 [Windows.Forms.SendKeys]::SendWait('^%f'); Start-Sleep 6; Foto popup; Finestre
 $sc = (Chiama 'scorciatoie' @{} | ConvertFrom-Json).dati.voci; Write-Host "Shortcuts: $(($sc | Where-Object ok).tasti -join ', ')"; if (-not ($sc | Where-Object ok)) { throw 'No shortcut registered' }
-$r = Chiama 'apri_plancia' @{ fai = 'apri' }; Start-Sleep 7; Foto plancia; if ($r -notmatch '"ok":true') { throw 'The deck did not open' }; Chiama 'apri_plancia' @{ fai = 'chiudi' } | Out-Null; Start-Sleep 2
+$r = Chiama 'apri_plancia' @{ fai = 'apri' }; Start-Sleep 7; Foto plancia; if ($luce -gt 0.3) { throw 'The deck is drawn too bright' }; if ($r -notmatch '"ok":true') { throw 'The deck did not open' }; Chiama 'apri_plancia' @{ fai = 'chiudi' } | Out-Null; Start-Sleep 2
 $w = Get-Process OpenFryday | Where-Object MainWindowTitle; Write-Host "Windows: $($w.MainWindowTitle -join ', ')"; if (-not $w) { throw 'No window' }
 Get-Process OpenFryday | Select-Object Id, @{ n = 'MB'; e = { [math]::Round($_.WorkingSet64 / 1MB) } } | Format-Table | Out-String | Write-Host
 Stop-Process -Id $p.Id -Force; foreach ($i in 1..15) { Start-Sleep 1; if (-not (Get-Process OpenFryday, Mano -ErrorAction SilentlyContinue)) { break } }; $resta = Get-Process OpenFryday, Mano -ErrorAction SilentlyContinue; if ($resta) { $resta | Format-Table | Out-String | Write-Host; throw 'Something stays open after the window dies' }; Write-Host "Everything closed after $i s"
