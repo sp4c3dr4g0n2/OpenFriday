@@ -1,0 +1,93 @@
+// Che cosa è cambiato, versione per versione, detto in parole d'uso: ogni voce dice come si prova. La leggono sia l'utente sia gli agenti.
+import { Tr } from './lingua.js';
+import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
+/** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
+export const NOVITA = [
+  ['3.22.0', Tr('In inglese e su Windows'), [
+    [Tr('Due lingue'), Tr('Scritte, risposte e comandi a voce sono anche in inglese. Una nuova installazione parte in inglese; la tua resta com\'era. Si cambia in Impostazioni → Aspetto.'), { impostazioni: 'aspetto' }],
+    [Tr('Anche per Windows'), Tr('OpenFryday ora si installa su Windows 10 e 11, con finestre, mouse, tastiera e scorciatoie. Lì i comandi si scrivono in PowerShell e non può riscrivere il proprio codice.'), null],
+  ]],
+  ['3.21.3', 'Companion', [
+    [Tr('Il nucleo sul desktop'), Tr('Il companion è lo stesso nucleo di questa finestra, in piccolo: stessi anelli, stesse bobine, e in Brain Mode lo stesso cervello. Un clic apre il popup, trascinandolo lo sposti.'), { impostazioni: 'popup' }],
+    [Tr('Via gli avatar'), Tr('Tolti dal desktop, dalla plancia e dalle impostazioni, con la scorciatoia Ctrl+Alt+A. I protocolli che li usavano adesso mostrano il companion.'), { impostazioni: 'popup' }],
+  ]],
+  ['3.20.2', Tr('Scheda video libera'), [
+    [Tr('I modelli sul PC si chiudono da soli'), Tr('Dopo 15 minuti senza richieste liberano la scheda video. Per ogni modello puoi scegliere un tempo diverso.'), { impostazioni: 'modelli' }],
+  ]],
+  ['3.20.1', Tr('Correzioni'), [
+    [Tr('Risposte intere e verificate'), Tr('Una frase interrotta da una ricerca non perde più l\'inizio, e il modello sul PC non risponde su fatti recenti senza aver cercato.'), { scrivi: Tr('Chi ha vinto l\'ultimo Pallone d\'Oro?') }],
+  ]],
+  ['3.20.0', Tr('Liste'), [
+    [Tr('La lista della spesa'), Tr('Dilla come viene, da chat, voce o Telegram, e spuntala dal telefono. "Ho preso il latte" lo toglie da ciò che manca.'), { scrivi: Tr('Aggiungi latte e uova alla lista della spesa') }],
+  ]],
+  ['3.19.0', Tr('Abitudini e timer'), [
+    [Tr('Timer veri'), Tr('Partono all\'istante e suonano al secondo, col conto alla rovescia sotto il nucleo. Poi: "quanto manca?", "aggiungi 5 minuti", "annullalo".'), { scrivi: Tr('Mettimi un timer di 10 minuti per la pasta') }],
+    [Tr('Lo faccio io?'), Tr('Se chiedi la stessa cosa per tre giorni alla stessa ora, ti propongo di farla da solo. Niente parte senza il tuo sì.'), { scrivi: Tr('Hai notato qualche mia abitudine da automatizzare?') }],
+    [Tr('Che ore sono a Tokyo?'), Tr('Le ore nel mondo le calcola il programma: esatte e subito.'), { scrivi: Tr('Che ore sono a Tokyo?') }],
+  ]],
+  ['3.18.0', Tr('Diagnostica'), [
+    [Tr('Perché il PC è lento?'), Tr('Premi CPU, RAM o VRAM in alto, o chiedilo: vedi chi li sta usando e che cosa non va, servizi fermi compresi.'), { scrivi: Tr('Fai una diagnostica del PC') }],
+    [Tr('Che cosa occupa il disco'), Tr('Le cartelle più pesanti e che cosa c\'è dentro. Misura soltanto: non cancella niente.'), { scrivi: Tr('Che cosa occupa il disco?') }],
+  ]],
+  ['3.17.0', Tr('Bentornato'), [
+    [Tr('Che cosa è successo'), Tr('Quando torni al PC dopo un\'assenza un avviso ti dice che cosa è successo intanto. Anche a voce, se vuoi.'), { impostazioni: 'briefing' }],
+    [Tr('Quando torno al PC ricordami…'), Tr('Scrivilo così, con la cosa da ricordare: te lo dice appena ti rimetti davanti allo schermo.'), { scrivi: Tr('Quando torno al PC ricordami di ') }],
+  ]],
+  ['3.16.0', Tr('A portata di mano'), [
+    [Tr('Passami Jarvis'), Tr('In chiamata, chiedi di parlare con un altro agente: chi parla saluta e la linea passa a lui, in una chat sua. Sa di che cosa stavate parlando.'), null],
+    [Tr('Da KRunner'), Tr('Alt+Spazio, il nome di un agente e la domanda. Funziona anche con i protocolli. È spento finché non lo accendi.'), { impostazioni: 'popup' }],
+  ]],
+  ['3.15.0', Tr('Testo selezionato'), [
+    [Tr('Selezioni, premi, fatto'), Tr('Seleziona un testo in qualsiasi programma e premi Ctrl+Alt+S: lo spiega, traduce, corregge o riassume. "Sostituisci il testo" lo rimette dov\'era.'), { impostazioni: 'popup' }],
+    [Tr('Briefing più concreto'), Tr('Dice quali file, le feste, le date vicine che gli hai raccontato e che cosa è cambiato in OpenFryday. I racconti del diario non passano più per fatti.'), { impostazioni: 'briefing' }],
+  ]],
+  ['3.14.0', Tr('Mani ferme'), [
+    [Tr('Il microfono lo accendi solo tu'), Tr('Se un agente pensa che gli serva l\'ascolto continuo, prima compare la domanda. Anche con l\'autonomia piena.'), null],
+    [Tr('"Che canzone è?"'), Tr('Titolo e artista di quello che suona nel PC, browser compreso, senza ascoltare niente. E "leggimelo ad alta voce" lo dice dalle casse.'), { scrivi: Tr('Che canzone è questa?') }],
+    [Tr('Temperatura e contesto a parole'), Tr('"Metti la temperatura del modello locale a 0.4": vale per il modello che stai usando, e "rimetti i valori originali" torna indietro.'), { impostazioni: 'modelli' }],
+    [Tr('Anche il modello piccolo fa le cose'), Tr('Quando un modello del PC dice "lo faccio" e non lo fa, il programma gli fa compilare la richiesta e l\'azione parte davvero.'), null],
+  ]],
+  ['3.13.0', 'A parole', [
+    [Tr('Ordini che succedono sempre'), Tr('"Passa a Jarvis", "chiamami Capo", "metti l\'interfaccia verde", "anzi, spostalo alle 16", "smontalo": partono subito, senza passare da un modello.'), { scrivi: Tr('Metti l\'interfaccia viola') }],
+    [Tr('Agenti nuovi a parole'), Tr('"Crea un agente che si chiama Iris, esperta di cucina": nome, carattere, voce e colori li prepara lui, e si ritoccano nelle impostazioni.'), { scrivi: Tr('Crea un agente che si chiama Iris, esperta di cucina') }],
+    [Tr('I conti con le date'), Tr('"Che giorno è fra 45 giorni?", "quanto manca a Pasqua?": li fa il programma, quindi sono giusti anche con il modello più piccolo.'), { scrivi: Tr('Quanti giorni mancano a Pasqua?') }],
+  ]],
+  ['3.12.0', Tr('Novità'), [
+    [Tr('Questa pagina'), Tr('Dopo ogni aggiornamento trovi qui che cosa è cambiato, con un pulsante per provarlo. Puoi anche chiedere "cosa c\'è di nuovo?".'), null],
+    [Tr('Quello che dico di aver fatto'), Tr('Se un agente dice "salvato" o "fatto" senza aver usato lo strumento giusto, se ne accorge il programma e glielo fa rifare. A voce ora vedo davvero le immagini di schermo e siti: prima potevo inventarle.'), null]]],
+  ['3.11.0', Tr('Ologrammi'), [
+    [Tr('Oggetti in 3D a parole'), Tr('Descrivi un oggetto e lo hai davanti: lo giri, lo smonti, lo tagli in sezione, lo correggi parlando e lo salvi per la stampante 3D.'), { scrivi: Tr('Progettami in 3D un portapenne con due scomparti') }]]],
+  ['3.10.0', Tr('Verbale'), [
+    [Tr('Verbali di riunioni e video'), Tr('Trascrive sul PC mentre si parla e alla fine riassume punti, decisioni e cose da fare. L\'audio non si salva.'), { vista: 'ascolto' }]]],
+  ['3.9.0', Tr('Protocolli'), [
+    [Tr('Una parola, tante azioni'), Tr('Volume, programmi, finestre e frasi che partono insieme: "protocollo concentrazione". Te ne crei altri a parole.'), { scrivi: Tr('Crea un protocollo serata che ') }]]],
+  ['3.8.0', Tr('Collaudo'), [
+    [Tr('Prova guidata'), Tr('Due o tre minuti per controllare insieme microfono, casse, Telegram, permessi e telefono. Conviene cominciare da qui.'), { impostazioni: 'collaudo' }]]],
+  ['3.7.0', Tr('Documenti veri'), [
+    ['Word, PDF, Excel, PowerPoint', Tr('Crea documenti già impaginati, con l\'anteprima delle pagine, e legge quelli che gli dai.'), { scrivi: Tr('Fammi un PDF con ') }]]],
+  ['3.6.0', Tr('Obiettivi'), [
+    [Tr('Lavori lunghi da solo'), Tr('Gli dai una meta e lui ci lavora a tappe, anche di notte. Si ferma a chiedere solo quando serve.'), { vista: 'agenda' }]]],
+  ['3.5.0', Tr('Navigatore'), [
+    [Tr('Usa i siti al posto tuo'), Tr('Apre pagine, compila e clicca in un browser suo. Password e carte non le scrive mai, e prima di comprare o inviare chiede.'), { scrivi: Tr('Apri il sito ') }]]],
+  ['3.4.0', Tr('Memoria'), [
+    [Tr('Ricordi in ordine'), Tr('Di notte unisce i doppioni e toglie ciò che è superato. Tutto si vede e si annulla.'), { impostazioni: 'memoria' }]]],
+  ['3.3.0', Tr('Ricerca approfondita'), [
+    [Tr('Un dossier con le fonti'), Tr('Per le domande grosse: legge molte pagine, le confronta e scrive una relazione con i collegamenti.'), { apri: 'ricerca' }]]],
+  ['3.2.0', Tr('Sentinelle'), [
+    [Tr('Tiene d\'occhio pagine e PC'), Tr('"Avvisami quando il prezzo scende sotto 300", "se il disco è quasi pieno dimmelo".'), { vista: 'automazioni' }]]],
+  ['2.13.0', Tr('La plancia'), [
+    [Tr('Tre monitor, una dashboard'), Tr('Il PC a sinistra, il ponte al centro, la giornata a destra. Ctrl+Alt+P per aprirla, Esc per chiuderla.'), { apri: 'plancia' }]]],
+  ['2.12.0', Tr('Battito e briefing'), [
+    [Tr('Gli agenti hanno momenti liberi'), Tr('Ogni tanto scrivono, cercano, si migliorano. Lo raccontano nel diario, e le piccole correzioni provate entrano da sole.'), { vista: 'diario' }],
+    [Tr('Il briefing su Telegram'), Tr('Alle 8:30 e alle 22:00. Puoi aggiungere la tua città e gli argomenti delle notizie.'), { impostazioni: 'briefing' }]]],
+  ['2.11.0', Tr('Sempre in ascolto'), [
+    [Tr('Gli ultimi secondi, a richiesta'), Tr('Tiene in memoria l\'ultimo minuto e lo butta se nessuno lo chiama. "Fryday, clippa", "traduci", "cosa sta dicendo?". Lo accendi tu: è spento.'), { vista: 'ascolto' }]]],
+  ['2.10.0', Tr('Caratteri'), [
+    [Tr('Fryday, Jarvis e Ultron più veri'), Tr('Tre modi di parlare e di ragionare diversi. E per i modelli sul PC scegli tu contesto, temperatura e il resto.'), { impostazioni: 'agenti' }]]],
+];
+const n = v => String(v || '0').split('.').reduce((s, x) => s * 1000 + (+x || 0), 0);
+/** Chi installa oggi per la prima volta non ha "novità": per lui è tutto nuovo, e a presentarsi ci pensa l'inizio. */
+export const nuove = (da = cfg.novitaViste) => NOVITA.filter(([v]) => n(v) > n(da) && n(v) <= n(VERSIONE));
+export const stato = () => ({ versione: VERSIONE, viste: cfg.novitaViste || null, lista: NOVITA.filter(([v]) => n(v) <= n(VERSIONE)).map(([v, titolo, voci]) => ({ v, titolo, nuova: n(v) > n(cfg.novitaViste), voci: voci.map(([nome, testo, prova]) => ({ nome, testo, prova })) })) });
+export function segna() { if (cfg.novitaViste !== VERSIONE) { cfg.novitaViste = VERSIONE; salva(); } return true; }
+export const racconto = () => Tr`OpenFryday è alla versione ${VERSIONE}. Novità, dalla più recente:\n${NOVITA.filter(([v]) => n(v) <= n(VERSIONE)).slice(0, 14).map(([v, , voci]) => voci.map(([nome, testo]) => `- ${nome} (${v}): ${testo}`).join('\n')).join('\n')}\nSe l'utente chiede che cosa c'è di nuovo, scegli le tre o quattro più utili per lui e proponigli di provarne una. L'elenco intero è in Ctrl+K → Novità.`;

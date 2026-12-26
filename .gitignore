@@ -1,0 +1,20 @@
+node_modules/
+ui/dist/
+release/
+modelli-prova/
+*.log
+.claude/
+
+# Dati personali e chiavi: non devono mai finire nel repository
+.env
+.env.*
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite*
+gettone-locale
+/config.json
+/backup/
+# Compilato da scripts/mano.mjs
+server/windows/Mano.exe

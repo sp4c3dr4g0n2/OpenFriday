@@ -1,0 +1,3 @@
+Modelli per la parola di attivazione personale.
+- melspectrogram.onnx, embedding_model.onnx: "speech embedding" di Google nella conversione del progetto openWakeWord (release v0.5.1), licenza Apache 2.0.
+- parlato.bin: impronte numeriche (non audio) di 31 minuti di parlato italiano, usate come esempi contrari. Calcolate dal corpus Multilingual LibriSpeech (MLS) di Facebook AI Research, licenza CC BY 4.0.

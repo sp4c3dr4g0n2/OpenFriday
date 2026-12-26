@@ -1,0 +1,34 @@
+// Crea documenti veri (Word, PDF, Excel, PowerPoint) partendo da testo Markdown. Tutto qui dentro: non serve installare niente.
+import { WIN } from '../casa.js';
+import { Tr } from '../lingua.js';
+import fs from 'node:fs/promises'; import fss from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto';
+import { blocchi, piano } from '../markdown.js'; import { word } from './word.js'; import { excel, csv, risolvi } from './fogli.js'; import { presentazione } from './slide.js'; import { pagina } from './pagina.js'; import { espandi, sensibile, reale } from '../regole.js'; import { corri } from '../strumenti/file.js';
+export const FORMATI = { docx: 'Word', pdf: 'PDF', xlsx: 'Excel', pptx: 'PowerPoint' };
+let stampante = null; /** Chi sa fare i PDF: l'app, quando c'è. */ export const conStampante = f => { stampante = f; };
+/** Misure di PNG e JPEG lette dal file: servono a non deformarli. */
+export function misure(b) {
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { est: 'png', w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; if (b.length < 4 || b.readUInt16BE(0) !== 0xffd8) return null;
+  for (let i = 2; i + 9 < b.length;) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { est: 'jpg', h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) }; if (m === 0xff || m === 1 || m >= 0xd0 && m <= 0xd9) { i += m === 0xff ? 1 : 2; continue; } i += 2 + b.readUInt16BE(i + 2); } return null;
+}
+const COLORI = { blu: '1F4E79', verde: '2E6B4A', rosso: '9B2C2C', viola: '5B3E8C', arancio: 'B35C1E', grigio: '3A444E', nero: '15191E', azzurro: '1F78B4' }, colore = c => COLORI[String(c || '').toLowerCase()] || String(c || '').match(/^#?([0-9a-f]{6})$/i)?.[1].toUpperCase() || COLORI.blu;
+/** Alcuni modelli chiudono tutto in un blocco di codice, o mandano gli a capo scritti come \n. */
+const ripulisci = t => { t = String(t ?? '').replace(/^\uFEFF/, ''); if (!t.includes('\n') && /\\n/.test(t)) t = t.replace(/\\n/g, '\n'); return t.replace(/^\s*```(?:markdown|md|csv)?\s*\n([\s\S]*?)\n```\s*$/i, '$1').replace(/^---\n(?:[\w-]+:.*\n)+---\n/, '').replace(/<!--[\s\S]*?-->/g, ''); };
+export async function crea({ percorso, contenuto, da, titolo, stile, base }) {
+  const f = espandi(percorso), est = path.extname(f).slice(1).toLowerCase(); if (!FORMATI[est]) throw new Error(Tr`Formati possibili: ${Object.keys(FORMATI).map(k => '.' + k).join(', ')}. Per i file di testo usa scrivi_file`);
+  let origine = null; if (da) { origine = espandi(da); if (sensibile(reale(origine))) throw new Error(Tr('Questo file contiene dati riservati')); const st = await fs.stat(origine); if (st.size > 8e6) throw new Error(Tr('File di partenza troppo grande')); if (/\.(pdf|docx|xlsx|pptx|odt|ods)$/i.test(origine)) throw new Error(Tr('Si parte da un file di testo, Markdown o CSV: leggi prima il documento e passa il contenuto')); contenuto = await fs.readFile(origine, 'utf8'); }
+  contenuto = ripulisci(contenuto); if (!contenuto.trim()) throw new Error(Tr('Il contenuto è vuoto: scrivilo in Markdown, oppure indica in "da_file" il file da convertire')); if (contenuto.length > 2e6) throw new Error(Tr('Testo troppo lungo'));
+  const B = blocchi(contenuto).map(b => b.k === 'tab' && est !== 'xlsx' ? risolvi(b) : b), capo = B.find(b => b.k === 'h'); titolo = String(titolo || (capo ? piano(capo.in) : path.basename(f, '.' + est).replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase()))).slice(0, 200); const mancate = new Set(), viste = new Map();
+  const immagine = src => { if (viste.has(src)) return viste.get(src); let r = null; try { let p = decodeURI(src).replace(/^file:\/\//, ''); if (WIN) p = p.replace(/^\/(?=[a-z]:)/i, ''); p = path.isAbsolute(p) || p.startsWith('~') ? espandi(p) : [origine && path.dirname(origine), base, path.dirname(f)].filter(Boolean).map(d => path.join(d, p)).find(p => fss.existsSync(p)) || espandi(p); if (!sensibile(reale(p)) && fss.statSync(p).size < 25e6) { const dati = fss.readFileSync(p), m = misure(dati); if (m) r = { ...m, dati }; } } catch {} if (!r) mancate.add(src); viste.set(src, r); return r; };
+  const o = { titolo, colore: colore(stile), immagine }, note = []; let dati, che;
+  if (est === 'docx') dati = word(B, o); else if (est === 'pptx') { const r = presentazione(B, o); dati = r.dati; che = r.quante === 1 ? Tr('una diapositiva') : Tr`${r.quante} diapositive`; }
+  else if (est === 'xlsx') {
+    let fogli = [], nome = ''; for (const b of B) { if (b.k === 'h') nome = piano(b.in); if (b.k === 'tab') fogli.push({ nome: nome || (fogli.length ? '' : titolo), righe: [b.testa, ...b.righe] }); } if (!fogli.length || /\.(csv|tsv)$/i.test(origine || '')) { const c = csv(contenuto.trim()); if (c.righe.length < 2 || Math.max(...c.righe.map(r => r.length)) < 2) throw new Error(Tr('Per un foglio di calcolo servono tabelle Markdown (una per foglio, con un titolo sopra) oppure righe CSV')); fogli = [{ nome: titolo, ...c }]; }
+    const r = excel(fogli, o); dati = r.dati; che = fogli.length === 1 ? Tr`un foglio con ${fogli[0].righe.length - 1} righe` : Tr`${fogli.length} fogli`; if (r.errori.length) note.push(Tr`Formule sbagliate, da correggere: ${r.errori.slice(0, 6).join('; ')}`); if (r.conti.length) note.push(Tr`Risultati delle formule: ${r.conti.slice(0, 14).map(c => `${c.dove} = ${typeof c.v === 'number' ? +c.v.toFixed(4) : c.v}`).join(', ')}`);
+  } else { const html = pagina(B, o); if (stampante) dati = await stampante(html); else { // senza l'app aperta ci prova LibreOffice, se c'è
+    const d = await fs.mkdtemp(path.join(os.tmpdir(), 'fryday-pdf-')); try { await fs.writeFile(d + '/d.docx', word(B, o)); const r = await corri('soffice', [`-env:UserInstallation=file://${d}/profilo`, '--headless', '--convert-to', 'pdf', '--outdir', d, d + '/d.docx'], { timeout: 90000 }); dati = await fs.readFile(d + '/d.pdf').catch(() => { throw new Error(/ENOENT/.test(r.err) ? Tr('I PDF si creano con l\'app aperta sul PC. Intanto posso fare un .docx') : Tr('Il PDF non è riuscito: ') + r.err.slice(0, 200)); }); } finally { await fs.rm(d, { recursive: true, force: true }); } }
+    const n = (dati.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length; if (n) che = n === 1 ? Tr('una pagina') : Tr`${n} pagine`; }
+  if (mancate.size) note.push(Tr`Immagini non trovate o non adatte (servono PNG o JPEG sul PC): ${[...mancate].slice(0, 5).join(', ')}`);
+  return { f, dati, nome: FORMATI[est], che, note, titolo };
+}
+/** Scrive prima accanto e poi scambia: un errore a metà non lascia un documento rotto al posto di quello buono. */
+export async function posa(f, dati) { await fs.mkdir(path.dirname(f), { recursive: true }); const t = `${f}.${crypto.randomBytes(3).toString('hex')}.tmp`; try { await fs.writeFile(t, dati); await fs.rename(t, f); } finally { await fs.rm(t, { force: true }); } }

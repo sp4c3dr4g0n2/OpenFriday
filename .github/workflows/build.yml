@@ -1,0 +1,68 @@
+name: Build
+on:
+  push:
+    branches: [main, windows]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Compile the native helper
+        run: node scripts/mano.mjs
+      - name: Tests on real Windows
+        run: node --import ./test/prima.mjs --test --test-timeout=180000 test/windows.test.js
+      - run: npm run ui
+      - name: Tests that do not need Linux
+        run: node --import ./test/prima.mjs --test --test-timeout=180000 test/lingua.test.js test/liste.test.js test/timer.test.js test/memoria.test.js test/protocolli.test.js test/documenti.test.js test/inizio.test.js
+      - name: Build the installer
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Install it, open it, close it, remove it
+        shell: pwsh
+        run: ./scripts/prova-pacchetto.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows, path: "release/*.exe\nrelease/prova/*", if-no-files-found: warn }
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils unzip bubblewrap libglib2.0-bin dbus-daemon
+      - run: npm ci
+      - run: npm run ui
+      - name: Tests
+        run: node --import ./test/prima.mjs --test --test-concurrency=2 --test-timeout=240000 "test/*.test.js"
+        env: { CI: '1' }
+      - run: npx electron-builder --linux deb --publish never
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: release/*.deb }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: pacchetti }
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir fuori && cp pacchetti/windows/*.exe pacchetti/linux/*.deb fuori/ 2>/dev/null || find pacchetti -name '*.exe' -o -name '*.deb' | xargs -I{} cp {} fuori/
+          cd fuori && sha256sum * > SHA256SUMS.txt && cd ..
+          gh release create "$GITHUB_REF_NAME" fuori/* --title "OpenFryday ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md

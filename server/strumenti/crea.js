@@ -1,0 +1,14 @@
+// Lo strumento con cui gli agenti consegnano documenti veri. I formati li scrive server/crea.
+import { Tr } from '../lingua.js';
+import path from 'node:path'; import { crea, posa } from '../crea/index.js'; import scatola, { conserva } from './file.js'; import { cfg } from '../config.js'; import { espandi } from '../regole.js';
+const S = d => ({ type: 'string', description: d }), casa = f => f.replace(process.env.HOME + '/', '~/');
+export default [
+  { name: 'crea_documento', classe: 'scrittura', lento: true, description: Tr('Crea un documento Word (.docx), PDF (.pdf), Excel (.xlsx) o PowerPoint (.pptx) già impaginato, da un testo Markdown. È il modo giusto per ogni documento da consegnare, stampare o spedire: non servono script né altri programmi. Il formato è quello del nome del file.'),
+    parameters: { type: 'object', required: ['percorso'], properties: { percorso: S(Tr('Dove salvarlo, con .docx, .pdf, .xlsx o .pptx. Percorsi relativi = cartella di lavoro')), contenuto: S(Tr('Il documento intero in Markdown: "# " titolo, "## " sezioni, elenchi, tabelle con |, **grassetto**, ![didascalia](/percorso/immagine.png), [indice] per l\'indice, [pagina nuova] solo se deve cominciare una pagina nuova. PowerPoint: "# " titolo e una riga di sottotitolo per la copertina, poi ogni "## " è una diapositiva (la copertina conta come una) con pochi punti, una tabella o un\'immagine, e una riga "Note: …" per ciò che dirà chi parla. Excel: una tabella per foglio, con "## nome del foglio" sopra; numeri, date ed euro scritti all\'italiana diventano celle vere, le formule si scrivono come =SOMMA(B2:B5) contando l\'intestazione come riga 1')), da_file: S(Tr('Al posto di contenuto: un file .md, .txt o .csv da convertire così com\'è')), titolo: S(Tr('Facoltativo')), colore: S(Tr('Facoltativo: blu, verde, rosso, viola, arancio, grigio, nero, azzurro o #rrggbb')) } },
+    async esegui({ percorso, contenuto, da_file, titolo, colore }, g) {
+      // Un file di testo chiesto qui per sbaglio si scrive e basta: un modello piccolo dopo il rifiuto si perde.
+      if (/\.(?:md|txt|csv)$/i.test(percorso) && contenuto && !da_file) return scatola.find(t => t.name === 'scrivi_file').esegui({ percorso, contenuto }, g);
+      const r = await crea({ percorso, contenuto, da: da_file, titolo, stile: colore, base: cfg.cartella }); if (g.segnale?.aborted) throw g.segnale.reason; const v = await conserva(r.f, g.conv); await posa(r.f, r.dati);
+      return { testo: Tr`Creato ${r.f}: ${r.nome}${r.che ? `, ${r.che}` : ''}, ${Math.max(1, Math.round(r.dati.length / 1024))} KB${v.copia ? Tr('. La versione di prima si recupera con annulla_modifica') : ''}.${r.note.length ? '\n' + r.note.join('\n') : ''}\nNella risposta scrivi che si trova in ${casa(path.dirname(r.f))} e si chiama ${path.basename(r.f)}.`, file: r.f, annulla: { tipo: 'copia', id: v.id } };
+    } },
+];
