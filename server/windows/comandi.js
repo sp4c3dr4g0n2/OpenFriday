@@ -20,7 +20,7 @@ async function grep(a, { timeout = 40000 } = {}) {
 }
 /** Il cestino di Windows: ogni file "$R…" ha accanto un "$I…" che dice da dove viene. */
 async function cestino() {
-  const r = []; for (const u of new Set([process.env.SystemDrive || 'C:', path.parse(os.homedir()).root.slice(0, 2)])) for (const s of await fs.readdir(u + '\\$Recycle.Bin').catch(() => [])) { const d = `${u}\\$Recycle.Bin\\${s}`; for (const x of await fs.readdir(d).catch(() => [])) { if (!x.startsWith('$I')) continue; try { const b = await fs.readFile(path.join(d, x)), v = Number(b.readBigInt64LE(0)), da = v === 2 ? b.subarray(28, 28 + b.readInt32LE(24) * 2).toString('utf16le') : b.subarray(24).toString('utf16le'); r.push({ via: path.join(d, '$R' + x.slice(2)), indice: path.join(d, x), da: da.replace(/\0.*$/s, ''), quando: Number(b.readBigInt64LE(16)) }); } catch {} } } return r.sort((a, b) => a.quando - b.quando);
+  const r = []; for (const u of [...'CDEFGHIJKLMNOPQRSTUVWXYZ'].map(x => x + ':').filter(u => fss.existsSync(u + '\\$Recycle.Bin'))) for (const s of await fs.readdir(u + '\\$Recycle.Bin').catch(() => [])) { const d = `${u}\\$Recycle.Bin\\${s}`; for (const x of await fs.readdir(d).catch(() => [])) { if (!x.startsWith('$I')) continue; try { const b = await fs.readFile(path.join(d, x)), v = Number(b.readBigInt64LE(0)), da = v === 2 ? b.subarray(28, 28 + b.readInt32LE(24) * 2).toString('utf16le') : b.subarray(24).toString('utf16le'); r.push({ via: path.join(d, '$R' + x.slice(2)), indice: path.join(d, x), da: da.replace(/\0.*$/s, ''), quando: Number(b.readBigInt64LE(16)) }); } catch {} } } return r.sort((a, b) => a.quando - b.quando);
 }
 async function gio([, a, b]) {
   if (a === '--') { await mano('cestina', { percorso: b }, 60000); return bene(); } if (a === '--list') return bene((await cestino()).map(x => `${x.via}\t${x.da}`).join('\n'));
@@ -44,7 +44,7 @@ const FATTI = {
   async loginctl() { await mano('blocca'); return bene(); },
   // Lettori: Windows non ha MPRIS, ma i tasti multimediali valgono per tutti.
   async busctl(a) { if (a.includes('--list')) return bene('org.mpris.MediaPlayer2.windows x\n'); const k = { Pause: 0xB3, Play: 0xB3, PlayPause: 0xB3, Next: 0xB0, Previous: 0xB1 }[a.at(-1)]; if (!k || !a.includes('call')) return male('no'); await mano('chiave', { vk: k, giu: true }); await mano('chiave', { vk: k, giu: false }); return bene(); },
-  unzip: (a, o) => a[0] === '-Z1' ? vero(TAR, ['-tf', a[1]], o) : vero(TAR, ['-xOf', a[1], a[2]], o), tar: (a, o) => vero(TAR, a.filter(x => x !== '--no-same-owner'), o), true: async () => bene(),
+  unzip: (a, o) => a[0] === '-Z1' ? vero(TAR, ['-tf', a[1]], o).then(r => ({ ...r, out: String(r.out).replace(/\r/g, '') })) : vero(TAR, ['-xOf', a[1], a[2]], o), tar: (a, o) => vero(TAR, a.filter(x => x !== '--no-same-owner'), o), true: async () => bene(),
   systemctl: async () => male(''), apt: async () => male(''), bwrap: async () => male(Tr('Su Windows non c\'è')),
 };
 /** Apre un file, una cartella o un indirizzo con il programma predefinito, senza passare da una shell. */

@@ -35,7 +35,7 @@ static class Mano {
     if (a.Length > 0 && a[0] == "suono") return Suono.Registra(a[1] == "pc", int.Parse(a[2]), int.Parse(a[3]), Uscita);
     Console.InputEncoding = new UTF8Encoding(false);
     var pronta = new ManualResetEvent(false);
-    var t = new Thread(delegate() { ui = new Finestrella(); IntPtr h = ui.Handle; pronta.Set(); Application.Run(); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); pronta.WaitOne();
+    var t = new Thread(delegate() { ui = new Finestrella(); ShowWindow(ui.Handle, 0); pronta.Set(); Application.Run(); }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); pronta.WaitOne();
     var g = new Thread(Sentinella); g.IsBackground = true; g.Start();
     Scrivi(new Dati().Con("evento", "pronta"));
     var lettore = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false)); string r;

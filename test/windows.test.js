@@ -1,7 +1,7 @@
 // Su Windows vero: aiutante nativo, finestre, mouse, tastiera, appunti, schermo, cestino, PowerShell, motore. Gira sulla macchina di GitHub che crea il pacchetto.
 // Apre una finestra di prova sua e tocca solo quella.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const vero = process.platform === 'win32', salta = vero ? false : 'serve Windows', casa = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-vero-')); if (vero) Object.assign(process.env, { OPENFRYDAY_HOME: casa, OPENFRYDAY_VECCHIO: 'C:\\no', OPENFRYDAY_FERMO: '1' }); let finestra;
+const vero = process.platform === 'win32', salta = vero ? false : 'serve Windows', casa = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'fd-vero-'))); if (vero) Object.assign(process.env, { OPENFRYDAY_HOME: casa, OPENFRYDAY_VECCHIO: 'C:\\no', OPENFRYDAY_FERMO: '1' }); let finestra;
 test.after(async () => { finestra?.kill(); if (vero) (await import('../server/windows/mano.js')).chiudi(); try { fs.rmSync(casa, { recursive: true, force: true, maxRetries: 5 }); } catch {} setTimeout(() => process.exit(), 100).unref(); });
 const dorme = ms => new Promise(r => setTimeout(r, ms)), finche = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const r = await f(); if (r || Date.now() - t > ms) return r; await dorme(150); } }, dillo = (t, ...x) => t.diagnostic(x.map(v => typeof v === 'string' ? v : JSON.stringify(v)).join(' ').slice(0, 1500));
 const m = vero && { ...await import('../server/windows/mano.js'), s: await import('../server/schermi.js'), w: await import('../server/windows/comandi.js'), f: await import('../server/strumenti/file.js'), d: await import('../server/strumenti/desktop.js') };
@@ -10,7 +10,7 @@ const mia = async () => (await m.s.finestre()).find(f => f.titolo === 'Prova Fry
 
 test('l\'aiutante nativo si compila e vede monitor e finestre', { skip: salta }, async t => {
   dillo(t, 'programma', await m.programma()); const l = await m.s.monitor(); dillo(t, 'monitor', l); assert.ok(l.length >= 1 && l[0].w > 600 && l.some(x => x.principale));
-  finestra = spawn(path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'), ['-NoProfile', '-STA', '-Command', PS], { stdio: 'ignore', windowsHide: true }); const f = await finche(mia); dillo(t, 'finestre', (await m.s.finestre()).map(x => [x.titolo, x.app])); assert.ok(f, 'la finestra di prova compare');
+  finestra = spawn(path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'), ['-NoProfile', '-STA', '-Command', PS], { stdio: 'ignore', windowsHide: false }); const f = await finche(mia); dillo(t, 'finestre', (await m.s.finestre()).map(x => [x.titolo, x.app])); assert.ok(f, 'la finestra di prova compare');
 });
 test('sposta, massimizza, riduce e riporta una finestra', { skip: salta }, async () => {
   const js = c => m.s.kwin(`const w=workspace.windowList().find(w=>w.caption==='Prova Fryday');${c}manda('ok');`), g = async () => (await m.mano('finestre')).finestre.find(f => f.titolo === 'Prova Fryday'); await js('w.frameGeometry={x:200,y:120,width:640,height:420};'); let f = await g(); assert.ok(Math.abs(f.x - 200) < 3 && Math.abs(f.y - 120) < 3 && Math.abs(f.w - 640) < 3 && Math.abs(f.h - 420) < 3, JSON.stringify(f));
@@ -25,7 +25,7 @@ test('clicca, scrive con la tastiera, legge e preme senza mouse', { skip: salta 
 });
 test('schermo, ritagli e appunti', { skip: salta }, async t => {
   const r = await m.d.schermata().catch(e => e); dillo(t, 'schermata', r?.message || [r?.w, r?.h]); const l = (await m.s.monitor())[0], b = Buffer.from(await m.mano('foto', { x: l.x, y: l.y, w: 400, h: 300, largh: 200, q: 80 }), 'base64'); assert.deepEqual([b[0], b[1]], [0xff, 0xd8]);
-  const c = await m.w.corri('ffmpeg', ['-i', 'pipe:0', '-vf', "crop=100:50:10:10,scale='min(50,iw)':-1,format=gray", '-q:v', '3', '-f', 'image2pipe', 'pipe:1'], { ingresso: b }); assert.ok(c.ok, c.err); assert.deepEqual([c.out[0], c.out[1]], [0xff, 0xd8]);
+  const c = await m.w.corri('ffmpeg', ['-i', 'pipe:0', '-vf', "crop=100:50:10:10,scale='min(50,iw)':-1", '-q:v', '3', '-f', 'image2pipe', 'pipe:1'], { ingresso: b }); assert.ok(c.ok, c.err); assert.deepEqual([c.out[0], c.out[1]], [0xff, 0xd8]); const g = await m.w.corri('ffmpeg', ['-i', 'pipe:0', '-vf', 'scale=16:12,format=gray', '-f', 'rawvideo', 'pipe:1'], { ingresso: b }); assert.equal(g.out.length, 192, 'grigi: un byte per punto');
   await m.f.corri('wl-copy', [], { ingresso: 'riga uno\nperò €' }); assert.equal((await m.f.corri('wl-paste', ['-n'])).out.replace(/\r/g, ''), 'riga uno\nperò €');
 });
 test('le scorciatoie globali arrivano davvero', { skip: salta }, async () => {
