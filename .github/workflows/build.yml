@@ -24,11 +24,15 @@ jobs:
       - name: Tests on real Windows
         run: node --import ./test/prima.mjs --test --test-timeout=180000 test/windows.test.js
       - run: npm run ui
+        if: ${{ !cancelled() }}
       - name: Tests that do not need Linux
-        run: node --import ./test/prima.mjs --test --test-timeout=180000 test/lingua.test.js test/liste.test.js test/timer.test.js test/memoria.test.js test/protocolli.test.js test/documenti.test.js test/inizio.test.js
+        if: ${{ !cancelled() }}
+        run: node --import ./test/prima.mjs --test --test-timeout=180000 test/lingua.test.js test/liste.test.js test/timer.test.js test/memoria.test.js test/protocolli.test.js test/documenti.test.js test/inizio.test.js test/orecchio.test.js test/sveglia.test.js test/skill.test.js test/motore.test.js test/cervello.test.js test/gemini.test.js
       - name: Build the installer
+        if: ${{ !cancelled() }}
         run: npx electron-builder --win nsis --x64 --publish never
       - name: Install it, open it, close it, remove it
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: ./scripts/prova-pacchetto.ps1
       - uses: actions/upload-artifact@v7
