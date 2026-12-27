@@ -11,15 +11,18 @@ const ctr = (k, iv, d) => { const c = crypto.createCipheriv('aes-128-ctr', k, iv
 /** Dalla chiave scambiata nella segnalazione si ricavano quelle che si usano davvero: cifra, autentica, sale. */
 export function derivate(maestra, sale) { const una = (e, n) => { const iv = Buffer.alloc(16); sale.copy(iv); iv[7] ^= e; return ctr(maestra, iv, Buffer.alloc(n)); }; return { cifra: una(0, 16), firma: una(1, 20), sale: una(2, 14) }; }
 export class Srtp {
-  constructor(chiave) { const b = Buffer.from(chiave, 'base64'); if (b.length !== 30) throw new Error('chiave SRTP non valida'); Object.assign(this, derivate(b.subarray(0, 16), b.subarray(16))); this.giri = 0; this.ultimo = null; }
+  constructor(chiave) { const b = Buffer.from(chiave, 'base64'); if (b.length !== 30) throw new Error('chiave SRTP non valida'); Object.assign(this, derivate(b.subarray(0, 16), b.subarray(16))); this.flussi = new Map(); this.giri = 0; this.dubbio = false; }
+  /** I conti sono di ogni flusso: un telefono che ne apre uno nuovo a metà chiamata (attesa, cambio di rete, cuffie) riparte da capo con la stessa chiave. */
+  flusso(ssrc) { return this.flussi.get(ssrc) || { giri: 0, ultimo: null }; }
+  tieni(ssrc, f) { if (!this.flussi.has(ssrc) && this.flussi.size > 15) this.flussi.delete(this.flussi.keys().next().value); this.flussi.set(ssrc, f); this.giri = f.giri; }
   iv(ssrc, indice) { const iv = Buffer.alloc(16); this.sale.copy(iv); const x = Buffer.alloc(16); x.writeUInt32BE(ssrc, 4); x.writeUIntBE(Math.floor(indice / 65536), 8, 4); x.writeUInt16BE(indice % 65536, 12); for (let i = 0; i < 16; i++) iv[i] ^= x[i]; return iv; }
   bollo(p, giri) { const g = Buffer.alloc(4); g.writeUInt32BE(giri); return crypto.createHmac('sha1', this.firma).update(p).update(g).digest().subarray(0, 10); }
-  chiudi(p, testa) { const n = p.readUInt16BE(2); if (this.ultimo !== null && n < this.ultimo && this.ultimo - n > 32768) this.giri++; this.ultimo = n; const c = Buffer.concat([p.subarray(0, testa), ctr(this.cifra, this.iv(p.readUInt32BE(8), this.giri * 65536 + n), p.subarray(testa))]); return Buffer.concat([c, this.bollo(c, this.giri)]); }
+  chiudi(p, testa) { const n = p.readUInt16BE(2), ssrc = p.readUInt32BE(8), f = this.flusso(ssrc); if (f.ultimo !== null && n < f.ultimo && f.ultimo - n > 32768) f.giri++; f.ultimo = n; this.tieni(ssrc, f); const c = Buffer.concat([p.subarray(0, testa), ctr(this.cifra, this.iv(ssrc, f.giri * 65536 + n), p.subarray(testa))]); return Buffer.concat([c, this.bollo(c, f.giri)]); }
   /** Un pacchetto manomesso, o di un altro, non passa. */
   apri(p, testa) {
-    if (p.length < testa + 10) return null; const n = p.readUInt16BE(2), corpo = p.subarray(0, -10); let g = this.giri; if (this.ultimo !== null) { if (this.ultimo < 32768) { if (n - this.ultimo > 32768) g--; } else if (this.ultimo - 32768 > n) g++; } if (g < 0) return null;
-    if (!crypto.timingSafeEqual(this.bollo(corpo, g), p.subarray(-10))) return null; if (this.ultimo === null || g > this.giri || g === this.giri && n > this.ultimo) { this.giri = g; this.ultimo = n; }
-    return Buffer.concat([corpo.subarray(0, testa), ctr(this.cifra, this.iv(p.readUInt32BE(8), g * 65536 + n), corpo.subarray(testa))]);
+    if (p.length < testa + 10) return null; const n = p.readUInt16BE(2), ssrc = p.readUInt32BE(8), f = this.flusso(ssrc), corpo = p.subarray(0, -10), firma = p.subarray(-10); let g = f.giri; if (f.ultimo !== null) { if (f.ultimo < 32768) { if (n - f.ultimo > 32768) g--; } else if (f.ultimo - 32768 > n) g++; }
+    const vera = g => g >= 0 && crypto.timingSafeEqual(this.bollo(corpo, g), firma), daCapo = !vera(g); if (daCapo) { if (!this.dubbio || !g || !vera(g = 0)) return null; } this.dubbio = false; if (daCapo || f.ultimo === null || g > f.giri || g === f.giri && n > f.ultimo) this.tieni(ssrc, { giri: g, ultimo: n });
+    return Buffer.concat([corpo.subarray(0, testa), ctr(this.cifra, this.iv(ssrc, g * 65536 + n), corpo.subarray(testa))]);
   }
 }
 
@@ -49,9 +52,10 @@ export function leggiSdp(t) {
 }
 const PRIVATO = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.)/;
 
-/** Una linea audio. Eventi: "voce" (PCM 16 kHz ricevuto), "muta" (non arriva più niente). */
+/** Una linea audio. Eventi: "voce" (PCM 16 kHz ricevuto), "muta" (non arriva niente da un po', ripetuto finché dura), "torna" (arriva di nuovo).
+ * Il silenzio non chiude mai la linea: lo decide chi l'ha aperta, dopo aver chiesto all'altro capo se c'è ancora. */
 export class Linea extends EventEmitter {
-  constructor(ip) { super(); this.ip = ip; this.miaChiave = caso(30).toString('base64'); this.ssrc = caso(4).readUInt32BE(); this.n = caso(2).readUInt16BE() >> 1; this.t = caso(4).readUInt32BE() >>> 1; this.id = Date.now(); this.versione = 0; this.coda = []; this.pronti = Buffer.alloc(0); this.attesa = new Map(); this.finito = false; this.avuti = 0; }
+  constructor(ip) { super(); this.ip = ip; this.miaChiave = caso(30).toString('base64'); this.ssrc = caso(4).readUInt32BE(); this.n = caso(2).readUInt16BE() >> 1; this.t = caso(4).readUInt32BE() >>> 1; this.id = Date.now(); this.versione = 0; this.coda = []; this.pronti = Buffer.alloc(0); this.attesa = new Map(); this.finito = false; this.avuti = 0; this.arrivati = 0; this.scarti = { formato: 0, cifra: 0, indirizzo: 0 }; this.colmati = 0; }
   async apri() {
     // RTP vuole una porta pari.
     for (let i = 0; i < 40 && !this.porta; i++) { const s = dgram.createSocket('udp4'), p = 20000 + 2 * crypto.randomInt(20000); await new Promise(r => { s.once('error', () => { s.close(); r(); }); s.bind(p, () => { this.udp = s; this.porta = p; r(); }); }); }
@@ -64,14 +68,20 @@ export class Linea extends EventEmitter {
   accetta(testo) { const a = leggiSdp(testo); if (!a?.voci.length) throw new Error('nessun formato audio in comune'); if (this.sicura && !a.chiave) throw new Error('audio non cifrato'); this.stabilisci(a, a.voci[0]); return a; }
   /** L'altro propone: scelgo il formato migliore fra i suoi e rispondo. */
   rispondi(testo) { const a = leggiSdp(testo), v = a && ['opus', 'pcmu', 'pcma'].map(t => a.voci.find(x => x.tipo === t)).find(Boolean); if (!v || a.sicura && !a.chiave) throw new Error('nessun formato audio in comune'); this.sicura = !!a.chiave; this.stabilisci(a, v); return this.sdp([v], this.sicura, a.chiave?.n, a.profilo); }
+  /** L'altro chiede com'è fatta la linea senza proporre niente: si ripete ciò che vale già. */
+  ripeti() { return this.sdp([this.voce], this.sicura, 1); }
   stabilisci(a, v) {
     // Lo stesso formato e la stessa chiave: è solo un cambio di indirizzo a chiamata in corso, i conti dei pacchetti continuano.
-    const uguale = this.voce && this.voce.tipo === v.tipo && this.voce.pt === v.pt && this.suaChiave === a.chiave?.chiave; this.dove = { ip: a.ip, porta: a.porta }; this.fissato = null; this.inPausa = /^(sendonly|inactive)$/.test(a.verso); if (uguale) return;
-    this.cod?.chiudi(); this.voce = v; this.cod = codec(v.tipo); this.suaChiave = a.chiave?.chiave; this.fuori = this.sicura ? new Srtp(this.miaChiave) : null; this.dentro = this.sicura ? new Srtp(a.chiave.chiave) : null; this.atteso = null; this.attesa.clear();
+    const uguale = this.voce && this.voce.tipo === v.tipo && this.voce.pt === v.pt && this.suaChiave === a.chiave?.chiave; this.dove = { ip: a.ip, porta: a.porta }; this.fissato = null; this.inPausa = /^(sendonly|inactive)$/.test(a.verso); this.altri = new Map(Object.entries(a.mappa).map(([k, t]) => [+k, NOTI[t]])); if (uguale) { if (this.dentro) this.dentro.dubbio = true; return; }
+    this.cod?.chiudi(); this.voce = v; this.cod = codec(v.tipo); this.suaChiave = a.chiave?.chiave; this.fuori = this.sicura ? new Srtp(this.miaChiave) : null; this.dentro = this.sicura ? new Srtp(a.chiave.chiave) : null; this.atteso = null; this.flusso = null; this.attesa.clear();
   }
-  parti() { if (this.orologio || this.finito) return; this.via = performance.now(); this.passi = 0; this.sentito = Date.now(); this.orologio = setInterval(() => this.batti(), 10); }
+  parti() { if (this.orologio || this.finito) return; this.via = performance.now(); this.passi = 0; this.dal = this.sentito = this.detta = this.uscita = Date.now(); this.orologio = setInterval(() => this.batti(), 10); }
   /** Un pacchetto ogni 20 ms esatti, anche di silenzio: tiene aperta la strada attraverso il router. */
-  batti() { const ora = performance.now(); if (ora - this.via - this.passi * PASSO > 500) this.passi = Math.floor((ora - this.via) / PASSO); while (!this.finito && this.passi * PASSO <= ora - this.via) { this.passi++; this.spedisci(); } if (!this.finito && Date.now() - this.sentito > (this.inPausa ? 600e3 : +process.env.OPENFRIDAY_LINEA_MUTA || 20e3)) { this.sentito = Infinity; this.emit('muta'); } }
+  batti() { const ora = performance.now(); if (ora - this.via - this.passi * PASSO > 500) this.passi = Math.floor((ora - this.via) / PASSO); while (!this.finito && this.passi * PASSO <= ora - this.via) { this.passi++; this.spedisci(); } const o = Date.now(); this.colma(o); const M = +process.env.OPENFRIDAY_LINEA_MUTA || 20e3; if (!this.finito && o - this.sentito > M && o - this.detta > M) { this.detta = o; this.zitta = true; this.emit('muta', o - this.sentito); } }
+  /** Molte app non mandano niente mentre chi parla tace. Chi ascolta però capisce che una frase è finita solo se sente il silenzio dopo: i vuoti diventano silenzio vero. */
+  colma(o) { if (this.finito || o - this.uscita < 160) return; const n = Math.min(50, Math.floor((o - this.uscita) / PASSO)); this.uscita = o; this.colmati += n; this.emit('voce', Buffer.alloc(640 * n)); }
+  /** Perché la voce dell'altro non si sente, in una parola: non parte, arriva da altri, non si apre, è di un formato ignoto. */
+  get perche() { const s = this.scarti; return this.avuti ? 'ferma' : !this.arrivati ? 'niente' : s.cifra >= s.formato && s.cifra >= s.indirizzo ? 'cifra' : s.indirizzo >= s.formato ? 'indirizzo' : 'formato'; }
   spedisci() {
     let p = Buffer.alloc(960); if (this.pronti.length < 960 && this.coda.length) { this.pronti = Buffer.concat([this.pronti, ...this.coda.splice(0)]); } if (this.pronti.length) { this.pronti.copy(p, 0, 0, 960); this.pronti = this.pronti.subarray(960); if (!this.pronti.length && !this.coda.length) this.emit('vuota'); }
     this.n = this.n + 1 & 65535; this.t = (this.t + this.cod.scatto) >>> 0; const h = Buffer.alloc(12); h[0] = 128; h[1] = this.voce.pt; h.writeUInt16BE(this.n, 2); h.writeUInt32BE(this.t, 4); h.writeUInt32BE(this.ssrc, 8); let r = Buffer.concat([h, this.cod.comprimi(p)]); if (this.fuori) r = this.fuori.chiudi(r, 12);
@@ -81,12 +91,12 @@ export class Linea extends EventEmitter {
   zitto() { this.coda = []; this.pronti = Buffer.alloc(0); }
   get daDire() { return (this.pronti.length + this.coda.reduce((s, b) => s + b.length, 0)) / 48; }
   arriva(p, da) {
-    if (!this.voce || this.finito || p.length < 13 || p[0] >> 6 !== 2) return; let testa = 12 + 4 * (p[0] & 15); if (p[0] & 16) { if (p.length < testa + 4) return; testa += 4 + 4 * p.readUInt16BE(testa + 2); } if ((p[1] & 127) !== this.voce.pt || p.length <= testa) return;
+    if (!this.voce || this.finito || p.length < 13 || p[0] >> 6 !== 2 || p[1] >= 192 && p[1] <= 223) return; this.arrivati++; let testa = 12 + 4 * (p[0] & 15); if (p[0] & 16) { if (p.length < testa + 4) return; testa += 4 + 4 * p.readUInt16BE(testa + 2); } const pt = p[1] & 127, noto = pt === this.voce.pt || this.altri?.get(pt) === this.voce.tipo || this.voce.tipo === 'opus' && pt >= 96 && !this.altri?.has(pt); if (!noto || p.length <= testa) return void this.scarti.formato++;
     // Dietro un router l'altro arriva da un indirizzo diverso da quello che dichiara. Senza cifra ci si fida solo se quello dichiarato non è raggiungibile.
-    const stesso = da.address === this.dove.ip; if (!this.dentro && !stesso && !PRIVATO.test(this.dove.ip || '0.')) return; if (this.dentro && !(p = this.dentro.apri(p, testa))) return; if (this.fissato && !this.dentro && this.fissato.ip !== da.address) return;
-    let corpo = p.subarray(testa); if (p[0] & 32) corpo = corpo.subarray(0, Math.max(0, corpo.length - corpo.at(-1))); this.sentito = Date.now(); this.avuti++; const n = p.readUInt16BE(2), avanti = this.atteso === null ? 0 : n - this.atteso << 16 >> 16; if (this.atteso === null) this.atteso = n; if (avanti < 0) return; this.fissato = { ip: da.address, porta: da.port }; if (avanti > 200) { this.attesa.clear(); this.atteso = n; }
+    const stesso = da.address === this.dove.ip; if (!this.dentro && !stesso && !PRIVATO.test(this.dove.ip || '0.')) return void this.scarti.indirizzo++; if (this.dentro && !(p = this.dentro.apri(p, testa))) return void this.scarti.cifra++; if (this.fissato && !this.dentro && this.fissato.ip !== da.address) return void this.scarti.indirizzo++;
+    let corpo = p.subarray(testa); if (p[0] & 32) corpo = corpo.subarray(0, Math.max(0, corpo.length - corpo.at(-1))); this.sentito = Date.now(); this.avuti++; if (this.zitta) { this.zitta = false; this.emit('torna'); } const ssrc = p.readUInt32BE(8); if (ssrc !== this.flusso) { this.flusso = ssrc; this.atteso = null; this.attesa.clear(); } const n = p.readUInt16BE(2), avanti = this.atteso === null ? 0 : n - this.atteso << 16 >> 16; if (this.atteso === null) this.atteso = n; if (avanti < 0) return; this.fissato = { ip: da.address, porta: da.port }; if (avanti > 200) { this.attesa.clear(); this.atteso = n; }
     // I pacchetti possono arrivare in disordine: se ne aspettano al massimo tre, poi il buco diventa silenzio.
-    this.attesa.set(n, corpo); while (this.attesa.size) { const b = this.attesa.get(this.atteso); if (!b && this.attesa.size <= 3) break; this.attesa.delete(this.atteso); this.atteso = this.atteso + 1 & 65535; let pcm; try { pcm = b && this.cod.espandi(b); } catch {} this.emit('voce', pcm || Buffer.alloc(640)); }
+    this.attesa.set(n, corpo); while (this.attesa.size) { const b = this.attesa.get(this.atteso); if (!b && this.attesa.size <= 3) break; this.attesa.delete(this.atteso); this.atteso = this.atteso + 1 & 65535; let pcm; try { pcm = b && this.cod.espandi(b); } catch {} this.uscita = Date.now(); this.emit('voce', pcm || Buffer.alloc(640)); }
   }
   chiudi() { if (this.finito) return; this.finito = true; clearInterval(this.orologio); try { this.udp?.close(); } catch {} try { this.cod?.chiudi(); } catch {} this.zitto(); this.removeAllListeners('voce'); }
 }

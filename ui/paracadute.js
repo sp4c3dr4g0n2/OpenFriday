@@ -1,0 +1,4 @@
+// Se l'interfaccia riscritta non si accende, si torna a quella di prima. Questo file non passa da ciò che si riscrive.
+(() => { let detto = false; const via = async che => { if (detto) return; detto = true; try { await fetch('/api/aspetto_guasto', { method: 'POST', headers: { 'x-friday': '1', 'content-type': 'application/json' }, body: JSON.stringify({ che }) }); } catch {} setTimeout(() => location.reload(), 600); };
+  const viva = () => document.querySelector('#app')?.childElementCount > 0; let primo = ''; addEventListener('error', e => { primo ||= e.message || (e.target?.src && 'non si carica ' + e.target.src) || ''; }, true); addEventListener('unhandledrejection', e => { primo ||= String(e.reason?.message || e.reason || ''); });
+  setTimeout(() => { if (!viva()) via(primo || 'la pagina è rimasta vuota'); }, 12000); })();

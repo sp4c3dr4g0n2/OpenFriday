@@ -47,8 +47,10 @@ Some features use other programs, if they are there:
 
 ## What it does
 
+- **It keeps the thread.** In a new chat, "carry on" or "did you finish it?" continue what you were saying, by voice and from the deck too. "The thing we talked about" is searched in past chats.
+- **Dashboards.** "Make me a dashboard with the total of expenses.csv": numbers, charts, files, programs and goals, read from the real data each time and marked when something is missing or looks made up. Each has a button on the deck.
 - **Chat and voice.** Write, talk, or call it like a phone call. It answers to a wake word, and you can train your own in about a minute, on your PC.
-- **Brain Mode.** A coordinator splits a complex request into parts and gives them to different models: research, reasoning, code, vision, memory, criticism. You see each part working, and you can stop it, redo it or hand it to another model.
+- **Neural map.** A flat map with Friday in the middle and one dot for each thing it can use. A director splits every request worth splitting among several modules before the answer is written: research, reasoning, code, vision, memory, criticism, and the modules you make. You see each part working, and you can stop it, redo it or hand it to another model.
 - **It learns from you.** Say "too long" or "nothing arrived", and it draws a short rule and follows it in later chats. You can read, edit and delete every rule.
 - **It checks before answering.** Programs are run, not just written. Answers with figures taken from files are redone by the critic role and compared.
 - **Your PC.** It opens programs, arranges windows across monitors, uses mouse and keyboard, reads what is on the screen, runs commands, and creates and edits files. Every changed file keeps its previous version.
@@ -64,13 +66,31 @@ Some features use other programs, if they are there:
 - **Deck.** A full-screen dashboard on every monitor: the PC, the bridge, the day.
 - **Companion.** The core in miniature, always on top. One click opens a small chat, and it can look at what you are looking at.
 - **Phone, Telegram, Discord.** The same assistant from the browser on your phone, installable as an app, or from a bot. A light version opens inside the Telegram chat, from any network: chat, PC remote control, agenda and voice.
-- **Real phone calls, for free.** With a VoIP app such as Linphone, Friday rings your phone on any network, even with the screen locked, and you can call it back. It can also call on its own when it needs a decision, when something is wrong with the PC or when a long job is done: at most three times a day unless you remove the limit, never in quiet hours, and you choose the reasons.
+- **Real phone calls, for free.** With a VoIP app such as Linphone, Friday rings your phone on any network, even with the screen locked, and you can call it back. You are the one who hangs up: silence never ends the call, and long texts are read to the end unless you speak. It can also call on its own when it needs a decision, when something is wrong with the PC or when a long job is done: at most three times a day unless you remove the limit, never in quiet hours, and you choose the reasons.
 
-![Ultron with Brain Mode open: each region is a role, with the model assigned to it](docs/brain.jpg)
+![The neural map: Friday in the middle, the modules around it, and the threads that connect them](docs/neural-map.jpg)
 
 Every element of the scene means something. The rings show context, video memory and Gemini tokens. The 24 sectors are the hours of the day, and the regions of the brain are the roles, with the model working in each.
 
 ![The deck's bridge view](docs/deck.jpg)
+
+## Explore, the map and the modules
+
+**Explore.** When you haven't used Friday for ten minutes, it tries new things on its own: new connections between the parts of the brain, new modules, better instructions, skills, other models, its own code. It also does everyday jobs: checks its tools, tidies its memories, prepares tomorrow, goes back over an answer. Every trial is measured: what works better stays, the rest is thrown away.
+
+- **If you are at the PC it works light**: no mouse, no windows, no video card. Heavy jobs wait until you leave. As soon as you write, it stops.
+- **Everything is in the Entropy tab**: what it is trying now, what it kept and why, the ideas in the queue, the rules. Change it with the buttons, or ask Friday: "explore more", "tonight try to improve research", "leave the code alone". Every trial it kept can be undone.
+- **A random module, now and then**: a loose module appears, with a model picked at random from the ones you have. Friday is told about it, tries it and chooses whether to connect it or destroy it. You can decide first.
+- **How far it goes**: out of the box, its effects stay inside the program and its working folder. With "Effects outside" it can also create files and use the programs on your PC. In no case does it write to other people, buy anything, delete your files for good, or touch permissions, keys and data.
+- **Expand**: after 45 seconds without a question it gets a light push. A new module introduces itself to another one picked at random, two nearby parts join up, one that is no use goes away. Pushes come further and further apart, and stop as soon as you write.
+- **Entropy inside entropy**: the rules it experiments with change too, in small steps. If the new ones do worse than the old ones, it goes back. A rule you touch stays put until you release it. You, or Friday, adjust everything in Entropy → Advanced, where you can also invent new kinds of trial.
+- **What it uses**: only a part of Gemini's free limit, which you choose, so there is always room for you.
+
+**The map.** The brain is a map: one dot for each thing Friday can use, one thread for each connection. A part can use a tool only if there is a thread between them. Drag from one dot to another to connect them; press a thread to cut it or lock it. You can change the map, Friday can when you ask, and so can Explore when it tries something. A thread you removed does not come back on its own, and every change can be undone from a list that says who made it and why.
+
+**Modules** are parts of the brain made for one job, with their own task, model and tools. Create one from the map, from Ctrl+K or in chat: "create a module that checks the accounts". Then call it by name, or let Friday use it when the job is its kind.
+
+**Stop everything**: "stop everything" in chat, by voice or on Telegram (`/ferma_tutto`), or `Ctrl+Alt+Esc` twice. Explore, heartbeat, goals, automations and calls all stop, and nothing starts on its own until you say "resume". It still answers you.
 
 ## Linux and Windows
 
@@ -78,7 +98,7 @@ OpenFriday was born on Linux and is used there every day. The Windows version is
 
 | | Linux (KDE Plasma) | Windows 10 and 11 |
 |---|---|---|
-| Chat, voice, Brain Mode, memory, documents, web, phone, bots | Yes | Yes |
+| Chat, voice, neural map, memory, documents, web, phone, bots | Yes | Yes |
 | Windows, monitors, mouse, keyboard, global shortcuts | Yes | Yes, except in programs running as administrator |
 | Buttons and fields read from programs | AT-SPI | UI Automation |
 | Agent's commands | bash | PowerShell |
@@ -93,7 +113,7 @@ Read this part. The defaults favour convenience.
 - **Full autonomy is on by default.** The agent writes files, runs commands and uses the desktop without asking. It still asks before permanent deletions, disk operations, administrator commands, anything involving credentials or programs that start at login, and most requests that arrive from Telegram or Discord. You can choose a stricter level in Settings → Autonomy.
 - **Your home network is trusted by default.** From another device on the same local network, OpenFriday opens without a password, and whoever opens it can command your PC. Addresses outside private networks are refused. If you share your network with others, set a password or turn it off in Settings → Remote access.
 - **A web page can contain hidden instructions** aimed at the agent. With full autonomy that is a real risk.
-- **Your data stays on your PC**: `~/.local/share/openfriday` on Linux, `%APPDATA%\OpenFriday\dati` on Windows. What you write goes to the services you choose as models. To keep everything local, assign an Ollama model to the agent and to every role in Brain Mode.
+- **Your data stays on your PC**: `~/.local/share/openfriday` on Linux, `%APPDATA%\OpenFriday\dati` on Windows. What you write goes to the services you choose as models. To keep everything local, assign an Ollama model to the agent and to every role in the neural map.
 - **The Telegram Mini App is off by default.** When you turn it on, OpenFriday downloads `cloudflared` and opens a temporary Cloudflare address for that page only. Only the Telegram IDs you authorised get in, checked with Telegram's signature. Cloudflare runs the connection and can technically read the traffic. Settings, keys and room recordings cannot be reached from there, except for connecting the VoIP phone. An authorised person can also turn the page on and off from the bot (`/apri`, `/spegni_app`).
 - **With Google connected, the text of your mail and files reaches the model you are using**: Gemini, NVIDIA or a local one. The keys stay on your PC, in the settings file. Emails, invitations and sharing go out by themselves only if you just asked for them, to someone you know, and nothing written by others was read first; otherwise you see them before they leave. You can make this stricter or looser in Settings → Google. Emails and files are moved to the bin, never deleted for good. Home devices that came in without a password cannot use Google unless you allow it.
 - **VoIP calls** go through the SIP service you choose. Friday can call only your address and answers only that one. Audio is encrypted when the app allows it; you can require it.

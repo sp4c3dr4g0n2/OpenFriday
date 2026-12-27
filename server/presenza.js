@@ -11,6 +11,7 @@ bus.on('evento', e => { if (e.tipo !== 'agenda.avviso' || !e.titolo) return; avv
 async function raccolta(da) {
   const l = avvisi.filter(x => x.quando > da).map(x => ({ ...x }));
   try { const { guarda } = await import('./rinnovo/cantiere.js'); for (const c of guarda().cambi) if (c.inUso && (c.fine || c.quando) > da) l.push({ quando: c.fine || c.quando, titolo: Tr('Ho cambiato una cosa nel mio codice'), testo: c.titolo, va: 'rinnovo' }); } catch {}
+  try { const r = (await import('./entropia/racconto.js')).alRitorno(da); if (r) l.push(r); } catch {}
   return l.sort((a, b) => b.quando - a.quando).slice(0, 12);
 }
 export const saluto = (r, chiama = '') => Tr`Bentornato${chiama ? ', ' + chiama : ''}.${r.voci.length ? ` ${r.voci.length === 1 ? Tr('Mentre eri via') : Tr`${quante(r.voci.length)[0].toUpperCase() + quante(r.voci.length).slice(1)} mentre eri via`}: ${r.voci.slice(0, 3).map(v => v.titolo.replace(/[.!]+$/, '')).join('; ')}${r.voci.length > 3 ? Tr('; il resto è nella pagina iniziale') : ''}.` : ''}`;

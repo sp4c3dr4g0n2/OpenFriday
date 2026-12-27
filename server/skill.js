@@ -26,7 +26,7 @@ export function lista() {
   const spente = new Set(cfg.skill.spente), mie = fs.readdirSync(CARTELLA, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => {
     try {
       const c = path.join(CARTELLA, d.name), { meta } = leggiTesto(fs.readFileSync(path.join(c, 'SKILL.md'), 'utf8')), o = origine(c), p = pronta(d.name);
-      return [{ id: d.name, nome: o.nome || p?.nome || nomeDa(meta.name || d.name), descrizione: (meta.description || '').slice(0, 400), tipo: p ? 'pronta' : o.tipo || 'tua', spenta: spente.has(d.name) || fs.existsSync(path.join(c, '.spenta')), ...(p ? { modificata: true } : {}), ...(o.raccolta ? { raccolta: o.raccolta, indirizzo: o.indirizzo, fidata: !!o.fidata, programmi: o.programmi || [] } : {}), ...(o.quando ? { quando: o.quando } : {}), ...(fs.existsSync(path.join(c, PRIMA)) ? { prima: true } : {}), parole: o.parole || [] }];
+      return [{ id: d.name, nome: o.nome || p?.nome || nomeDa(meta.name || d.name), descrizione: (meta.description || '').slice(0, 400), tipo: p ? 'pronta' : o.tipo || 'tua', spenta: spente.has(d.name) || fs.existsSync(path.join(c, '.spenta')), ...(p ? { modificata: true } : {}), ...(o.raccolta ? { raccolta: o.raccolta, indirizzo: o.indirizzo, fidata: !!o.fidata, programmi: o.programmi || [] } : {}), ...(o.quando ? { quando: o.quando } : {}), ...(fs.existsSync(path.join(c, PRIMA)) ? { prima: true } : {}), ...(o.tocco === 'utente' ? { toccata: true } : {}), parole: o.parole || [] }];
     } catch { return []; }
   }), ids = new Set(mie.map(x => x.id));
   return [...mie, ...PRONTE.filter(p => !ids.has(p.id)).map(p => ({ id: p.id, nome: p.nome, descrizione: p.descrizione, tipo: 'pronta', spenta: spente.has(p.id), parole: [] }))];
@@ -50,10 +50,13 @@ export function adatte(t, { max = 2, regione } = {}) {
   const detta = String(t).match(/\bskill\s+["“«]([^"”»]{2,60})["”»]/i), s0 = detta && trova(detta[1]); if (s0 && !s0.spenta) return [s0]; // chiesta per nome
   if (cfg.skill.auto === false) return []; const q = succo(t), w = radici(q), r = [];
   for (const s of lista()) {
-    if (s.spenta) continue; const p = s.tipo === 'pronta' && pronta(s.id), v = p ? p.quando.test(q) && !p.mai?.test(q) && (!regione || p.regioni?.includes(regione)) ? 3 : 0 : punti(w, s); if (v >= 3) r.push([p ? v : v + 1, s]);
+    if (s.spenta || legami.senza(regione || 'coordinatore', s.id)) continue; const p = s.tipo === 'pronta' && pronta(s.id), v = p ? p.quando.test(q) && !p.mai?.test(q) && (!regione || p.regioni?.includes(regione) || p.regioni && modulo(regione)) ? 3 : 0 : punti(w, s); if (v >= 3) r.push([p ? v : v + 1, s]);
   }
   return r.sort((a, b) => b[0] - a[0]).slice(0, max).map(([, s]) => s);
 }
+const modulo = r => String(r).startsWith('modulo:');
+/** Scritta da te, o ritoccata da te: nessuno la cambia al posto tuo. */
+export const dellUtente = s => s.tipo === 'tua' || !!s.toccata;
 export const trova = nome => { const n = slug(String(nome)), l = lista(); return l.find(s => s.id === n) || l.find(s => slug(s.nome) === n); };
 
 /** Le istruzioni come le legge il modello. Quelle scritte da altri non possono comandare: si dice da dove vengono e i commenti nascosti spariscono. */
@@ -68,9 +71,11 @@ export function elenco() {
   const l = lista().filter(s => !s.spenta); if (!l.length) return ''; const mie = l.filter(s => s.tipo !== 'pronta').slice(0, 15), p = l.filter(s => s.tipo === 'pronta').map(s => s.id);
   return Tr`\n\nSkill, cioè istruzioni già pronte. Quelle adatte arrivano da sole insieme alla richiesta; se te ne serve un'altra caricala con usa_skill: ${[...mie.map(s => `${s.id} (${s.descrizione.slice(0, 90)})`), ...p].join(', ')}.`;
 }
+/** I fili della mappa tra le parti e le skill: li mette rete.js, che legge le skill da qui. */
+export const legami = { di: () => [], senza: () => false };
 /** Le istruzioni per una parte del cervello: una sola, e solo se è il suo mestiere. */
 export function perCompito(compito, regione, giro) {
-  if (!['codice', 'ragione', 'ricerca'].includes(regione)) return ''; const l = adatte(compito, { max: 1, regione }); if (!l.length) return ''; giro?.usa(l); return `\n\n${inserto(l, 4000)}`;
+  const legate = legami.di(regione).map(trova).filter(s => s && !s.spenta).slice(0, 2), l = [...legate, ...(['codice', 'ragione', 'ricerca'].includes(regione) || modulo(regione) ? adatte(compito, { max: 1, regione }) : []).filter(s => !legate.includes(s) && !legami.senza(regione, s.id))].slice(0, 2); if (!l.length) return ''; giro?.usa(l); return `\n\n${inserto(l, 4000)}`;
 }
 
 // ---------- Scrivere, spegnere, tornare indietro
@@ -84,12 +89,18 @@ export function modifica({ id, nome, descrizione, istruzioni: i }) {
   const d = String(descrizione || '').replace(/\s+/g, ' ').replace(/"/g, "'").trim(), t = String(i || '').trim(); if (d.length < 5) throw new Error(Tr('Scrivi quando usarla')); if (t.length < 10) throw new Error(Tr('Scrivi le istruzioni'));
   if (!id) { const n = String(nome || '').trim(); if (slug(n).length < 2) throw new Error(Tr('Scrivi un nome')); if (lista().some(s => s.id === slug(n))) throw new Error(Tr('Esiste già una skill con questo nome')); return scrivi({ nome: n, descrizione: d, istruzioni: t, origine: { tipo: 'tua', nome: n, quando: Date.now() } }); }
   const testa = testo(id).match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || `name: ${id}`, righe = []; let dentro = false; for (const r of testa.split(/\r?\n/)) { if (/^description:/.test(r)) { dentro = true; continue; } if (dentro && /^\s+\S/.test(r)) continue; dentro = false; righe.push(r); }
-  return scrivi({ nome: id, grezzo: `---\n${righe.join('\n')}\ndescription: ${/[:#]/.test(d) ? `"${d}"` : d}\n---\n\n${t}\n` });
+  return scrivi({ nome: id, grezzo: `---\n${righe.join('\n')}\ndescription: ${/[:#]/.test(d) ? `"${d}"` : d}\n---\n\n${t}\n`, origine: { tocco: 'utente' } });
 }
 /** Torna alla versione di prima; per una skill pronta modificata, a quella di partenza. */
 export function indietro(id) {
   const d = cart(id), f = path.join(d, 'SKILL.md'), p = path.join(d, PRIMA); if (pronta(path.basename(d))) { fs.rmSync(d, { recursive: true, force: true }); return true; }
   if (!fs.existsSync(p)) throw new Error(Tr('Non c\'è una versione precedente')); const ora = fs.readFileSync(f, 'utf8'); fs.copyFileSync(p, f); fs.writeFileSync(p, ora); return true;
+}
+/** Com'è adesso, per poterla rimettere identica. `testo` vuoto: nella cartella non c'è ancora niente. */
+export function foto(id) { const d = cart(id), i = path.basename(d), f = path.join(d, 'SKILL.md'); return { id: i, testo: fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null, origine: origine(d), spenta: cfg.skill.spente.includes(i) }; }
+export function rimetti(x) {
+  const d = cart(x.id); if (x.testo === null) fs.rmSync(d, { recursive: true, force: true }); else { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'SKILL.md'), x.testo); if (Object.keys(x.origine || {}).length) fs.writeFileSync(path.join(d, ORIGINE), JSON.stringify(x.origine, null, 1)); }
+  accendi(x.id, !x.spenta); return true;
 }
 export const accendi = (id, si) => { const i = path.basename(cart(id)); fs.rmSync(path.join(cart(id), '.spenta'), { force: true }); cfg.skill.spente = cfg.skill.spente.filter(x => x !== i); if (!si) cfg.skill.spente.push(i); salva(); };
 export const fidati = id => { const d = cart(id), o = origine(d); if (!o.raccolta) throw new Error(Tr('Questa skill non viene da una raccolta')); fs.writeFileSync(path.join(d, ORIGINE), JSON.stringify({ ...o, fidata: true }, null, 1)); return true; };

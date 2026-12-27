@@ -29,7 +29,7 @@ const SO_FARE = 'INVITE, ACK, CANCEL, BYE, OPTIONS, INFO, UPDATE, NOTIFY, MESSAG
 /** Una telefonata. Eventi: "squilla", "risposta" (SDP), "cambio" (SDP nuovo, con la funzione per rispondere), "fine" (codice, motivo). */
 class Chiamata extends EventEmitter {
   constructor(tel, x) { super(); Object.assign(this, { tel, id: caso(12), mioTag: caso(6), suoTag: '', cseq: crypto.randomInt(1000, 9000), rotta: [], stato: 'nuova' }, x); tel.chiamate.set(this.id, this); }
-  richiesta(metodo, corpo, extra = []) { return this.tel.chiedi({ metodo, uri: this.contatto || this.lui, a: `<${this.lui}>${this.suoTag ? ';tag=' + this.suoTag : ''}`, da: `${this.nome ? `"${this.nome}" ` : ''}<${this.io}>;tag=${this.mioTag}`, id: this.id, cseq: ++this.cseq, corpo, extra: [...this.rotta.map(r => `Route: ${r}`), ...extra] }); }
+  richiesta(metodo, corpo, extra = [], attesa) { return this.tel.chiedi({ metodo, uri: this.contatto || this.lui, a: `<${this.lui}>${this.suoTag ? ';tag=' + this.suoTag : ''}`, da: `${this.nome ? `"${this.nome}" ` : ''}<${this.io}>;tag=${this.mioTag}`, id: this.id, cseq: ++this.cseq, corpo, extra: [...this.rotta.map(r => `Route: ${r}`), ...extra] }, attesa ? { attesa } : {}); }
   finita(codice, motivo = '') { if (this.stato === 'finita') return; this.stato = 'finita'; clearInterval(this.ripete); clearTimeout(this.scade); this.tel.chiamate.delete(this.id); this.emit('fine', codice, motivo); }
   /** Riaggancia, annulla o rifiuta, secondo a che punto è. */
   chiudi(codice = 486) {
@@ -38,8 +38,10 @@ class Chiamata extends EventEmitter {
     // CANCEL vale solo dopo una prima risposta: prima, si annulla appena arriva.
     this.daAnnullare = true; if (this.provvisoria) this.tel.annulla(this); this.scade = setTimeout(() => this.finita(487, 'annullata'), 5000);
   }
+  /** Chiede all'altro telefono se questa chiamata esiste ancora: 'viva', 'finita' (lo dice lui), oppure 'boh' se non risponde nessuno. */
+  async controlla(attesa = 8000) { if (this.stato !== 'attiva') return this.stato === 'finita' ? 'finita' : 'boh'; const r = await this.richiesta('OPTIONS', '', [], attesa).catch(() => null); return !r ? 'boh' : r.codice === 481 ? 'finita' : r.codice === 408 || r.codice === 480 || r.codice === 404 || r.codice === 430 || r.codice >= 500 ? 'boh' : 'viva'; }
   /** Risponde a una chiamata in arrivo. Il 200 si ripete finché l'altro non conferma. */
-  accetta(sdp) { this.stato = 'attiva'; const manda = () => this.tel.rispondi(this.invito, 200, 'OK', { tag: this.mioTag, sdp, contatto: true }); manda(); let t = 500, da = Date.now(); const giro = () => { this.ripete = setTimeout(() => { if (this.stato === 'finita') return; if (Date.now() - da > 32e3) { this.richiesta('BYE').catch(() => {}); return this.finita(408, 'nessuna conferma'); } manda(); t = Math.min(4000, t * 2); giro(); }, t); }; giro(); }
+  accetta(sdp) { this.stato = 'attiva'; const manda = () => this.tel.rispondi(this.invito, 200, 'OK', { tag: this.mioTag, sdp, contatto: true }); manda(); let t = 500, da = Date.now(); const giro = () => { this.ripete = setTimeout(() => { if (this.stato === 'finita') return; if (Date.now() - da > 32e3) return; /* la conferma si è persa: se di là non c'è nessuno lo dice controlla(), non un orologio */ manda(); t = Math.min(4000, t * 2); giro(); }, t); }; giro(); }
 }
 
 export class Telefono extends EventEmitter {
@@ -103,11 +105,11 @@ export class Telefono extends EventEmitter {
   entra(q) {
     const id = q.uno('call-id'), c = this.chiamate.get(id), dentro = !!persona(q.uno('to')).tag;
     if (q.metodo === 'ACK') { if (c) clearTimeout(c.ripete); return; }
-    if (q.metodo === 'OPTIONS') return this.rispondi(q, 200, 'OK', { tag: caso(6) });
+    if (q.metodo === 'OPTIONS') return dentro && !c ? this.rispondi(q, 481, 'Call Does Not Exist') : this.rispondi(q, 200, 'OK', { tag: caso(6) });
     if (q.metodo === 'CANCEL') { this.rispondi(q, 200, 'OK', { tag: c?.mioTag }); if (c?.entrante && c.stato === 'nuova') { this.rispondi(c.invito, 487, 'Request Terminated', { tag: c.mioTag }); c.finita(487, 'annullata'); } return; }
     if (q.metodo === 'BYE') { this.rispondi(q, c ? 200 : 481, c ? 'OK' : 'Call Does Not Exist'); return c?.finita(200, 'riagganciata'); }
     if (q.metodo === 'INVITE' || q.metodo === 'UPDATE') {
-      if (dentro) { if (!c || c.suoTag && persona(q.uno('from')).tag !== c.suoTag) return this.rispondi(q, 481, 'Call Does Not Exist'); const k = persona(q.uno('contact')).uri; if (k) c.contatto = k; return c.emit('cambio', q.corpo, sdp => this.rispondi(q, sdp === null ? 488 : 200, sdp === null ? 'Not Acceptable Here' : 'OK', { tag: c.mioTag, sdp: sdp || '', contatto: true })) || this.rispondi(q, 488, 'Not Acceptable Here'); }
+      if (dentro) { if (!c || c.suoTag && persona(q.uno('from')).tag !== c.suoTag) return this.rispondi(q, 481, 'Call Does Not Exist'); const k = persona(q.uno('contact')).uri; if (k) c.contatto = k; return c.emit('cambio', q.corpo, sdp => this.rispondi(q, sdp === null ? 488 : 200, sdp === null ? 'Not Acceptable Here' : 'OK', { tag: c.mioTag, sdp: sdp || '', contatto: true }), q.metodo) || this.rispondi(q, 488, 'Not Acceptable Here'); }
       if (q.metodo === 'UPDATE') return this.rispondi(q, 481, 'Call Does Not Exist'); if (c) return; // lo stesso invito, ripetuto
       this.rispondi(q, 100, 'Trying'); const da = persona(q.uno('from')), n = new Chiamata(this, { id, entrante: true, invito: q, lui: da.uri, da, io: persona(q.uno('to')).uri, suoTag: da.tag, contatto: persona(q.uno('contact')).uri || da.uri, rotta: [...(q.h['record-route'] || [])] });
       n.squilla = () => this.rispondi(q, 180, 'Ringing', { tag: n.mioTag, contatto: true }); if (!this.emit('chiamata', n, q.corpo)) n.chiudi(480); return;

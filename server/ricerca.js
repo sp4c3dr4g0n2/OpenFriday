@@ -99,6 +99,7 @@ let tDice; const dice = r => { clearTimeout(tDice); tDice = setTimeout(() => eme
 const salva = r => { const { id, stato, titolo, percorso, fine, errore } = r; db.prepare('UPDATE ricerche SET stato=?,titolo=?,percorso=?,dati=?,fine=?,errore=? WHERE id=?').run(stato, titolo || null, percorso || null, JSON.stringify(pubblica(r)), fine || null, errore || null, id); };
 const riga = x => vive.has(x.id) ? pubblica(vive.get(x.id)) : { ...(() => { try { return JSON.parse(x.dati) || {}; } catch { return {}; } })(), id: x.id, quando: x.quando, agente: x.agente, conv: x.conv, domanda: x.domanda, ampiezza: x.ampiezza, stato: x.stato, titolo: x.titolo, percorso: x.percorso, fine: x.fine, errore: x.errore };
 export const lista = (n = 40) => db.prepare('SELECT * FROM ricerche ORDER BY id DESC LIMIT ?').all(n).map(riga), leggi = id => { const x = db.prepare('SELECT * FROM ricerche WHERE id=?').get(id); return x && riga(x); }, inCorso = () => [...vive.values()].map(pubblica);
+export const fermaTutte = () => { const n = vive.size; for (const id of [...vive.keys()]) ferma(id); return n; };
 export function ferma(id) { const r = vive.get(id); r?.ctl.abort(new Error(Tr('Fermata'))); return !!r; }
 export function elimina(id) { ferma(id); return !!db.prepare('DELETE FROM ricerche WHERE id=?').run(id).changes; }
 const nomeFile = t => t.normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).replace(/[. ]+$/, '') || Tr('Ricerca');

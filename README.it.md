@@ -63,13 +63,13 @@ Tre piani: in fondo la scena, a metà i pannelli, davanti ciò che stai usando. 
 |---|---|
 | Barra di metallo | Le sezioni; la tacca luminosa segna quella aperta |
 | Anello interno, centrale, esterno | Contesto usato dal modello, memoria video, token Gemini dell'ultimo minuto |
-| Nucleo | Stato dell'agente: attesa, ascolto, pensiero, scrittura. Premuto, apre il cervello |
+| Nucleo | Stato dell'agente: attesa, ascolto, pensiero, scrittura. Premuto, apre la mappa del cervello |
 | Sette bobine | Le parti del cervello, una ciascuna: piene mentre lavorano, tenui se pronte, spente se non hanno un modello |
 | Fascio dalla pedana | Tenue a riposo, pieno quando l'agente lavora o parla |
 | Corona di 24 settori | Le ore di oggi: più è alta la barra, più cose ha fatto Friday. Quella chiara è l'ora attuale; un clic apre la Cronologia |
 | Punti sullo sfondo | I documenti della Libreria, raggruppati per cartella. Si accendono quando vengono consultati; un clic li apre |
 | Prese intorno | Gruppi di strumenti; si accendono quando vengono usati |
-| Regioni del cervello | I ruoli di Brain Mode con il modello che ci sta lavorando; i collegamenti sono messaggi reali |
+| Mappa del cervello | Un pallino per ogni parte, strumento, skill e modulo. I fili sono i collegamenti veri: più sono luminosi, più sono serviti. Si modifica da lì |
 
 La scena si ferma quando non succede niente e rallenta mentre lavora un modello di questo PC, che usa la stessa scheda video. Se la memoria video è piena riduce la finitura e la riprende da sola quando si libera. Senza accelerazione grafica il resto funziona lo stesso.
 
@@ -101,9 +101,9 @@ In Impostazioni → Agenti si cambiano carattere, metodo, libertà, appellativo,
 
 **Colori**: "Cambia i colori", anche da Ctrl+K, offre sette combinazioni pronte o tre colori a scelta: accento, metallo e sfondo. Ricolorano interfaccia e scena, con l'anteprima mentre scegli. Se una combinazione renderebbe i testi illeggibili viene corretta, e il pannello lo dice.
 
-## Brain Mode
+## La mappa neurale
 
-In modo "Automatico" il cervello si apre quando la richiesta ha più parti; in "Brain Mode" è sempre pronto. Il coordinatore divide il lavoro in parti che procedono insieme, ognuna con il modello adatto, e scrive una risposta sola.
+In "Singolo" risponde un modello solo. In "Automatico" il lavoro si divide quando la richiesta ha più parti. In "Mappa neurale" un regista guarda ogni richiesta prima di rispondere e, se non è una cosa da un attimo, la divide fra più moduli: saluti, comandi e domande da una frase restano diretti. Il coordinatore divide il lavoro in parti che procedono insieme, ognuna con il modello adatto, e scrive una risposta sola.
 
 - **Parti indipendenti**: sotto la risposta vedi ogni parte, chi la svolge e a che punto è. Puoi fermarne una, rifarla con un'indicazione o darla a un altro modello: le altre continuano. Se scrivi mentre lavora, riparte solo ciò che la tua indicazione tocca.
 - **Risposta in due tempi**: in chat, se dopo 45 secondi qualche parte è ancora al lavoro, ricevi la risposta con quelle pronte; le altre si aggiungono da sole, cambiando solo le frasi interessate. "Com'era prima" mostra il testo precedente.
@@ -111,9 +111,32 @@ In modo "Automatico" il cervello si apre quando la richiesta ha più parti; in "
 - **Fonti**: accanto a ogni dato preso dal web c'è il collegamento alla pagina. Restano solo i collegamenti a pagine trovate davvero durante il lavoro: uno ricopiato male viene corretto, uno inventato tolto.
 - **Riserve**: con la scelta automatica Gemini cerca, NVIDIA ragiona e scrive codice, il PC interviene se mancano entrambi. Se un servizio non risponde entro 15 secondi, o ha finito il suo limite al minuto, quella parte passa al successivo senza ricominciare: le ricerche già fatte le porta con sé, e il motivo compare lì accanto. Prima del PC, che è il più lento, viene provato anche l'altro modello di Gemini. Un risultato debole, per esempio una ricerca senza fonti, viene rifatto da un modello più capace.
 - **Immagini**: partono dal modello sul PC. Se non può guardarle passano a Gemini o NVIDIA, senza chiedere.
-- **Imparare dagli errori**: quando una parte sbaglia più volte, o la fai rifare, un modello propone istruzioni migliori per lei. Vecchie e nuove si provano sugli stessi lavori e un giudice le confronta senza sapere quali sono; le nuove restano solo se vanno meglio e non peggiorano ciò che andava bene. Succede a PC libero, al massimo una volta al giorno per parte. Impostazioni → Brain Mode mostra che cosa ha imparato e perché, con "Torna a prima".
+- **Imparare dagli errori**: quando una parte sbaglia più volte, o la fai rifare, un modello propone istruzioni migliori per lei. Vecchie e nuove si provano sugli stessi lavori e un giudice le confronta senza sapere quali sono; le nuove restano solo se vanno meglio e non peggiorano ciò che andava bene. Succede a PC libero, al massimo una volta al giorno per parte. Impostazioni → Mappa neurale mostra che cosa ha imparato e perché, con "Torna a prima".
 
-- **Controllo della risposta**: prima di arrivarti, una risposta con conti o dati presi dai file viene riscontrata dal critico, che rifà il lavoro per conto suo e confronta. Se il suo ruolo è su "Automatico" usa, quando può, un servizio diverso da quello che ha risposto, e gli arrivano anche i documenti citati; se gli hai assegnato un modello usa quello. Se segnala un errore, la segnalazione si riscontra caso per caso prima di cambiare la risposta, e se la correzione perde cifre che nessuno contestava resta la risposta di prima. Un programma viene eseguito, non solo scritto. In "Brain Mode" succede sempre, in "Automatico" quando ci sono dati da riscontrare, in "Singolo" mai: costa di solito fra 5 e 40 secondi. Riduce gli errori, non li esclude.
+- **Controllo della risposta**: prima di arrivarti, una risposta con conti o dati presi dai file viene riscontrata dal critico, che rifà il lavoro per conto suo e confronta. Se il suo ruolo è su "Automatico" usa, quando può, un servizio diverso da quello che ha risposto, e gli arrivano anche i documenti citati; se gli hai assegnato un modello usa quello. Se segnala un errore, la segnalazione si riscontra caso per caso prima di cambiare la risposta, e se la correzione perde cifre che nessuno contestava resta la risposta di prima. Un programma viene eseguito, non solo scritto. In "Mappa neurale" succede sempre, in "Automatico" quando ci sono dati da riscontrare, in "Singolo" mai: costa di solito fra 5 e 40 secondi. Riduce gli errori, non li esclude.
+
+## Esplora
+
+Quando non usi Friday per dieci minuti, lei prova cose nuove da sola: nuovi collegamenti tra le parti del cervello, moduli nuovi, istruzioni migliori, skill, altri modelli, il proprio codice. Fa anche lavori comuni: controlla i suoi strumenti, mette in ordine i ricordi, prepara domani, ripensa a una risposta. Ogni prova ha una misura: ciò che va meglio resta, il resto si butta.
+
+- **Se sei al PC lavora leggera**: niente mouse, niente finestre, niente scheda video. I lavori pesanti li fa quando ti allontani. Appena le scrivi, smette.
+- **Tutto è nella scheda Entropia**: che cosa sta provando adesso, che cosa ha tenuto e perché, le idee in coda, le regole. Lo cambi tu dai pulsanti, oppure lo chiedi a Friday: "esplora di più", "stasera prova a migliorare la ricerca", "non toccare il codice". Ogni prova tenuta si annulla.
+- **Un modulo a caso, ogni tanto**: compare un modulo sciolto, con un modello preso a caso tra quelli che hai. Friday viene avvisata, lo prova e sceglie se collegarlo o distruggerlo. Puoi decidere tu prima di lei.
+- **Fin dove arriva**: di fabbrica gli effetti restano dentro il programma e nella sua cartella di lavoro. Con "Effetti fuori" può anche creare file e usare i programmi del PC. In nessun caso scrive ad altre persone, compra, cancella i tuoi file per sempre, o tocca permessi, chiavi e dati.
+- **Espandi**: dopo 45 secondi senza domande riceve una spinta leggera. Un modulo nuovo si presenta a un altro scelto a caso, due pezzi vicini si uniscono, uno che non serve se ne va. Le spinte si fanno sempre più rade e smettono appena scrivi.
+- **Entropia dentro l'entropia**: cambiano anche le regole con cui prova, a piccoli passi. Se quelle nuove rendono meno, tornano quelle di prima. Una regola che tocchi tu resta fissa finché non la liberi. Tutto si regola in Entropia → Avanzata, da te o da Friday, e lì puoi anche inventare nuovi tipi di prova.
+- **Quanto consuma**: usa solo una parte del limite gratuito di Gemini, che scegli tu, così quando scrivi c'è sempre posto.
+
+**Fermare tutto**: "ferma tutto" in chat, a voce o su Telegram (`/ferma_tutto`), oppure `Ctrl+Alt+Esc` due volte. Si fermano Esplora, battito, obiettivi, automazioni e chiamate, e niente parte più da solo finché non dici "riparti". A te risponde sempre.
+
+## La mappa e i moduli
+
+Il cervello è una mappa: un pallino per ogni cosa che Friday sa usare, un filo per ogni collegamento. Al centro c'è Friday, intorno le sei parti, più fuori strumenti, skill e moduli. Non è solo un disegno: una parte può usare uno strumento solo se tra i due c'è un filo, e due parti si fanno domande solo se sono collegate.
+
+- **Si cambia trascinando** da un pallino a un altro. Premendo un filo lo tagli o lo blocchi: un filo bloccato non lo tocca nessuno, nemmeno Esplora. Premendo un pallino vedi che cosa fa, con chi lavora e com'è andata finora.
+- **La cambiano in tre**: tu, Friday quando glielo chiedi, Esplora quando prova. I fili che servono si rinforzano, quelli che non servono si assottigliano. Un filo tolto da te non torna da solo.
+- **Un modulo** è una parte del cervello nata per un lavoro preciso, con il suo compito, il suo modello e i suoi strumenti. Si crea dalla mappa, da Ctrl+K o in chat: "crea un modulo che controlla i conti". Poi lo chiami per nome, "chiedilo a Prisma", oppure Friday lo usa da sola quando il lavoro è il suo.
+- **Ogni cambiamento si annulla** dall'elenco, che dice chi l'ha fatto e perché.
 
 ## Impara dalle tue correzioni
 
@@ -122,7 +145,7 @@ Quando scrivi "non mi è arrivato niente", "troppo lungo" o "da ora in poi fai c
 - Nessuna regola nasce senza le tue parole: il modello deve citarle e il programma controlla che ci siano davvero.
 - Una regola parla di come lavorare. Se nomina permessi, consensi, chiavi, password o indirizzi viene scartata.
 - Se la segue e ti lamenti lo stesso, alla seconda volta la regola sparisce.
-- In Impostazioni → Brain Mode vedi ogni regola con la frase da cui è nata e quante volte è servita. Puoi cambiarla, toglierla, scriverne una tua o spegnere tutto.
+- In Impostazioni → Mappa neurale vedi ogni regola con la frase da cui è nata e quante volte è servita. Puoi cambiarla, toglierla, scriverne una tua o spegnere tutto.
 - Le conversazioni per questo le legge Gemini, se lo usi in chat, oppure il modello sul PC. NVIDIA no.
 
 ## Skill
@@ -139,7 +162,7 @@ I tre comportamenti si spengono in Impostazioni → Skill, dove ogni skill si le
 
 Ogni agente sa di vivere in OpenFriday: conosce il PC, la scheda video, i monitor e i mezzi che ha. Se chiedi "che cosa sai fare?", "come ti chiamo dal telefono?" o "quali modelli hai?" guarda lo stato vero e questa guida, invece di rispondere a memoria.
 
-Può anche regolarsi quando glielo chiedi: "metti i colori viola", "spegni il globo", "usa sempre il Brain Mode". Permessi, chiavi, password e accesso remoto li cambi solo tu. Se la richiesta arriva da un bot, o dopo che ha letto pagine di altri, prima chiede.
+Può anche regolarsi quando glielo chiedi: "metti i colori viola", "spegni il globo", "usa sempre la mappa neurale". Permessi, chiavi, password e accesso remoto li cambi solo tu. Se la richiesta arriva da un bot, o dopo che ha letto pagine di altri, prima chiede.
 
 ## Cosa può fare da solo
 
@@ -172,12 +195,12 @@ Se un modello annuncia un'azione senza eseguirla, o scrive male la chiamata a un
 
 ## Modelli
 
-- **Gemini Live** per chat e voce. A voce si usa 4 Live; per iscritto 3.8 Live, molto più rapido. Si cambiano in Impostazioni → Modelli. Nei ruoli di Brain Mode conviene 3.8: 4 Live è fatto per la voce e a volte detta il risultato invece di scriverlo, e allora lo scrive 3.8. Produce solo audio: il testo è la trascrizione, mentre codice e tabelle arrivano esatti con uno strumento dedicato. Il piano gratuito ha un limite di token al minuto e Google può usare i contenuti per migliorare i prodotti: per i dati riservati usa Ollama.
+- **Gemini Live** per chat e voce. A voce si usa 4 Live; per iscritto 3.8 Live, molto più rapido. Si cambiano in Impostazioni → Modelli. Nei ruoli della mappa conviene 3.8: 4 Live è fatto per la voce e a volte detta il risultato invece di scriverlo, e allora lo scrive 3.8. Produce solo audio: il testo è la trascrizione, mentre codice e tabelle arrivano esatti con uno strumento dedicato. Il piano gratuito ha un limite di token al minuto e Google può usare i contenuti per migliorare i prodotti: per i dati riservati usa Ollama.
 - **Ollama** per i modelli locali. In Impostazioni → Modelli ogni modello si apre e ha valori suoi: contesto, temperatura, Top P, Top K, Min P, penalità, lunghezza, seme, strati sulla scheda video, minuti in memoria, ragionamento. Un modello fermo da 15 minuti si chiude da solo e libera la scheda video, anche se Ollama è impostato per tenerlo aperto. I campi vuoti seguono la libertà dell'agente oppure i valori scritti nel modello, a scelta. "Salva e prova" dice quanti token al secondo fa e quanta parte sta nella scheda video.
 - **Le istruzioni scritte nei tuoi modelli restano**: se scegli tu un modello per un agente, le sue istruzioni vengono prima e il carattere dell'agente non le copre. Se il modello lo sceglie OpenFriday, vale il carattere dell'agente. Si può anche dire "solo quelle del modello": allora non si aggiunge nulla.
-- In Brain Mode i modelli locali lavorano uno alla volta; usare lo stesso modello in più ruoli evita di ricaricarlo. Con la revisione attiva, in "Brain Mode" il codice passa sempre dal critico.
-- **NVIDIA**: se c'è la chiave, con la scelta automatica fa le parti impegnative di Brain Mode e, senza Gemini, le risposte in chat. Quei testi vanno ai server NVIDIA; le immagini solo se il PC e Gemini non possono guardarle. Si disattiva in Impostazioni → Modelli.
-- **Tutto in casa**: per non far uscire nulla scegli un modello Ollama sia per l'agente sia per ogni ruolo di Brain Mode. Un modello Ollama non viene mai sostituito da un servizio online.
+- Con la mappa neurale i modelli locali lavorano uno alla volta; usare lo stesso modello in più ruoli evita di ricaricarlo. Con la revisione attiva, in "Mappa neurale" il codice passa sempre dal critico.
+- **NVIDIA**: se c'è la chiave, con la scelta automatica fa le parti impegnative del lavoro diviso e, senza Gemini, le risposte in chat. Quei testi vanno ai server NVIDIA; le immagini solo se il PC e Gemini non possono guardarle. Si disattiva in Impostazioni → Modelli.
+- **Tutto in casa**: per non far uscire nulla scegli un modello Ollama sia per l'agente sia per ogni ruolo della mappa. Un modello Ollama non viene mai sostituito da un servizio online.
 - **Altre API compatibili OpenAI**, facoltative, assegnabili a ogni ruolo.
 
 ## Si rinnova da sola
@@ -190,7 +213,7 @@ In Impostazioni → Si rinnova, in chat o a voce puoi chiedere a Friday di cambi
 4. ti mostra spiegazione, codice e verifiche. Entra in uso solo con il tuo sì, senza riavvio: chi sta già lavorando finisce con la versione vecchia;
 5. resta sotto osservazione per almeno 10 minuti e finché non è stata usata qualche volta. Se dà un errore, o se il programma si chiude male, torna da sola la versione di prima. Puoi toglierla quando vuoi.
 
-Le parti che si rinnovano sono quattro: Ricerca, Pensiero, Esperienza e Mani. A turno una è di guardia: non si può cambiare, e dopo ogni rinnovo si controlla che lei e la parte cambiata rispondano bene. Permessi, chiavi, dati, accesso, prove e il meccanismo stesso sono fissi. L'interfaccia per ora non si riscrive.
+Può cambiare tutto il programma, interfaccia e meccanismo di rinnovo compresi. Le modifiche che toccano permessi, chiavi, protezioni e accesso entrano solo con il tuo sì. Restano fissi quattro file, il paracadute: se una modifica impedisce al programma di accendersi, rimettono la versione di prima.
 
 Dopo tre modifiche andate bene di fila puoi lasciare che quelle piccole entrino da sole. Quando installi una versione nuova le modifiche vengono messe da parte, perché scritte per il codice di prima: con Riprova si riscrivono. Serve `bubblewrap`.
 
@@ -257,6 +280,8 @@ A voce puoi dire "passami Jarvis": chi parla saluta, e la linea passa a lui in u
 
 Friday può telefonarti e tu puoi telefonarle, gratis: la voce passa da questo PC e dal piano gratuito di Gemini. Non usa la rete telefonica, quindi non può chiamare numeri né altre persone.
 
+**Parla fino in fondo.** Un racconto, una spiegazione o un conteggio si sentono interi: li legge un motore a parte, un pezzo dopo l'altro. Se parli si ferma, risponde e riprende da lì. Quale modello legge si sceglie in Impostazioni → Chiamate.
+
 ### Sul telefono vero, senza Tailscale
 
 Con un'app VoIP Friday ti chiama su qualsiasi rete, anche a schermo bloccato, come una telefonata normale. È provato con lo standard SIP; Linphone è già impostato.
@@ -266,6 +291,8 @@ Con un'app VoIP Friday ti chiama su qualsiasi rete, anche a schermo bloccato, co
 3. In Impostazioni → Chiamate → Telefono VoIP scrivi l'account di Friday, la sua password e il tuo indirizzo, poi premi "Chiamami adesso".
 
 Non sei al PC? Scrivi `/telefono` al bot: ti guida e apre il modulo dentro Telegram.
+
+**Riattacchi tu.** Il silenzio non chiude mai la telefonata: se la voce non arriva, Impostazioni → Chiamate dice perché. Se vuoi che possa chiudere anche Friday dopo i saluti, si cambia lì.
 
 Puoi anche chiamarla tu, dall'app. Friday può chiamare solo il tuo indirizzo e risponde solo a quello. Il collegamento al server è cifrato, e l'audio lo è quando l'app lo permette; con "Solo cifrato" rifiuta le chiamate in chiaro. Con un altro servizio SIP cambi server, porta e collegamento.
 
@@ -363,6 +390,18 @@ I fili tra il nucleo e i riquadri attraversano i monitor. Non sono un ornamento:
 
 In Impostazioni → Plancia decidi che cosa va su ogni monitor o quali lasciare liberi, e se aprirla all'avvio. Con meno monitor le zone si scelgono in alto. La stessa pagina si apre da un tablet o da un altro PC in casa, all'indirizzo `/plancia.html`: lì le finestre e i programmi aperti non si vedono.
 
+## Cruscotti
+
+Un cruscotto è una pagina con riquadri: un numero, un grafico o una tabella da un file CSV o JSON, le ultime righe di un registro, i file di una cartella, un programma in funzione o fermo, un obiettivo, l'agenda, il risultato di un comando, un collegamento, un pulsante che fa una richiesta. Si chiede a parole: "fammi un cruscotto con il totale di spese.csv e il grafico del mese". Il modello sceglie i riquadri, i valori li legge il programma ogni volta che apri la pagina, e la pagina si aggiorna ogni dieci secondi finché la guardi.
+
+Se un file non c'è ancora il riquadro è vuoto e lo dice. Se dentro ci sono dati simulati, numeri a caso o collegamenti d'esempio, compare un avviso. I comandi girano in sola lettura, senza rete e senza vedere le credenziali; quelli che chiederebbero un permesso non si possono mettere. Ogni cruscotto ha un pulsante nella plancia, che si toglie con la puntina, e si apre anche da Agenda e con Ctrl+K. Due ci sono sempre: "Attività", con ciò che sta facendo adesso, e quello di ogni obiettivo.
+
+## Il filo del discorso
+
+In una chat nuova, messaggi come "riprendi", "e l'hai finito?", "quello di prima" o "a che punto sei?" continuano la chat più recente, se è di meno di tre ore fa: Friday ne rilegge la fine e sopra il messaggio compare "Continua da…", che si può premere. Con "la cosa di cui parlavamo" o "ti ricordi…" cerca per parole in tutte le chat passate, anche a voce e su Telegram. Chi entra come ospite, Discord e i gruppi restano fuori.
+
+"Facciamo il punto" raccoglie dai registri del programma ciò che aspetta te, gli obiettivi, gli impegni, le automazioni scattate, le liste, il tempo e lo stato del PC. Il modello lo racconta, non lo inventa.
+
 ## Occhi e mano
 
 **Monitor e finestre.** Friday conosce i monitor come li chiami tu: "a sinistra", "al centro", "principale", il numero o un nome scelto in Impostazioni → Occhi e mano. Sposta, affianca, riduce e chiude le finestre, anche molte insieme: «metti il browser a tutto schermo a destra e la chat a sinistra». Controlla dove sono finite e può annullare. Una **disposizione** ricorda la posizione di tutte le finestre e la ripristina aprendo i programmi che mancano. Per questo non serve nessun permesso.
@@ -377,7 +416,7 @@ Pensato per KDE Plasma su Wayland. Il permesso per mouse e tastiera lo dà KDE, 
 
 ## Companion, popup e scorciatoie
 
-**Il companion** è lo stesso nucleo della finestra grande, in piccolo, sopra le altre finestre. Un clic apre il popup accanto, trascinandolo lo sposti su qualsiasi monitor, il tasto destro apre il menu. Si legge come quello grande: gli anelli sono contesto, memoria video e limite di Gemini, le sette bobine le parti che lavorano, i colori quelli dell'agente. In Brain Mode, o quando il lavoro si divide, diventa il cervello e si accendono le regioni al lavoro. Pulsa con la voce, mostra `?` quando aspetta il tuo consenso e un numero per le risposte che non hai ancora visto. Se non succede niente si ferma, così la scheda video resta ai modelli. Si nasconde dal menu o da Impostazioni → Companion e scorciatoie.
+**Il companion** è lo stesso nucleo della finestra grande, in piccolo, sopra le altre finestre. Un clic apre il popup accanto, trascinandolo lo sposti su qualsiasi monitor, il tasto destro apre il menu. Si legge come quello grande: gli anelli sono contesto, memoria video e limite di Gemini, le sette bobine le parti che lavorano, i colori quelli dell'agente. Con la mappa neurale, o quando il lavoro si divide, diventa il cervello e si accendono le regioni al lavoro. Pulsa con la voce, mostra `?` quando aspetta il tuo consenso e un numero per le risposte che non hai ancora visto. Se non succede niente si ferma, così la scheda video resta ai modelli. Si nasconde dal menu o da Impostazioni → Companion e scorciatoie.
 
 **Il popup** è una chat piccola, con un agente suo. "Cosa sto guardando?" fotografa la finestra che stai usando, senza le finestre di Friday davanti, e la spiega. "Lavora sulla finestra" dice all'agente che "qui" è quella finestra: può leggerla e usarla. "Zona" chiede su un ritaglio dello schermo.
 

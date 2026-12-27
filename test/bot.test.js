@@ -56,3 +56,6 @@ test('una schermata arriva come foto, e l\'indirizzo della dashboard chiesto dal
   t.scrivi(7, { text: 'mandami la foto del vaso' }); let f; for (let i = 0; i < 200 && !f; i++) { f = t.altri.find(([n]) => n === 'sendPhoto'); if (!f) await dorme(40); } assert.match(f[1], /filename="vaso\.jpg"[\s\S]*JPEG/); assert.ok(!t.altri.some(([n]) => n === 'sendDocument'));
   t.scrivi(7, { text: 'dammi l\'indirizzo della dashboard' }); await t.fino(x => /Eccolo/.test(x.text)); const u = JSON.stringify(o.richieste.at(-1).messages.at(-1).content); assert.match(u, /https?:\/\/|rete/); assert.doesNotMatch(u, /127\.0\.0\.1|localhost/);
 }));
+test('fermare e far ripartire tutto anche da Telegram, ma solo da chi è autorizzato', () => con(() => ({ testo: 'eccomi' }), async (t, s) => {
+  t.scrivi(666, { text: '/ferma_tutto' }); await dorme(300); assert.ok(!(await s.api('avvio')).config.fermo); t.scrivi(7, { text: '/ferma_tutto' }); await t.fino(x => /Tutto fermo/.test(x.text)); assert.ok((await s.api('avvio')).config.fermo); t.scrivi(7, { text: 'ciao' }); await t.fino(x => x.text === 'eccomi'); t.scrivi(7, { text: '/riparti' }); await t.fino(x => /Si riparte/.test(x.text)); assert.ok(!(await s.api('avvio')).config.fermo);
+}));

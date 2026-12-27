@@ -3,7 +3,7 @@ import { Tr, LOC } from './lingua.js';
 import { h, cambia, icona, api, avviso, prova, conIndietro } from './dom.js'; import { azione as AZ } from '../../server/nomi.js';
 import { A, E, finestra, conferma, apri, nuovaIn, chiediDi, assesta, ologrammi } from './main.js';
 import { rendi } from './testo.js'; import * as proto from './protocolli.js'; import * as ric from './ricerche.js';
-export { ascolto } from './ascolto.js'; export { diario } from './diario.js';
+export { ascolto } from './ascolto.js'; export { diario } from './diario.js'; export { entropia } from './entropia.js'; export { craft } from './craft.js';
 const nomeDi = p => p.split('/').filter(Boolean).at(-1) || '/', data = t => new Date(t).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), ic = (n, t, f, p = {}) => h('button.icona', { title: t, 'aria-label': t, type: 'button', onclick: prova(f), ...p }, icona(n)), campo = (n, e, a) => h('label.campo', {}, h('span', {}, n), e, a && h('small', {}, a)), scelta = (v, o, f) => { const s = h('select', { onchange: f }, o.map(([k, t]) => h('option', { value: k }, t))); s.value = v; return s; };
 const leva = (v, t, f) => h('input', { type: 'checkbox', role: 'switch', checked: v, 'aria-label': t, onchange: async e => { const x = e.target; try { await f(x.checked); } catch (er) { x.checked = !x.checked; avviso(er.message, 'male'); } } });
 const in64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error(Tr('File illeggibile'))); r.readAsDataURL(f); });

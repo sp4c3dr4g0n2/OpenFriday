@@ -13,7 +13,7 @@ let z, F, primo = true; function canale() {
   w.onopen = () => { document.body.classList.remove('staccato'); if (!primo) location.reload(); primo = false; }; w.onclose = () => { document.body.classList.add('staccato'); setTimeout(canale, 1500); };
   w.onmessage = m => { const e = JSON.parse(m.data); if (/^(battito:|briefing$)/.test(e.conv) && ['messaggio', 'giro', 'stato', 'testo', 'pensiero', 'errore'].includes(e.tipo)) return; if (e.tipo === 'config') { const p = S.cfg.agente + JSON.stringify(S.cfg.agenti.map(a => [a.tema, a.colori])); S.cfg = e.config; if (e.assegnazione) S.assegnazione = e.assegnazione; if (p !== S.cfg.agente + JSON.stringify(S.cfg.agenti.map(a => [a.tema, a.colori]))) vesti(); } try { z.su[e.tipo]?.(e); z.su['*']?.(e); } catch (x) { console.error(e.tipo, x); } };
 }
-addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || !FINESTRA) return; if (z.esc?.()) return; verso('plancia=chiudi'); });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || !FINESTRA || document.querySelector('dialog[open]')) return; if (z.esc?.()) return; verso('plancia=chiudi'); });
 addEventListener('plancia', ({ detail }) => z?.vicino?.(detail));
 (async () => {
   const g = location.hash.match(/^#g=([\w-]+)/)?.[1]; if (g) { sessionStorage.g = g; history.replaceState(null, '', location.pathname + location.search); } let d;

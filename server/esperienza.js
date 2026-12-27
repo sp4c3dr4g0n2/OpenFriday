@@ -123,11 +123,12 @@ export function cambia({ id, testo, stato: s }) {
 export const elimina = id => { p('DELETE FROM esperienze WHERE id=?').run(+id); emetti('esperienza', { fase: 'cambiata' }); return true; };
 export const recenti = da => p("SELECT testo FROM esperienze WHERE quando>? AND stato='attiva' ORDER BY id LIMIT 6").all(da).map(x => x.testo);
 /** "Che cosa hai imparato?": la risposta vera, con le parole da cui è nata. */
-export function racconto() { const l = p("SELECT * FROM esperienze WHERE stato='attiva' ORDER BY quando DESC LIMIT 12").all(); return l.length ? Tr`Dalle correzioni dell'utente ha ricavato ${l.length === 1 ? Tr('una regola') : l.length + Tr(' regole')}: ${l.map(x => `${x.testo}${x.prova ? Tr` (da: «${x.prova}»)` : ''}`).join(' | ')} Si leggono e si cambiano in Impostazioni → Brain Mode.` : ''; }
+export function racconto() { const l = p("SELECT * FROM esperienze WHERE stato='attiva' ORDER BY quando DESC LIMIT 12").all(); return l.length ? Tr`Dalle correzioni dell'utente ha ricavato ${l.length === 1 ? Tr('una regola') : l.length + Tr(' regole')}: ${l.map(x => `${x.testo}${x.prova ? Tr` (da: «${x.prova}»)` : ''}`).join(' | ')} Si leggono e si cambiano in Impostazioni → Mappa neurale.` : ''; }
 
 /* ---------- quando ---------- */
 let ultima = 0, orologio, presto; const CALMA = +process.env.OPENFRIDAY_CALMA || 3 * 60e3;
-async function prova() { if (ctl || cfg.cervello.esperienza === false || !nuovi().length) return; const { attivi } = await import('./agente.js'); if (attivi.size) return; await rileggi().catch(e => console.error(Tr('esperienza:'), pulisci(e.message))); }
+async function prova() { if (cfg.fermo || ctl || cfg.cervello.esperienza === false || !nuovi().length) return; const { attivi } = await import('./agente.js'); if (attivi.size) return; await rileggi().catch(e => console.error(Tr('esperienza:'), pulisci(e.message))); }
 bus.on('evento', e => { if (e.tipo !== 'messaggio' || !e.messaggio) return; ultima = Date.now(); if (orologio && e.messaggio.ruolo === 'assistant') { clearTimeout(presto); presto = setTimeout(prova, 2500); presto.unref(); } });
 export function avvia() { orologio = setInterval(prova, Math.min(CALMA, 60e3)); orologio.unref(); }
+export const interrompi = () => { if (!ctl) return 0; ctl.abort(new Error(Tr('Fermato'))); return 1; };
 export function ferma() { clearInterval(orologio); clearTimeout(presto); orologio = null; ctl?.abort(new Error(Tr('Chiusura'))); }

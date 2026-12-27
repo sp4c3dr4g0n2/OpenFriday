@@ -51,6 +51,8 @@ const ORDINI = [
   [`^${D} timer(?: for (?:the |my )?(.{2,40}))?$`, (d, n) => `metti un timer di ${d}${n ? ' per ' + n : ''}`],
   [`^how (?:much time|much longer|much|long|many minutes)(?: is| are)?(?: left| remaining| to go)?(?: (?:on|for|until|of)(?: the| my)?(?: ([\\p{L}' ]{2,30}?))?(?: timer)?(?: (?:is done|ends|goes off|rings))?)?$`, n => `quanto manca${n && n !== 'timer' ? ' al timer ' + n : ''}`, t => /left|remaining|to go|timer|longer/i.test(t)],
   ['^(?:cancel|stop|delete|remove|clear|turn off|end|kill) (?:all|all the|all my|every|both)(?: of)?(?: the| my)? timers?$', () => 'annulla tutti i timer'],
+  ["^(?:stop|halt|freeze|pause) (?:everything|it all|all of it|everything you(?:'re| are) doing)(?: now)?$", () => 'ferma tutto'], ['^(?:resume|restart|start again|carry on|you can (?:resume|restart)|unfreeze)(?: everything| now)?$', () => 'riparti'],
+  ["^(?:go explore|start exploring|explore|try something new)(?: now| a bit| on your own)*$", () => 'esplora un po\''], ['^(?:stop exploring|stop explore)(?: now)?$', () => 'smetti di esplorare'], ['^(?:turn|switch) (on|off) (?:explore|exploration|entropy)(?: mode)?$', x => `${x === 'on' ? 'accendi' : 'spegni'} esplora`],
   ["^(?:cancel|stop|delete|remove|clear|turn off|end|kill) (?:the |my |that |this )?(?:([\\p{L}' ]{2,30}?) )?timer(?: for (?:the |my )?(.{2,30}))?$", (a, b) => `annulla il timer${a || b ? ' ' + (a || b) : ''}`],
   [`^(?:add|give me|give it|put)(?: another| an extra)? ${D}(?: more| extra)?(?: (?:to|on) (?:the |my )?(?:([\\p{L}' ]{2,30}) )?timer)?$`, (d, n) => `aggiungi altri ${d}${n !== undefined ? ' al timer ' + n : ''}`],
   // Liste

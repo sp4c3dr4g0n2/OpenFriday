@@ -23,7 +23,7 @@ export const corrisponde = (nome, schema) => schema.split(/[,;\s]+/).filter(Bool
 async function libero(d, n) { const e = path.extname(n), b = n.slice(0, n.length - e.length); for (let i = 0; ; i++) { const f = path.join(d, `${b}${i ? ` (${i})` : ''}${e}`); if (!await fsp.stat(f).catch(() => null)) return f; } }
 const corse = new Map();
 export async function scatta(id, dato = {}) {
-  const x = leggi(id); if (!x?.attiva && !dato.prova) return; const f = dato.file, a = x.azione, ora = Date.now(); if (x.evento.unaVolta) { db.prepare('UPDATE automazioni SET attiva=0 WHERE id=?').run(id); }
+  const x = leggi(id); if (!x?.attiva && !dato.prova || cfg.fermo) return; const f = dato.file, a = x.azione, ora = Date.now(); if (x.evento.unaVolta) { db.prepare('UPDATE automazioni SET attiva=0 WHERE id=?').run(id); }
   // Un'automazione che ne risveglia un'altra potrebbe girare all'infinito.
   const c = (corse.get(id) || []).filter(t => t > ora - 36e5); c.push(ora); corse.set(id, c); if (c.length > 60) { db.prepare('UPDATE automazioni SET attiva=0, esito=? WHERE id=?').run(Tr('spenta: più di 60 volte in un\'ora'), id); cambiata(); emetti('avviso', { testo: Tr`Ho spento "${x.nome}": è scattata più di 60 volte in un'ora.` }); return; }
   emetti('automazione', { id, nome: x.nome, file: f }); let esito = 'riuscita';

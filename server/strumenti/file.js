@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path'; import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { cfg, CASA } from '../config.js';
-import { espandi, reale, dentro } from '../regole.js';
+import { espandi, reale, dentro, coperti } from '../regole.js'; import fss from 'node:fs';
 import { copie } from '../db.js';
 
 const S = (d, extra) => ({ type: 'string', description: d, ...extra }), ogg = (p, r = Object.keys(p)) => ({ type: 'object', properties: p, required: r });
@@ -20,12 +20,16 @@ export async function annulla(id) {
 }
 /** Le versioni conservate non crescono all'infinito: valgono 90 giorni e occupano al massimo 2 GB. */
 export async function sfoltisci(giorni = 90, massimo = 2e9) { let byte = 0, via = 0; for (const r of copie.lista(1e6)) { const s = r.copia && await fs.stat(r.copia).catch(() => null); byte += s?.size || 0; if (r.quando > Date.now() - giorni * 864e5 && byte <= massimo) continue; if (r.copia) await fs.rm(r.copia, { force: true }); copie.elimina(r.id); via++; } return via; }
-let _bwrap; const isolabile = async () => _bwrap ??= (await corri('bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', 'true'])).ok;
+let _bwrap; export const isolabile = async () => _bwrap ??= (await corri('bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', 'true'])).ok;
 
+// /run contiene le porte dei servizi del PC: con quelle, da un comando isolato si potrebbe chiedere a un altro programma di uscire al posto suo.
+/** In vetrina si guarda e non si tocca: tutto il disco in sola lettura, credenziali coperte, niente rete. Si scrive solo in /tmp, che sparisce, e nel banco di chi rilegge. */
+const banchi = () => { try { return fss.readdirSync(cfg.cartella).filter(x => x.startsWith('.rilettura-')).map(x => path.join(reale(cfg.cartella), x)); } catch { return []; } };
+const vetrina = cartella => ['bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs', '/run', '--tmpfs', CASA, ...coperti().flatMap(f => { try { return fss.statSync(f).isDirectory() ? ['--tmpfs', f] : ['--ro-bind', '/dev/null', f]; } catch { return []; } }), ...banchi().flatMap(d => ['--bind', d, d]), '--unshare-net', '--unshare-pid', '--die-with-parent', '--chdir', cartella]];
 export function esegui(comando, { cartella, segnale, isolato, secondi = 120 }) {
   return new Promise(ok => {
     const C = reale(cfg.cartella);
-    const a = isolato ? ['bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', ...(process.env.OPENFRIDAY_FERMO ? ['--tmpfs', os.homedir()] : []), '--tmpfs', CASA, '--bind', C, C, '--unshare-net', '--unshare-pid', '--die-with-parent', '--chdir', cartella, 'bash', '-c', comando]] : WIN ? win.shell(comando) : ['bash', ['-c', comando]];
+    const a = isolato === 'vetrina' ? (([p, l]) => [p, [...l, 'bash', '-c', comando]])(vetrina(cartella)) : isolato ? ['bwrap', ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs', '/run', ...(process.env.OPENFRIDAY_FERMO ? ['--tmpfs', os.homedir()] : []), '--tmpfs', CASA, '--bind', C, C, '--unshare-net', '--unshare-pid', '--die-with-parent', '--chdir', cartella, 'bash', '-c', comando]] : WIN ? win.shell(comando) : ['bash', ['-c', comando]];
     const amb = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|PASSWORD|ELECTRON_RUN/i.test(k)));
     const p = spawn(...a, { cwd: cartella, env: amb, detached: !WIN, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', tolto = false, finito = false; const add = d => { if (o.length < 400_000) o += d; }; p.stdout.on('data', add); p.stderr.on('data', add);
@@ -39,7 +43,7 @@ export function esegui(comando, { cartella, segnale, isolato, secondi = 120 }) {
 }
 
 /** Un modello che prova a installare librerie per fare un documento va rimesso sulla strada corta. */
-const suggerisci = t => /No module named ['"]?(openpyxl|docx|pptx|xlsxwriter|reportlab|fpdf|weasyprint)|(pandoc|wkhtmltopdf): (command )?not found/i.test(t) ? t + Tr('\n[Non installare niente: per Word, PDF, Excel e PowerPoint c\'è lo strumento crea_documento]') : t;
+const suggerisci = t => /No module named ['"]?(openpyxl|docx|pptx|xlsxwriter|reportlab|fpdf|weasyprint)|(pandoc|wkhtmltopdf): (command )?not found/i.test(t) ? t + Tr('\n[Non installare niente: per Word, PDF, Excel e PowerPoint c\'è lo strumento crea_documento]') : /(?:xdotool|ydotool|wmctrl|scrot|gnome-screenshot|xte|pyautogui)\b.{0,40}(?:not found|No module named|non trovato)|No module named ['"]?(?:pyautogui|pynput|mss)|(?:DISPLAY|XTest|Xlib).{0,40}(?:error|not set)/i.test(t) ? t + Tr('\n[Non serve installare niente: mouse, tastiera, finestre e schermate li usi con i tuoi strumenti clicca, trascina, scorri, digita, premi_tasti, disponi_finestre e guarda_schermo. Usali adesso.]') : t;
 /** I file di una cartella con quel nome, o con quel testo dentro. */
 export async function trova(f, nome, testo) {
   await fs.stat(f); const salta = ['node_modules', '.git', '.cache', '.ssh', '.gnupg'];
@@ -76,7 +80,7 @@ export default [
     } },
   { name: 'annulla_modifica', classe: 'scrittura', description: Tr('Annulla l\'ultima modifica fatta a un file con scrivi_file o modifica_file.'), parameters: ogg({}), percorso: () => copie.ultima()?.percorso, esegui: () => annulla() },
   { name: 'cestina', classe: 'scrittura', description: Tr('Sposta un file o una cartella nel cestino (recuperabile). Usalo al posto di rm.'), parameters: ogg({ percorso: S(Tr('Percorso')) }),
-    async esegui({ percorso }) { const f = espandi(percorso), r = await corri('gio', ['trash', '--', f]); if (!r.ok) throw new Error(r.err); return { testo: Tr('Spostato nel cestino: ') + f, annulla: { tipo: 'cestino', percorso: f } }; } },
+    async esegui({ percorso }) { const f = espandi(percorso); await fs.lstat(f); const r = await corri('gio', ['trash', '--', f]); if (!r.ok) throw new Error(r.err); return { testo: Tr('Spostato nel cestino: ') + f, annulla: { tipo: 'cestino', percorso: f } }; } },
   { name: 'esegui_comando', classe: 'comando', description: WIN ? Tr('Esegue un comando PowerShell nella cartella di lavoro e restituisce l\'uscita.') : Tr('Esegue un comando bash nella cartella di lavoro e restituisce l\'uscita.'), parameters: ogg({ comando: S(Tr('Comando')), cartella: S(Tr('Cartella (facoltativa)')), secondi: { type: 'integer', description: Tr('Tempo massimo, predefinito 120') } }, ['comando']), percorso: () => null, comando: a => a.comando,
     // In modalità "cartella" il comando gira isolato: vede il disco in sola lettura, scrive solo lì e non ha rete.
     isolato: async (a, prova) => (cfg.autonomia === 'cartella' || prova) && await isolabile() && reale(a.cartella || '.').startsWith(reale(cfg.cartella)),

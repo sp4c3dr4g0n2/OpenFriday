@@ -92,13 +92,14 @@ export async function apri(p, setup, segnale) {
 }
 
 /** Fa dire qualcosa e restituisce l'audio (24 kHz, 16 bit, un canale): serve a sentire una voce prima di sceglierla. */
-export async function pronuncia(p, { system, testo, voce, segnale }) {
-  const ws = await apri(p, preparazione(p, p.modello, { system, voce, ricerca: false }), segnale), pezzi = []; let t;
+export async function pronuncia(p, { system, testo, voce, segnale, attesa = 30e3 }) {
+  const ws = await apri(p, preparazione(p, p.modello, { system, voce, ricerca: false }), segnale), pezzi = []; let t, fine;
   try { return await new Promise((ok, no) => {
-    t = setTimeout(() => no(new Error(Tr('La voce non è arrivata in tempo: riprova'))), 30e3); ws.on('close', (c, m) => no(new Error(spiega(`${c} ${m}`, p.modello))));
-    ws.on('message', d => { let j; try { j = JSON.parse(d); } catch { return; } if (j.error) return no(new Error(spiega(j.error.message, p.modello))); for (const x of j.serverContent?.modelTurn?.parts || []) if (x.inlineData?.data) pezzi.push(Buffer.from(x.inlineData.data, 'base64')); if (j.serverContent?.turnComplete) pezzi.length ? ok(Buffer.concat(pezzi)) : no(new Error(Tr('Non è arrivata nessuna voce: riprova'))); });
+    t = setTimeout(() => no(new Error(Tr('La voce non è arrivata in tempo: riprova'))), attesa); segnale?.addEventListener('abort', () => no(segnale.reason), { once: true }); ws.on('close', (c, m) => no(new Error(spiega(`${c} ${m}`, p.modello))));
+    ws.on('message', d => { let j; try { j = JSON.parse(d); } catch { return; } if (j.error) return no(new Error(spiega(j.error.message, p.modello))); for (const x of j.serverContent?.modelTurn?.parts || []) if (x.inlineData?.data) pezzi.push(Buffer.from(x.inlineData.data, 'base64')); // L'audio è tutto qui quando ha finito di generarlo: la fine del turno arriva più tardi, dopo il tempo che ci vorrebbe ad ascoltarlo.
+      if (j.serverContent?.generationComplete && pezzi.length) fine = setTimeout(() => ok(Buffer.concat(pezzi)), 200); if (j.serverContent?.turnComplete) pezzi.length ? ok(Buffer.concat(pezzi)) : no(new Error(Tr('Non è arrivata nessuna voce: riprova'))); });
     ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: testo }] }], turnComplete: true } }));
-  }); } finally { clearTimeout(t); ws.close(1000); }
+  }); } finally { clearTimeout(t); clearTimeout(fine); ws.close(1000); }
 }
 const sessioni = new Map();                    // chiave di conversazione o di lavoro → sessione ancora aperta
 function butta(k, s) { clearTimeout(s?.timer); if (sessioni.get(k) === s) sessioni.delete(k); s?.posto?.(); if (s) s.posto = null; try { s?.ws.close(1000); } catch {} }

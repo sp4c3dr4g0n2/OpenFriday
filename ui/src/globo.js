@@ -7,7 +7,7 @@ const ORDINE = ['attende', 'errore', 'ascolta', 'parla', 'scrive', 'strumento', 
 let attento = 0, cfg, chi, col, giri = new Map(), consensi = new Set(), nuove = 0, fuoco = false, piano = null, guasto = 0, livello = 0, squillo = false, n = 0, assegna = {};
 const verso = x => { location.hash = `globo=${x}-${++n}`; };
 const stato = () => consensi.size ? 'attende' : Date.now() - guasto < 6000 ? 'errore' : ORDINE.find(s => [...giri.values()].some(g => g.stato === s)) || (Date.now() - attento < 5000 ? 'ascolta' : 'quiete');
-/** Le stesse regole della finestra grande: sempre in Brain Mode, altrimenti solo mentre il lavoro è diviso. */
+/** Le stesse regole della finestra grande: sempre con la mappa neurale, altrimenti solo mentre il lavoro è diviso. */
 const cervello = () => cfg.cervello.modo === 'sempre' || !!piano;
 
 /* ---------- il nucleo ---------- */

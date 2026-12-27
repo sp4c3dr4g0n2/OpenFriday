@@ -34,5 +34,6 @@ test('una cartella affollata si elenca in ordine: si taglia la coda, non pezzi a
 });
 test('il pacchetto contiene tutti i file dell\'interfaccia che le prove leggono: senza, l\'autoaggiornamento si fermerebbe', async () => {
   const fs = await import('node:fs'), qui = new URL('.', import.meta.url), usati = new Set(fs.readdirSync(qui).flatMap(f => [...fs.readFileSync(new URL(f, qui), 'utf8').matchAll(/\.\.\/ui\/src\/([\w-]+)\.js/g)].map(m => m[1]))), l = JSON.parse(fs.readFileSync(new URL('../package.json', qui), 'utf8')).build?.files; if (!l) return; // nel pacchetto questa parte non c'è
+  if (l.includes('ui/src/**')) return; // tutta la cartella: non può mancare niente
   const dentro = l.map(x => x.match(/^ui\/src\/\{(.+)\}\.js$/)?.[1]).find(Boolean).split(','); assert.deepEqual([...usati].filter(x => !dentro.includes(x)), []);
 });

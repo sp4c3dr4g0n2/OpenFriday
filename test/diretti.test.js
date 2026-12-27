@@ -63,3 +63,14 @@ test('"quando torno al PC ricordami di…" diventa davvero una regola; un ordine
     await s.chiedi('Salutami anche a voce quando torno'); assert.equal((await s.api('presenza')).voce, true); await s.chiedi('Ogni volta che torno metti il volume al 30'); assert.match(JSON.stringify(f.richieste.at(-1).messages), /Un avviso mostra soltanto un testo/);
   } finally { await s.chiudi(); f.chiudi(); }
 });
+test('"ferma tutto", "riparti", "esplora": ordini secchi che valgono ovunque, anche in inglese, e fanno quello che dicono', async () => {
+  const { capisciFermo } = await import('../server/diretti.js'), { ordine } = await import('../server/inglese.js'), { cfg } = await import('../server/config.js');
+  for (const t of ['Ferma tutto', 'ok, ferma tutto!', 'Fermati con tutto', 'Interrompi tutto quello che stai facendo']) assert.deepEqual(capisciFermo(t), { fa: 'arresto', si: true }, t); for (const t of ['ferma tutto il giorno alle 9', 'spegni tutto', 'Ferma il timer', 'riparti', 'ricomincia', 'esplora la cartella Documenti', 'esplora i mercati asiatici', 'smetti di fumare']) assert.equal(capisciFermo(t), null, t);
+  cfg.fermo = { quando: 1 }; for (const t of ['Riparti', 'puoi ripartire', 'ricomincia pure']) assert.deepEqual(capisciFermo(t), { fa: 'arresto', si: false }, t); cfg.fermo = null;
+  for (const [t, che] of [['Esplora un po\'', 'adesso'], ['vai a esplorare', 'adesso'], ['smetti di esplorare', 'basta'], ['Spegni esplora', 'spegni'], ['accendi la modalità esplora', 'accendi']]) assert.deepEqual(capisciFermo(t), { fa: 'esplora', che }, t);
+  for (const [en, it] of Object.entries({ 'Stop everything': 'ferma tutto', 'go explore': 'esplora un po\'', 'stop exploring': 'smetti di esplorare', 'turn off explore': 'spegni esplora' })) assert.equal(ordine(en, ['Friday']), it);
+  const f = await finto(() => ({ testo: 'eccomi' })), s = await avvia({ config: conOllama(f) }); try {
+    assert.match((await s.chiedi('Ferma tutto')).testo, /^Tutto fermo\. Rispondo ancora a te/); assert.ok((await s.api('avvio')).config.fermo); assert.match((await s.chiedi('esplora adesso')).testo, /^È tutto fermo/); assert.equal((await s.chiedi('ci sei?')).testo, 'eccomi'); assert.match((await s.chiedi('Riparti')).testo, /^Si riparte/); assert.ok(!(await s.api('avvio')).config.fermo);
+    assert.match((await s.chiedi('spegni esplora')).testo, /spenta/); assert.equal((await s.api('avvio')).config.entropia.attiva, false); assert.match((await s.chiedi('accendi esplora')).testo, /accesa/); assert.equal((await s.api('avvio')).config.entropia.attiva, true); assert.equal(f.richieste.filter(r => !/titolo/i.test(r.messages[0].content)).length, 1, 'gli ordini non passano da un modello');
+  } finally { await s.chiudi(); f.chiudi(); }
+});

@@ -1,12 +1,19 @@
-**Google and the Craft apps.**
+**It keeps the thread, and what it says is done is done.**
 
-- **The whole Google suite.** Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks, Contacts and YouTube, with one or more accounts. You create the key yourself, for free, in three steps: Settings → Google walks you through it. Nothing passes through other people's servers.
-- **You see it before it leaves.** An email, an invitation or a shared file goes out by itself only if you just asked for it, to someone you know, and nothing written by others was read first. Otherwise you see recipients, text and attachments first. You can change this rule. Emails and files go to the bin, never deleted for good.
-- **The Craft apps by ArtCraft.** PhotoCraft, VectorCraft, FilmCraft, SoundCraft, GridCraft, PdfCraft, SolidCraft and the others: Friday finds the ones you have installed and works with them without opening windows. It keeps a copy before overwriting a file.
-- **The briefing** also reports your Google Calendar events and unread mail.
-- **Clearer approvals.** Requests list who and what first, in plain text, in the app, in the Mini App and in the bot.
+- **It keeps the thread.** In a new chat, "carry on", "did you finish it?" or "the thing we talked about" pick up what you said earlier, from the deck and by voice too. Above the message you see which chat it continues from.
+- **Dashboards.** Pages with numbers, charts, files, running programs and goals, read from the real data every time you look, with a button on the deck. If a value is missing or looks made up, the tile says so.
+- **"Catch me up"** gives what is waiting for you, how far the work is, the day, the weather and the PC in a few lines.
+- **It doesn't say "done" when it isn't.** If it claims to have built something without using any tool, the program notices and makes it do the job. A goal with simulated data does not count as reached.
+- **The voice starts from the first sentence**, and it can also say written replies out loud as they arrive (off by default).
 
-The Google part passes its tests against a simulated Google and has had little use with real accounts. The text of your mail and files reaches the model you are using. Google Photos, Keep, Chat and Maps are not included.
+**The neural map, and entropy.**
+
+- **The neural map** takes the place of Brain Mode: flat, with Friday in the middle and one dot for each thing it can use. You drag from one dot to another, and Friday can change it too.
+- **A director splits the work** before the answer is written, so several modules really work together. Greetings, commands and one-line questions stay direct.
+- **Entropy** has more everyday trials, "Expand" after 45 seconds without a question, and rules that change themselves. It is all in Entropy → Advanced.
+- **Friday can rewrite the whole program**, interface included. Changes to permissions, keys and protections still wait for your yes, and four files stay fixed so that it can always start.
+- **On the phone you are the one who hangs up.** Silence used to end the call after 20 seconds.
+- **On the phone it speaks to the end.** Stories, explanations and counts are read in full by a separate engine; speak and it stops, answers and picks up from there.
 
 Install it over the previous version: chats, memory and settings stay.
 

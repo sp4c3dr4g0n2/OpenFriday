@@ -77,6 +77,8 @@ export function controlla(ora = Date.now()) {
     db.prepare('UPDATE agenda SET prossima=?, attiva=? WHERE id=?').run(dopo, dopo ? 1 : 0, x.id);
     // Un compito vecchio di mezza giornata non serve più; un promemoria mancato invece va detto comunque.
     if (r > TARDI && x.tipo === 'compito') { db.prepare('UPDATE agenda SET esito=? WHERE id=?').run(Tr('saltata: PC spento'), x.id); cambiata(); continue; }
+    // Quando è tutto fermo i promemoria suonano lo stesso; i compiti, che agiscono, saltano il turno.
+    if (cfg.fermo && x.tipo === 'compito') { db.prepare('UPDATE agenda SET esito=? WHERE id=?').run(Tr('saltata: era tutto fermo'), x.id); cambiata(); continue; }
     esegui(x.id, r).catch(() => {});
   }
 }

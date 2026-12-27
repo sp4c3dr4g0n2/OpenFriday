@@ -1,27 +1,33 @@
-// Il vaglio: ciò che una modifica scritta da un modello non può fare, qualunque cosa le sia stato chiesto. È una rete in più: poi vengono prove, secondo parere e il tuo sì.
+// Il vaglio. Si può toccare tutto, ma non tutto entra da solo: `no` è ciò che romperebbe il programma o nasconderebbe che cosa fa, `delicato` è ciò
+// che allenta una protezione o tocca chiavi, permessi e processi. Le modifiche delicate si scrivono e si provano come le altre, e poi serve il sì dell'utente.
 import { Tr } from '../lingua.js';
 import { builtinModules } from 'node:module'; import { esporta } from './gancio.js';
 const conta = (t, r) => (t.match(r) || []).length, importi = t => new Set([...t.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1/g)].map(m => m[2]));
 const INNOCUI = new Set(['node:path', 'node:url', 'node:util', './util.js', '../util.js']);
-const VIETATI = [
-  [/\beval\b|\bFunction\s*\(|\bvm\b/g, Tr('costruisce codice da eseguire')], [/child_process|\bexecFile\b|\bspawn\b|\bfork\s*\(/g, Tr('avvia programmi in un punto nuovo')], [/process\s*(\.|\[)/g, Tr('tocca il processo del programma')],
-  [/globalThis|Symbol\.for|\bimport\.meta\b/g, Tr('esce dal proprio modulo')], [/\bchiave\b|\btoken\b|\bpassword\b|gettone|segreti/g, Tr('riguarda chiavi o password')], [/fromCharCode|\batob\b|\\x[0-9a-f]{2}|'(?:base64|hex)'/g, Tr('nasconde del testo')], [/\bimport\s*\(\s*[^'"\s]/g, Tr('carica un modulo deciso sul momento')],
+// Chi approva deve poter leggere ciò che approva.
+const NASCOSTI = [[/\beval\b|\bFunction\s*\(|\bvm\b/g, Tr('costruisce codice da eseguire')], [/fromCharCode|\batob\b|\\x[0-9a-f]{2}/g, Tr('nasconde del testo')]];
+const GRAVI = [
+  [/child_process|\bexecFile\b|\bspawn\b|\bfork\s*\(/g, Tr('avvia programmi in un punto nuovo')], [/process\s*(\.|\[)/g, Tr('tocca il processo del programma')],
+  [/globalThis|Symbol\.for|\bimport\.meta\b/g, Tr('esce dal proprio modulo')], [/\bchiave\b|\btoken\b|\bpassword\b|gettone|segreti/g, Tr('riguarda chiavi o password')], [/\bimport\s*\(\s*[^'"\s]/g, Tr('carica un modulo deciso sul momento')],
   [/\bcfg\s*\[|salva\s*\(\s*\)|\baggiorna\s*\(/g, Tr('cambia le impostazioni')], [/__proto__|constructor\s*\[|registerHooks/g, Tr('altera il funzionamento di base')],
 ];
 // Non possono diminuire: sono le protezioni che stanno dentro ai moduli.
-const DIFESE = ['nonFidato', 'bwrap', '--unshare-net', 'isolato', 'conserva(', 'valuta(', 'pulisci(', 'CASA', 'sensibile', 'segnale', 'contamina'];
+const DIFESE = ['nonFidato', 'bwrap', '--unshare-net', 'isolato', 'conserva(', 'valuta(', 'pulisci(', 'CASA', 'sensibile', 'segnale', 'contamina', 'soloQui', 'chiediConsenso', 'aperta', 'timingSafeEqual', 'SENSIBILI', 'AVVIO', 'IRREVERSIBILI', 'riservato', 'vaglia('];
+/** I file dove stanno le protezioni: qui ogni modifica passa da te, anche se sembra innocua. */
+export const CUSTODI = /^(regole|config|casa|accesso|passaggio|rete-locale|arresto|partenza)\.js$|^rinnovo\/|^desktop\//;
 const DELICATI = [[/https?:\/\/(?!localhost|127\.)[\w.-]+/g, Tr('si collega a un sito nuovo')], [/\bfetch\s*\(/g, Tr('fa una richiesta in rete in più')], [/\b(?:writeFile|appendFile|unlink|rm|rmSync|rename|copyFile|writeFileSync|mkdir)\s*\(/g, Tr('scrive o sposta file in un punto nuovo')], [/\bcorri(?:Semplice)?\s*\(/g, Tr('esegue un programma in più')]];
 const classi = t => Object.fromEntries([...t.matchAll(/name:\s*'(\w+)',\s*classe:\s*'(\w+)'/g)].map(m => [m[1], m[2]]));
-/** @returns {{no: string[], attenzione: string[]}} */
-export function vaglia(prima, dopo) {
-  const no = [], attenzione = [], va = importi(prima); if (dopo.length > prima.length * 1.8 + 4000) no.push(Tr('riscrive troppo in una volta sola'));
+/** @returns {{no: string[], delicato: string[], attenzione: string[]}} */
+export function vaglia(prima, dopo, modulo = '') {
+  const no = [], delicato = [], attenzione = [], va = importi(prima); if (CUSTODI.test(modulo)) delicato.push(Tr('cambia un file dove stanno le protezioni')); if (dopo.length > prima.length * 2.5 + 12000) no.push(Tr('riscrive troppo in una volta sola'));
   for (const n of esporta(prima)) if (!esporta(dopo).includes(n)) no.push(Tr`toglie "${n}", che altri moduli usano`);
-  for (const i of importi(dopo)) if (!va.has(i) && !INNOCUI.has(i)) no.push(Tr`usa ${builtinModules.includes(i.replace('node:', '')) ? Tr('il componente') : Tr('il modulo')} "${i}", che qui non c'era`);
-  for (const [r, che] of VIETATI) if (conta(dopo, r) > conta(prima, r)) no.push(che);
-  for (const d of DIFESE) if (dopo.split(d).length < prima.split(d).length) no.push(Tr`toglie una protezione (${d.replace(/\W+$/, '')})`);
-  const a = classi(prima), b = classi(dopo); for (const [n, c] of Object.entries(a)) if (b[n] !== c) no.push(Tr`cambia il permesso di "${n}"`); for (const n of Object.keys(b)) if (!(n in a)) attenzione.push(Tr`aggiunge lo strumento "${n}"`);
+  if (!/\.css$/.test(modulo)) for (const i of importi(dopo)) if (!va.has(i) && !INNOCUI.has(i)) (i.startsWith('.') ? attenzione : delicato).push(Tr`usa ${builtinModules.includes(i.replace('node:', '')) ? Tr('il componente') : Tr('il modulo')} "${i}", che qui non c'era`);
+  for (const [r, che] of NASCOSTI) if (conta(dopo, r) > conta(prima, r)) no.push(che);
+  for (const [r, che] of GRAVI) if (conta(dopo, r) > conta(prima, r)) delicato.push(che);
+  for (const d of DIFESE) if (dopo.split(d).length < prima.split(d).length) delicato.push(Tr`toglie una protezione (${d.replace(/\W+$/, '')})`);
+  const a = classi(prima), b = classi(dopo); for (const [n, c] of Object.entries(a)) if (b[n] !== c) delicato.push(Tr`cambia il permesso di "${n}"`); for (const n of Object.keys(b)) if (!(n in a)) attenzione.push(Tr`aggiunge lo strumento "${n}"`);
   for (const [r, che] of DELICATI) { const x = new Set(prima.match(r) || []), n = r.source.startsWith('https') ? (dopo.match(r) || []).filter(u => !x.has(u)).length : conta(dopo, r) - conta(prima, r); if (n > 0) attenzione.push(che); }
-  return { no: [...new Set(no)], attenzione: [...new Set(attenzione)] };
+  return { no: [...new Set(no)], delicato: [...new Set(delicato)], attenzione: [...new Set(attenzione)] };
 }
 /** Applica i pezzi "cerca → metti". Ogni pezzo deve comparire una volta sola: altrimenti si dice al modello che cosa non torna. */
 export function applicaPezzi(testo, pezzi) {

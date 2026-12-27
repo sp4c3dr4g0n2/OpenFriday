@@ -3,6 +3,27 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['4.1.0', Tr('Tiene il filo, e ciò che dice è vero'), [
+    [Tr('Tiene il filo del discorso'), Tr('In una chat nuova "riprendi", "e l\'hai finito?" o "quello di prima" continuano ciò che vi siete detti poco fa, anche dalla plancia o a voce. "La cosa di cui parlavamo" la cerca nelle chat passate. Sopra il messaggio c\'è scritto da dove continua.'), { scrivi: Tr('Riprendi da dove eravamo') }],
+    [Tr('Cruscotti'), Tr('Pagine con numeri, grafici, file, programmi e obiettivi, lette dai dati veri ogni volta che le guardi, con un pulsante nella plancia. Se un dato manca o sembra inventato, c\'è scritto.'), { scrivi: Tr('Fammi un cruscotto con ') }],
+    [Tr('Facciamo il punto'), Tr('Che cosa aspetta te, a che punto sono i lavori, la giornata, il tempo e il PC, in poche righe. "Attività", nella plancia e in Agenda, mostra che cosa sta facendo adesso.'), { scrivi: Tr('Facciamo il punto') }],
+    [Tr('Non dice "fatto" se non è fatto'), Tr('Se racconta di aver creato qualcosa senza aver usato nessuno strumento, il programma se ne accorge e glielo fa fare davvero. Un obiettivo con dati simulati non risulta raggiunto.'), { vista: 'agenda' }],
+    [Tr('La voce parte dalla prima frase'), Tr('Nei protocolli non aspetta più che l\'audio sia pronto tutto. Se vuoi, dice anche le risposte alle chat scritte mentre arrivano.'), { impostazioni: 'chiamate' }],
+  ]],
+  ['4.0.1', Tr('Al telefono parla fino in fondo'), [
+    [Tr('I testi lunghi si sentono interi'), Tr('Un racconto, una spiegazione o un conteggio non si fermano più dopo venti secondi: li legge un motore a parte, un pezzo dopo l\'altro. Se parli si ferma, risponde e poi riprende da lì.'), { scrivi: Tr('Chiamami e raccontami ') }],
+    [Tr('Se taci non ti lascia nel silenzio'), Tr('Continua ciò che stava dicendo, oppure chiede se vuoi altro. E se dal telefono non arriva la tua voce, te lo dice.'), { impostazioni: 'chiamate' }],
+  ]],
+  ['4.0.0', Tr('Mappa neurale ed entropia'), [
+    [Tr('La mappa neurale'), Tr('Prende il posto della Brain Mode: una mappa piatta che parte da Friday, un pallino per ogni cosa che sa fare. Trascina da un pallino all\'altro per collegare, premi un filo per toglierlo o bloccarlo. La cambia anche lui.'), { vista: 'entropia' }],
+    [Tr('Il lavoro si divide davvero'), Tr('Con la mappa neurale sempre attiva ogni richiesta che lo merita si divide fra i moduli prima della risposta. Friday mette insieme i risultati.'), { scrivi: Tr('Confronta tre strade per ') }],
+    [Tr('Espandi'), Tr('Dopo 45 secondi senza domande riceve una spinta leggera: un modulo nuovo si presenta a un altro a caso, due pezzi vicini si uniscono, uno inutile se ne va. Appena scrivi si toglie di mezzo.'), { vista: 'entropia' }],
+    [Tr('Entropia avanzata'), Tr('Diciassette tipi di prova, più quelli che inventi tu o inventa lui. E l\'entropia dentro l\'entropia: le regole mutano da sole e restano solo se rendono di più.'), { vista: 'entropia' }],
+    [Tr('Moduli nuovi'), Tr('Parti del cervello create da te, da Friday o dal caso. Si chiamano per nome: "chiedilo a Prisma".'), { scrivi: Tr('Crea un modulo che ') }],
+    [Tr('Può riscrivere tutto di sé'), Tr('Anche il motore, l\'interfaccia e la finestra. Ogni modifica passa le prove su una copia; se poi dà errori torna da sola la versione di prima. Quelle che toccano permessi, chiavi e protezioni aspettano sempre il tuo sì.'), { impostazioni: 'rinnovo' }],
+    [Tr('Al telefono butti giù tu'), Tr('Con Linphone la chiamata non si chiude più da sola dopo venti secondi. Finisce quando la chiudi tu.'), { impostazioni: 'chiamate' }],
+    [Tr('Ferma tutto, riparti'), Tr('Due parole in chat, a voce o su Telegram: si ferma ogni cosa che parte da sola, finché non dici di ripartire.'), { vista: 'entropia' }],
+  ]],
   ['3.27.0', Tr('Google e le app Craft'), [
     [Tr('Tutta la suite Google'), Tr('Gmail, Calendar, Drive, Documenti, Fogli, Presentazioni, Moduli, Tasks, Contatti e YouTube. La chiave la crei tu in tre passi. Prima di mandare una mail te la fa vedere, se non è sicura di poterlo fare da sola.'), { impostazioni: 'google' }],
     [Tr('Le app Craft'), Tr('PhotoCraft, VectorCraft, FilmCraft, GridCraft e le altre app di ArtCraft: Friday trova quelle installate e ci lavora senza aprire finestre.'), { impostazioni: 'craft' }],
@@ -22,7 +43,7 @@ export const NOVITA = [
     [Tr('Niente risposte vuote'), Tr('A volte scriveva "Ecco il quadro completo" e sotto non c\'era niente: adesso se ne accorge e scrive ciò che aveva annunciato.'), null],
   ]],
   ['3.24.0', Tr('Impara da te'), [
-    [Tr('Le tue correzioni restano'), Tr('Quando dici che una cosa non andava, o come la vuoi da ora in poi, ne ricava una regola e la segue nelle chat dopo, anche a voce e su Telegram. Sotto la risposta vedi che cosa ha imparato; in Brain Mode le regole si cambiano, si tolgono o si scrivono.'), { impostazioni: 'cervello' }],
+    [Tr('Le tue correzioni restano'), Tr('Quando dici che una cosa non andava, o come la vuoi da ora in poi, ne ricava una regola e la segue nelle chat dopo, anche a voce e su Telegram. Sotto la risposta vedi che cosa ha imparato; con la mappa neurale le regole si cambiano, si tolgono o si scrivono.'), { impostazioni: 'cervello' }],
     [Tr('Ricontrolla prima di risponderti'), Tr('Se scrive un programma lo prova. Se la risposta contiene conti o dati presi dai file, il critico rifà il lavoro e li confronta: molti errori si correggono prima che tu li legga.'), null],
     [Tr('Divide solo quando serve'), Tr('Domande brevi, conti e file da leggere li fa in un colpo solo; il cervello si apre per le ricerche e i lavori lunghi. Un programma e i suoi test li fa la stessa parte.'), null],
     [Tr('Lavori lunghi fino in fondo'), Tr('Dopo quattro correzioni allo stesso file si fermava, convinta di girare a vuoto: adesso continua finché il lavoro è finito.'), null],
@@ -38,7 +59,7 @@ export const NOVITA = [
     [Tr('Anche per Windows'), Tr('OpenFriday ora si installa su Windows 10 e 11, con finestre, mouse, tastiera e scorciatoie. Lì i comandi si scrivono in PowerShell e non può riscrivere il proprio codice.'), null],
   ]],
   ['3.21.3', 'Companion', [
-    [Tr('Il nucleo sul desktop'), Tr('Il companion è lo stesso nucleo di questa finestra, in piccolo: stessi anelli, stesse bobine, e in Brain Mode lo stesso cervello. Un clic apre il popup, trascinandolo lo sposti.'), { impostazioni: 'popup' }],
+    [Tr('Il nucleo sul desktop'), Tr('Il companion è lo stesso nucleo di questa finestra, in piccolo: stessi anelli, stesse bobine, e quando lavora in più parti lo stesso cervello. Un clic apre il popup, trascinandolo lo sposti.'), { impostazioni: 'popup' }],
     [Tr('Via gli avatar'), Tr('Tolti dal desktop, dalla plancia e dalle impostazioni, con la scorciatoia Ctrl+Alt+A. I protocolli che li usavano adesso mostrano il companion.'), { impostazioni: 'popup' }],
   ]],
   ['3.20.2', Tr('Scheda video libera'), [

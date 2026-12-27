@@ -10,6 +10,8 @@ import * as skill from './skill.js';
 
 // Azioni da un gesto solo o passaggi interni: da soli non fanno un procedimento.
 const POCO = new Set(['usa_skill', 'crea_skill', 'ricorda', 'cerca_memoria', 'dimentica', 'notifica', 'stato_pc', 'diagnosi_pc', 'leggi_agenda', 'programma', 'timer', 'lista', 'togli_da_agenda', 'consulta_regioni', 'crea_subagenti', 'chiedi_regione', 'contatta_agente', 'riaggancia', 'passa_la_linea', 'chiama_utente', 'regola_pc', 'apri_app', 'apri', 'mostra_testo', 'rubrica', 'cambia_brano', 'aggiungi_in_fondo', 'riscrivi_tutto']);
+/** I passi che fanno il lavoro, e se da qualche parte è entrato del testo scritto da altri. */
+export const utili = passi => passi.filter(p => p.ok && !POCO.has(p.n)); export const altrui = passi => passi.some(p => LEGGE.has(p.n) || ALTRUI.has(p.n));
 const LEGGE = new Set(['leggi_file', 'elenca_cartella', 'cerca_file', 'cerca_web', 'leggi_pagina', 'cerca_libreria', 'guarda_schermo', 'finestre_aperte', 'leggi_finestra', 'testo_copiato', 'leggi_automazioni', 'leggi_posta', 'leggi_calendario', 'cerca_drive', 'cerca_youtube', 'craft_cerca']), ALTRUI = new Set(['foglio_google', 'modulo_google', 'attivita_google', 'craft_usa']); // questi fanno, ma riportano anche testo di altri
 export const somiglia = (a, b) => { const x = skill.radici(a), y = skill.radici(b), n = [...x].filter(w => y.has(w)).length; return n >= 2 && n / Math.min(x.size, y.size) >= 0.5; };
 /** Vale la pena tenerlo? Un lavoro con più azioni, uno in cui si è inciampato e poi riusciti, o uno che si ripete. */
@@ -17,8 +19,9 @@ export function valeLaPena(passi, simili) {
   const buoni = passi.filter(p => p.ok && !POCO.has(p.n)), fa = buoni.filter(p => !LEGGE.has(p.n)).length, inciampo = passi.some((p, i) => !p.ok && passi.slice(i + 1).some(q => q.ok && q.n === p.n));
   return buoni.length >= 5 && fa >= 2 ? 'lungo' : inciampo && buoni.length >= 3 && fa >= 1 ? 'inciampo' : simili > 0 && buoni.length >= 2 ? 'ripetuto' : null;
 }
-const S = d => ({ type: 'string', description: d }), SALVA = { name: 'salva_procedimento', classe: 'lettura', description: Tr('Salva il procedimento, oppure dice che non vale la pena.'), parameters: { type: 'object', properties: { utile: { type: 'boolean', description: Tr('false se è un caso unico o se i passi sarebbero ovvi') }, nome: S(Tr('Da due a cinque parole, in italiano')), descrizione: S(Tr('In quali richieste usarla, una frase')), parole: { type: 'array', items: { type: 'string' }, description: Tr('Da quattro a otto parole che compaiono in quelle richieste') }, istruzioni: S(Tr('Da quattro a otto passi numerati, in Markdown')) }, required: ['utile'] } };
-const SISTEMA = Tr`Un assistente ha appena portato a termine un lavoro sul PC dell'utente. Decidi se il procedimento servirà ancora e, se sì, scrivilo: lo leggerà un altro assistente quando arriverà una richiesta dello stesso tipo.
+const S = d => ({ type: 'string', description: d }), CAMPI = { utile: { type: 'boolean', description: Tr('false se è un caso unico o se i passi sarebbero ovvi') }, nome: S(Tr('Da due a cinque parole, in italiano')), descrizione: S(Tr('In quali richieste usarla, una frase')), parole: { type: 'array', items: { type: 'string' }, description: Tr('Da quattro a otto parole che compaiono in quelle richieste') }, istruzioni: S(Tr('Da quattro a otto passi numerati, in Markdown')) }, SALVA = { name: 'salva_procedimento', classe: 'lettura', description: Tr('Salva il procedimento, oppure dice che non vale la pena.'), parameters: { type: 'object', properties: CAMPI, required: ['utile'] } };
+export { CAMPI };
+export const SISTEMA = Tr`Un assistente ha appena portato a termine un lavoro sul PC dell'utente. Decidi se il procedimento servirà ancora e, se sì, scrivilo: lo leggerà un altro assistente quando arriverà una richiesta dello stesso tipo.
 - Passi numerati che cominciano con un verbo. Di' che cosa controllare e quando il lavoro è finito.
 - Parla del tipo di lavoro, non di questo caso: niente nomi propri, date, indirizzi o nomi di file di questa volta.
 - Se un tentativo è fallito, scrivi come evitarlo.
@@ -49,7 +52,7 @@ export function lodato({ agente, conv: c, msg, richiesta }) {
 export function annota(giro, { a, msg, richiesta, liberi }) {
   const passi = (giro.passi || []).slice(0, 60), usate = [...giro.skill?.keys() || []], prima = lavori.recenti(a.id); if (passi.length || usate.length) lavori.aggiungi(a.id, giro.conv, richiesta, passi, usate.join(',') || null);
   if (cfg.skill.impara === false || giro.ospite || !['app', 'voce', 'telegram', 'discord'].includes(giro.origine) || !richiesta.trim()) return coda;
-  const l = skill.lista(), mie = usate.map(i => l.find(s => s.id === i)).filter(Boolean), sua = mie.find(s => s.tipo === 'imparata'), simili = prima.filter(x => x.conv !== giro.conv && somiglia(x.richiesta, richiesta) && x.passi.filter(p => p.ok && !POCO.has(p.n)).length >= 2).length, perche = valeLaPena(passi, simili);
+  const l = skill.lista(), mie = usate.map(i => l.find(s => s.id === i)).filter(Boolean), sua = mie.find(s => s.tipo === 'imparata' && !s.toccata), simili = prima.filter(x => x.conv !== giro.conv && somiglia(x.richiesta, richiesta) && x.passi.filter(p => p.ok && !POCO.has(p.n)).length >= 2).length, perche = valeLaPena(passi, simili);
   if (!perche || mie.length && !(sua && perche === 'inciampo') || !sua && l.filter(s => s.tipo === 'imparata' && Date.now() - s.quando < 864e5).length >= 3) return coda;
   return coda = coda.then(async () => {
     // Se deve scriverla il PC, si aspetta che nessuno lo stia usando.

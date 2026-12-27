@@ -8,16 +8,16 @@ import agenda from './agenda.js';
 import libreria from './libreria.js'; import ricerca from './ricerca.js';
 import rinnovo from './rinnovo.js'; import navigatore from './navigatore.js';
 import casa from './casa.js'; import crea from './crea.js'; import ologrammi from './ologrammi.js';
-import ascolto from './ascolto.js'; import craft from './craft.js'; import google from './google.js';
+import ascolto from './ascolto.js'; import craft from './craft.js'; import google from './google.js'; import mappa from './rete.js'; import entropia from './entropia.js'; import * as rete from '../rete.js';
 import { riservato } from '../rinnovo/riserbo.js';
 import * as mcp from '../mcp.js';
 import { valuta, chiediConsenso, simili, distanza } from '../regole.js';
 import { cfg } from '../config.js'; import { emetti } from '../bus.js'; import { racconta, noto } from '../nomi.js';
 
 // Si rileggono ogni volta: un modulo può essere rinnovato a programma acceso, e chi stava già lavorando tiene gli strumenti che aveva.
-export const GRUPPI = { get file() { return [...file, ...crea, ...ologrammi]; }, get web() { return [...web, ...navigatore]; }, get base() { return base; }, get agenda() { return agenda; }, get libreria() { return libreria; }, get ricerca() { return ricerca; }, desktop, ascolto, casa, rinnovo, google, craft };
+export const GRUPPI = { get file() { return [...file, ...crea, ...ologrammi]; }, get web() { return [...web, ...navigatore]; }, get base() { return [...base, ...mappa, ...entropia]; }, get agenda() { return agenda; }, get libreria() { return libreria; }, get ricerca() { return ricerca; }, desktop, ascolto, casa, rinnovo, google, craft };
 const visti = new WeakSet(), fissi = () => { const l = Object.values(GRUPPI).flat().filter(t => t.presente !== false); for (const t of l) visti.add(t); return l; };
-export const catalogo = () => [...fissi(), ...mcp.strumenti()];
+export const catalogo = () => [...fissi(), ...mcp.strumenti()]; rete.attrezzi(catalogo);
 export const scegliStrumenti = nomi => catalogo().filter(t => nomi.includes(t.name));
 /** Da un dispositivo entrato in casa senza password i dati dell'account Google non si aprono, se l'utente non lo permette. */
 export const chiuso = (giro, t) => giro.estraneo && !cfg.google.inCasa && google.includes(t);

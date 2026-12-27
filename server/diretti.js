@@ -28,8 +28,18 @@ export function alRitorno(t) { t = String(t || '').trim().replace(/[.!\s]+$/, ''
 /** Un timer non può essere solo annunciato: lo mette il programma, e chi chiede quanto manca ha il conto vero. */
 const senza = t => t.replace(/^(?:(?:di|da|a|per|della?|dell'|del|dei|delle|dello|al|alla|il|la|lo|le|i|gli|l'|un|una|su|con|fra|tra|e|,)(?:\s+|(?<=')))+/iu, '').replace(/[\s,]+(?:di|da|a|per|della?|del|dei|al|alla|su|con|fra|tra|e)$/iu, '').trim();
 const pulita = frase => { const t = String(frase || '').normalize('NFC').replace(/[’`]/g, "'").trim().replace(/[\s.!?]+$/u, '').replace(/^(?:(?:ok|okay|allora|senti|ehi|hey|e|poi|per favore|grazie|puoi|potresti)[, ]+)+/iu, '').replace(/[, ]+(?:per favore|grazie)$/iu, ''), nome = cfg.agenti.find(a => t.toLowerCase().startsWith(a.nome.toLowerCase() + ',')); return /\n/.test(t) ? '' : nome ? pulita(t.slice(nome.nome.length + 1)) : t; };
-/** Timer e liste valgono ovunque, anche da Telegram. */
-export function ovunque(frase, prima) { const perche = iniziativa.capisci(frase); if (perche) return { fa: 'nonchiamare', perche }; const t = pulita(frase); return capisciTimer(frase, prima) || (t && t.length <= 200 ? li.capisci(t, prima) : null); }
+/** Fermare tutto, ripartire, esplorare o smettere: chi lo dice vuole che succeda, non che un modello lo interpreti. "Riparti" è un ordine solo quando è tutto fermo. */
+const ESPL = "(?:esplora|(?:la )?modalità esplora|l'esplorazione|l'entropia)";
+export function capisciFermo(frase) {
+  const t = pulita(frase); if (!t || t.length > 60) return null;
+  if (/^(?:ferma|fermati con|arresta|interrompi|stop a|fermo) (?:tutto(?: quanto| subito| quello che (?:fai|stai facendo))?|ogni cosa)$/iu.test(t)) return { fa: 'arresto', si: true };
+  if (cfg.fermo && /^(?:riparti(?:re)?|ricomincia(?:re)?|riprend(?:i|ere)|fai ripartire tutto|riattiva tutto|rimettiti in moto)(?: pure| tutto| con tutto)*$/iu.test(t)) return { fa: 'arresto', si: false };
+  if (/^(?:esplora|(?:comincia|inizia|vai|mettiti|torna) a(?:d)? esplorare|prova qualcosa di nuovo)(?: (?:un po'|adesso|ora|subito|pure|per conto tuo|da sol[oa]))*$/iu.test(t)) return { fa: 'esplora', che: 'adesso' };
+  if (new RegExp(`^(?:smetti(?:la)? di esplorare|basta esplorare|(?:ferma|interrompi) ${ESPL})$`, 'iu').test(t)) return { fa: 'esplora', che: 'basta' };
+  const m = t.match(new RegExp(`^(spegni|disattiva|accendi|attiva|riaccendi|riattiva) ${ESPL}$`, 'iu')); return m ? { fa: 'esplora', che: /^(?:spegni|disattiva)/iu.test(m[1]) ? 'spegni' : 'accendi' } : null;
+}
+/** Timer, liste e fermo valgono ovunque, anche da Telegram. */
+export function ovunque(frase, prima) { const fermo = capisciFermo(frase); if (fermo) return fermo; const perche = iniziativa.capisci(frase); if (perche) return { fa: 'nonchiamare', perche }; const t = pulita(frase); return capisciTimer(frase, prima) || (t && t.length <= 200 ? li.capisci(t, prima) : null); }
 export function capisciTimer(frase, prima, l = ag.timer()) {
   const t = pulita(frase); if (!t || t.length > 90) return null;
   const quale = n => { n = senza(String(n || '').replace(/(?<!\p{L})timer(?!\p{L})/giu, ' ').replace(/\s+/g, ' ').trim()).toLowerCase(); return n ? l.filter(x => x.titolo.toLowerCase().includes(n)) : l; }; let m;
@@ -56,6 +66,12 @@ export function capisci(frase, prima) {
 const manca = x => aParole(Math.max(0, Math.round((x.prossima - Date.now()) / 1000))), corto = x => { const t = x.titolo.replace(/^Timer: /, ''); return t[0].toUpperCase() + t.slice(1); };
 export async function esegui(o, chi, prima, origine) {
   if (o.fa === 'nonchiamare') return iniziativa.basta(o.perche);
+  if (o.fa === 'arresto') { const a = await import('./arresto.js'); if (!o.si) { a.riparti(); return Tr('Si riparte: battito, obiettivi, automazioni ed Esplora tornano al lavoro.'); } const n = Math.max(0, a.arresta('chat') - 1); return Tr`Tutto fermo${n ? (n === 1 ? Tr(', un lavoro interrotto') : Tr`, ${n} lavori interrotti`) : ''}. Rispondo ancora a te, ma niente parte più da solo finché non mi dici "riparti".`; }
+  if (o.fa === 'esplora') {
+    const e = await import('./entropia/motore.js'); if (o.che === 'accendi' || o.che === 'spegni') { e.imposta({ attiva: o.che === 'accendi' }); mano.cambiato?.(); return o.che === 'accendi' ? Tr('Esplora è accesa: quando non mi usi per un po\' provo cose nuove da sola. Che cosa ho provato lo trovi nella scheda Entropia.') : Tr('Esplora è spenta: da sola non provo più niente.'); }
+    if (o.che === 'basta') { return e.ferma() ? Tr('Smetto subito.') : Tr('In questo momento non stavo esplorando.'); }
+    if (cfg.fermo) return Tr('È tutto fermo: dimmi prima "riparti".'); e.adesso({}).catch(() => {}); return Tr('Parto. Che cosa provo e com\'è andata lo vedi nella scheda Entropia; se mi scrivi, smetto.');
+  }
   if (o.fa === 'lista') { const testo = li.fai(o.che, o.nome, o.voci); return { testo, extra: { lista: li.trova(o.nome)?.nome } }; }
   if (o.fa === 'timer') {
     const l = o.id?.map(i => ag.leggi(i)).filter(Boolean) || [];

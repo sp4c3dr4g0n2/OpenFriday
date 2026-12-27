@@ -57,13 +57,14 @@ const base = () => ({
     gemini: { tipo: 'gemini-live', nome: 'Gemini Live', chiave: '', modello: 'gemini-4-live', scritto: 'gemini-3.8-live', ragionamento: 'MINIMAL', lingua: PARLATA, ricercaGoogle: false },
   },
   agenti: structuredClone(AGENTI_BASE), agente: 'friday',
-  chiamate: { attive: true, da: '23:00', a: '07:30', telegram: false, sola: { attiva: true, max: 3, motivi: { decisione: true, guasto: true, impegno: true, finito: true } } },
+  // lettore: chi legge a voce i testi lunghi. "scritto" il modello Gemini che di solito scrive, "conversazione" lo stesso con cui si parla.
+  chiamate: { attive: true, da: '23:00', a: '07:30', telegram: false, lettore: 'scritto', risposte: false, sola: { attiva: true, max: 3, motivi: { decisione: true, guasto: true, impegno: true, finito: true } } },
   // OpenFriday dentro Telegram, raggiunto da un collegamento temporaneo.
   mini: { attiva: false },
   // Il telefono: un account VoIP per Friday e l'indirizzo del tuo.
-  voip: { attivo: false, server: 'sip.linphone.org', porta: 0, trasporto: 'tls', utente: '', password: '', tu: '', cifra: 'possibile', istanza: '' },
-  // modo: "singolo" un modello solo, "auto" apre il cervello quando serve, "sempre" Brain Mode acceso.
-  cervello: { modo: 'auto', revisione: true, riflessione: false, riserve: true, migliora: true, esperienza: true, imparato: {}, ruoli: Object.fromEntries(REGIONI.map(r => [r.id, 'auto'])) },
+  voip: { attivo: false, server: 'sip.linphone.org', porta: 0, trasporto: 'tls', utente: '', password: '', tu: '', cifra: 'possibile', chiude: 'tu', istanza: '' },
+  // modo: "singolo" un modello solo, "auto" apre il cervello quando serve, "sempre" la mappa neurale: ogni richiesta si divide fra i moduli. regia: a dividere è il programma, prima che chi risponde cominci. preferiti: per ogni ruolo in automatico, il modello che nelle prove ha fatto meglio.
+  cervello: { modo: 'auto', regia: true, revisione: true, riflessione: false, riserve: true, migliora: true, esperienza: true, imparato: {}, preferiti: {}, ruoli: Object.fromEntries(REGIONI.map(r => [r.id, 'auto'])) },
   voce: { sensibilita: 0.15, varianti: {}, parole: [], predefinite: true },
   remoto: { rete: true, aperto: true, portaRete: 7743, password: null, conosciuti: [], bloccati: [] },
   libreria: { cartelle: [] }, dettatura: { correggi: true, silenzio: 3, modello: '' }, backup: { attivo: true, tieni: 7, cartella: '' },
@@ -85,7 +86,9 @@ const base = () => ({
   battito: { attivo: true, ogni: 90, da: '', a: '', agenti: [], spenti: [], evolvi: 'piccole' },
   presenza: { attiva: true, minuti: 15, voce: false },
   briefing: { mattina: { attivo: true, ora: '08:30' }, sera: { attivo: true, ora: '22:00' }, telegram: true, chiama: false, agente: '', luogo: '', temi: '' },
-  rinnovo: { piccole: false }, mcp: [], google: { conti: [], invio: 'prudente', inCasa: false }, craft: { attivo: true, spente: [] }, searxng: '', grafica: { qualita: 'auto', movimento: true },
+  // Esplora. Chi installa il programma parte con le prove dentro il cervello e basta: agire fuori e cambiare il codice da sola lo accende chi lo usa.
+  entropia: { attiva: true, dopo: 10, pausa: 20, leggera: true, quanta: 0.5, effetti: 'dentro', quota: 0.4, da: '', a: '', spente: [], modelli: [], espandi: { attiva: true, dopo: 45, massimo: 60 }, meta: true, ferme: [] },
+  rinnovo: { piccole: false, dasolo: false }, fermo: null, mcp: [], google: { conti: [], invio: 'prudente', inCasa: false }, craft: { attivo: true, spente: [] }, searxng: '', grafica: { qualita: 'auto', movimento: true },
 });
 
 function unisci(a, b) {

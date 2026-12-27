@@ -6,7 +6,7 @@ import { piani as archivio } from './db.js';
 
 export const vivi = new Map();                 // id del piano → piano ancora in memoria
 const FINITE = new Set(['fatta', 'fallita', 'ferma']), finita = p => FINITE.has(p.stato), firma = p => `${p.v}:${p.stato}`;
-export const MASSIMO = 8;
+export const MASSIMO = 16;
 /** "Trova i prezzi del treno per Roma, con…" → un titolo breve, se il coordinatore non ne ha dato uno. */
 export const titoloDa = t => { const r = String(t || '').replace(/\s+/g, ' ').trim().split(/[.:;\n]/)[0]; return r.length <= 44 ? r : r.slice(0, 44).replace(/\s+\S*$/, '') + '…'; };
 

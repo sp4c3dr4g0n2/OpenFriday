@@ -1,10 +1,10 @@
 // Agenda: ciò che Friday farà da solo. Elenco nel pannello, modulo per creare e modificare.
 import { Tr, LOC } from './lingua.js';
 import { h, cambia, icona, api, avviso, prova } from './dom.js';
-import { A, finestra, conferma, apri } from './main.js'; import { cartello } from './briefing.js'; import { blocco } from './obiettivi.js'; import { liste } from './liste.js';
+import { A, finestra, conferma, apri, cruscotto } from './main.js'; import * as cruscotti from './cruscotti.js'; import { cartello } from './briefing.js'; import { blocco } from './obiettivi.js'; import { liste } from './liste.js';
 const ora = t => { const d = new Date(t), o = new Date(), g = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(o).setHours(0, 0, 0, 0)) / 864e5), hm = d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); return g === 0 ? Tr`oggi alle ${hm}` : g === 1 ? Tr`domani alle ${hm}` : Tr`${d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })} alle ${hm}`; };
 export function disegnaAgenda(dove, l) {
-  cambia(dove, cartello(), blocco(), liste(), h('h3.titoletto', {}, Tr('In programma')), h('button', { onclick: () => modulo() }, Tr('Nuova attività')), h('div.lista', {}, l.length ? l.map(x => h('div.impegno', { class: x.attiva ? '' : 'spento' },
+  cambia(dove, cartello(), blocco(), cruscotti.blocco(cruscotto), liste(), h('h3.titoletto', {}, Tr('In programma')), h('button', { onclick: () => modulo() }, Tr('Nuova attività')), h('div.lista', {}, l.length ? l.map(x => h('div.impegno', { class: x.attiva ? '' : 'spento' },
     h('button.corpo-impegno', { title: Tr('Modifica'), onclick: () => modulo(x) }, h('span', {}, x.titolo), h('small', {}, x.inCorso ? Tr('in corso') : x.attiva ? `${x.chiama ? Tr('ti chiama ') : ''}${x.regola.tipo === 'una' ? ora(x.prossima) : Tr`${x.descrizione}, prossima ${ora(x.prossima)}`}` : Tr('spenta')), x.esito && x.esito !== 'riuscita' && h('small.errore', {}, Tr('Ultima volta ') + x.esito)),
     h('div.riga', {}, h('input', { type: 'checkbox', role: 'switch', checked: x.attiva, 'aria-label': Tr('Attiva ') + x.titolo, onchange: async e => { try { await api('accendi_agenda', { id: x.id, si: e.target.checked }); } catch (er) { e.target.checked = !e.target.checked; avviso(er.message, 'male'); } } }), h('span.spazio'),
       x.tipo === 'compito' && x.ultima && h('button.icona', { title: Tr('Apri i risultati'), 'aria-label': Tr('Apri i risultati di ') + x.titolo, onclick: prova(() => apri('agenda:' + x.id)) }, icona('lista')),

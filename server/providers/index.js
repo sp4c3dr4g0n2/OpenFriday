@@ -1,5 +1,5 @@
 import { Tr } from '../lingua.js';
-import { cfg, pulisci } from '../config.js';
+import { cfg, pulisci, salva } from '../config.js';
 import { emetti } from '../bus.js';
 import { execFile } from 'node:child_process';
 import * as ollama from './ollama.js';
@@ -16,7 +16,7 @@ export const diretto = (id, modello, o) => TIPI[cfg.provider[id].tipo].chat(cfg.
 let vram; const memoriaVideo = () => vram !== undefined ? vram : new Promise(r => execFile('nvidia-smi', ['--query-gpu=memory.total', '--format=csv,noheader,nounits'], { timeout: 3000 }, (e, o) => r(vram = e ? 0 : parseInt(o) * 1048576)));
 
 let cache = { t: 0 };
-async function locali() {
+export async function locali() {
   if (Date.now() - cache.t < 30_000) return cache.l;
   let l = []; try { l = (await ollama.elenco(cfg.provider.ollama)).filter(m => !m.solo); } catch {}
   cache = { t: Date.now(), l }; return l;
@@ -63,9 +63,17 @@ async function candidato(voce, stile, serve) {
   if (id === 'gemini' && q) return p.scritto && p.modello && p.modello !== p.scritto ? { id, modello: p.modello } : null;
   return { id, modello: id === 'gemini' ? p.scritto || p.modello : NVIDIA[q] };
 }
+/** Il modello che nelle prove ha fatto meglio un certo lavoro. Se non c'è più, la preferenza si toglie da sola; se Ollama è solo spento, aspetta. */
+export async function preferito(per, serve = {}) {
+  const x = cfg.cervello.preferiti?.[per]; if (!x?.rif) return null; const [id, modello] = divide(x.rif), p = cfg.provider[id]; let c = !!p;
+  if (c && id === 'ollama') { const l = await locali(); if (!l.length) return null; c = l.some(m => m.nome === modello); } else if (c) c = id === 'gemini' ? [p.scritto, p.modello].includes(modello) : id === 'nvidia' ? Object.values(NVIDIA).includes(modello) : p.modello === modello;
+  if (!c) { delete cfg.cervello.preferiti[per]; salva(); return null; }
+  return id !== 'ollama' && (serve.soloPC || p.tipo !== 'openai' && !p.chiave || id === 'nvidia' && (!p.chiave || p.auto === false)) ? null : { id, modello };
+}
 /**
  * Sceglie un modello tra quelli presenti. "grande" pensa meglio, "cerca" è svelto con gli strumenti, "veloce" resta sul PC.
  * `serve`: visione, formato (risposta in JSON), soloPC (il testo non deve uscire), parte (lavoro del cervello, uno tra tanti insieme).
+ * `per`: la parte o il modulo che lavora; se dalle prove risulta che un modello fa meglio proprio quel lavoro, passa davanti agli altri. Un modello scelto da te non arriva fin qui.
  * `provati`: servizi e modelli da saltare perché hanno già fallito questo stesso lavoro.
  */
 export async function scegli(rif, stile = 'veloce', serve = {}, provati = new Set()) {
@@ -73,6 +81,7 @@ export async function scegli(rif, stile = 'veloce', serve = {}, provati = new Se
   if (rif && rif !== 'auto') { const [id, modello] = divide(rif), s = { id, modello }; if (cfg.provider[id] && !scartato(s) && !(ferma(id) && cfg.cervello.riserve !== false)) return con(s, { mano: true }); }
   const ordine = serve.soloPC ? ['ollama'] : ORDINI[serve.visione && stile !== 'coordina' ? 'visione' : stile] || ORDINI.veloce, l = [];
   for (const v of ordine) { const s = await candidato(v, stile, serve); if (s && !scartato(s)) l.push(s); }
+  const suo = serve.per && !serve.visione && !serve.formato && await preferito(serve.per, serve); if (suo && !scartato(suo)) l.unshift(suo);
   let s = l.find(x => !ferma(x.id)) || l[0];
   // Posti di Gemini tutti occupati, o minuto quasi finito: tocca all'altro servizio online. Se non c'è, un posto si libera in pochi secondi e conviene aspettarlo:
   // il PC ne impiega decine. Il minuto invece è lungo: continua l'altro modello di Gemini, poi il PC.

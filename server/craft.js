@@ -3,7 +3,7 @@ import { Tr } from './lingua.js';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { cfg, pulisci } from './config.js'; import { WIN } from './casa.js'; import { espandi, reale, sensibile } from './regole.js';
+import { cfg, pulisci } from './config.js'; import { WIN } from './casa.js'; import { espandi, reale, sensibile } from './regole.js'; import { impara } from './craft/formati.js';
 const radici = (l, s) => ['mcp', '--automation-read-root', l, '--automation-write-root', s], senza = (l, s) => [...radici(l, s), '--headless'], nudo = () => ['mcp'];
 /** Chi accetta due cartelle legge dalla casa dell'utente e scrive solo in quella di lavoro. Per gli altri i percorsi li controlla OpenFriday. */
 export const APP = {
@@ -22,9 +22,20 @@ export function installate() {
   for (const id of Object.keys(APP)) for (const c of d) { const f = [...new Set([path.join(c, id + '-cli' + (WIN ? '.exe' : '')), ...(process.env.OPENFRIDAY_CRAFT_DA ? [path.join(c, id + '-cli.mjs')] : [])])].find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } }); if (f) { trovate.set(id, f); break; } }
   return trovate;
 }
-export const dimentica = () => { trovate = null; };
+export const dimentica = () => { trovate = null; finestre.clear(); };
+/** Il programma con la finestra, quello che apre l'utente: serve solo a "Apri in …". */
+const finestre = new Map();
+export function finestra(app) { if (!APP[app]) return null; if (finestre.has(app)) return finestre.get(app); const f = DOVE().flatMap(d => [path.join(d, app + (WIN ? '.exe' : '')), ...(process.env.OPENFRIDAY_CRAFT_DA ? [path.join(d, app + '.mjs')] : [])]).find(x => { try { return fs.statSync(x).isFile(); } catch { return false; } }) || null; finestre.set(app, f); return f; }
 export const pronte = () => cfg.craft.attivo ? [...installate().keys()].filter(id => !cfg.craft.spente.includes(id)) : [];
-export const stato = () => ({ attivo: cfg.craft.attivo, app: [...installate().keys()].map(id => ({ id, nome: APP[id][0], che: APP[id][1], accesa: !cfg.craft.spente.includes(id), aperta: [...vive.values()].some(v => v.app === id) })) });
+export const stato = () => ({ attivo: cfg.craft.attivo, app: [...installate().keys()].map(id => ({ id, nome: APP[id][0], che: APP[id][1], accesa: !cfg.craft.spente.includes(id), aperta: [...vive.values()].some(v => v.app === id), finestra: !!finestra(id) })), salute: { ...salute } });
+/** Com'è andata l'ultima volta che si è chiesto qualcosa a un'app: se nel Launcher gli agenti sono spenti lo si dice una volta sola e con parole chiare. */
+const salute = { risponde: null, spento: false, testo: '', quando: 0 };
+const SPENTO = /AI agents|agents? (?:are|is) (?:off|disabled|not allowed)|let ai agents/i;
+/** L'interruttore è dell'utente: si spiega dov'è, non si tocca mai. */
+export const DOVE_SI_ACCENDE = () => Tr('Le app Craft non accettano richieste da Friday, perché nel programma ArtCraft Launcher questa possibilità è spenta. Per accenderla apri ArtCraft Launcher, entra in Settings, poi AI agents, e attiva "Let AI agents use Craft apps". Poi riprova: questa scelta è tua, io non la cambio.');
+const segnaSalute = (ok, testo = '') => { const spento = !ok && SPENTO.test(testo); if (!ok && !spento) return; Object.assign(salute, { risponde: ok, spento, testo: spento ? DOVE_SI_ACCENDE() : '', quando: Date.now() }); };
+/** Prova una delle app per sapere se rispondono, e la richiude. */
+export async function prova() { const id = ['photocraft', 'pdfcraft', 'wordcraft', ...pronte()].find(x => pronte().includes(x)); if (!id) return { ...salute }; try { await sessione(id, 'prova'); } catch (e) { if (!salute.spento) return { ...salute, risponde: false, testo: e.message }; } finally { chiudiConv('prova'); } return { ...salute }; }
 export function imposta(d) { if (typeof d.attivo === 'boolean') cfg.craft.attivo = d.attivo; if (d.app && APP[d.app]) cfg.craft.spente = d.accesa === false ? [...new Set([...cfg.craft.spente, d.app])] : cfg.craft.spente.filter(x => x !== d.app); dimentica(); for (const v of [...vive.values()]) if (!pronte().includes(v.app)) chiudi(v); return stato(); }
 /** "photoshop" e "Photo Craft" sono modi di dire la stessa app. */
 const ALTRI = { photoshop: 'photocraft', gimp: 'photocraft', illustrator: 'vectorcraft', inkscape: 'vectorcraft', lightroom: 'lightcraft', figma: 'figcraft', indesign: 'designcraft', premiere: 'filmcraft', aftereffects: 'effectcraft', word: 'wordcraft', excel: 'gridcraft', powerpoint: 'deckcraft', acrobat: 'pdfcraft', outlook: 'mailcraft', onenote: 'notecraft', fusion: 'solidcraft', autocad: 'cadcraft', craftanything: 'craft-anything' };
@@ -33,6 +44,8 @@ export function quale(nome) { const n = String(nome || '').toLowerCase().replace
 function chiudi(v) { clearTimeout(v.sonno); if (vive.get(v.k) === v) vive.delete(v.k); v.client?.close().catch(() => {}); }
 export const ferma = () => { for (const v of [...vive.values()]) chiudi(v); };
 export const chiudiConv = conv => { for (const v of [...vive.values()]) if (v.conv === conv) chiudi(v); };
+/** C'è ancora un documento aperto lì? */
+export const viva = (app, conv = '') => vive.has(`${app}|${conv}`);
 const desta = v => { clearTimeout(v.sonno); v.usata = Date.now(); v.sonno = setTimeout(() => chiudi(v), RIPOSO); v.sonno.unref?.(); return v; };
 /** Il documento aperto vive nel programma: finché la conversazione continua si riusa lo stesso. */
 export async function sessione(app, conv = '') {
@@ -42,8 +55,8 @@ export async function sessione(app, conv = '') {
     fs.mkdirSync(cfg.cartella, { recursive: true }); const f = installate().get(app), arg = APP[app][2](os.homedir(), reale(cfg.cartella)), js = f.endsWith('.mjs'); let detto = '';
     const tr = new StdioClientTransport({ command: js ? process.execPath : f, args: js ? [f, ...arg] : arg, cwd: cfg.cartella, env: { ...getDefaultEnvironment(), ...(js ? { ELECTRON_RUN_AS_NODE: '1' } : {}) }, stderr: 'pipe' }); tr.stderr?.on('data', d => { detto = (detto + d).slice(-600); });
     v.client = new Client({ name: 'OpenFriday', version: '3' }); v.client.onclose = () => { if (vive.get(k) === v) { clearTimeout(v.sonno); vive.delete(k); } };
-    try { await v.client.connect(tr, { timeout: 30000 }); v.strumenti = []; for (let da; ;) { const r = await v.client.listTools(da ? { cursor: da } : undefined, { timeout: 20000 }); v.strumenti.push(...r.tools); if (!(da = r.nextCursor) || v.strumenti.length > 1000) break; } v.guida = v.client.getInstructions() || ''; }
-    catch (e) { chiudi(v); throw new Error(Tr`${APP[app][0]} non parte: ${pulisci(detto.trim() || e.message).slice(0, 300)}`); }
+    try { await v.client.connect(tr, { timeout: 30000 }); v.strumenti = []; for (let da; ;) { const r = await v.client.listTools(da ? { cursor: da } : undefined, { timeout: 20000 }); v.strumenti.push(...r.tools); if (!(da = r.nextCursor) || v.strumenti.length > 1000) break; } v.guida = v.client.getInstructions() || ''; impara(app, v.strumenti); segnaSalute(true); }
+    catch (e) { chiudi(v); const t = `${detto} ${e.message}`; segnaSalute(false, t); throw new Error(SPENTO.test(t) ? DOVE_SI_ACCENDE() : Tr`${APP[app][0]} non parte: ${pulisci(detto.trim() || e.message).slice(0, 300)}`); }
   })(); await v.pronta; return desta(v);
 }
 
@@ -80,15 +93,15 @@ export function percorsi(a) {
 export const argomenti = x => { if (x && typeof x === 'object') return x; const t = String(x ?? '').trim(); if (!t) return {}; try { const j = JSON.parse(t); if (j && typeof j === 'object') return j; } catch {} throw new Error(Tr`Gli argomenti non sono JSON valido: ${t.slice(0, 120)}`); };
 /** Le app non sanno che cos'è "~", e un nome da solo per qualcuna sta in una cartella e per qualcuna in un'altra: il percorso si scrive per intero. */
 const intero = (x, k = '') => typeof x === 'string' ? /^~[\\/]/.test(x) ? espandi(x) : nomeFile(k, x) && /^(?![a-z]{2,}:)[^\n{}<>|]{1,209}$/i.test(x) && !path.isAbsolute(x) ? path.resolve(reale(cfg.cartella), x) : x : Array.isArray(x) ? x.map(y => intero(y, k)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([n, v]) => [n, intero(v, n)])) : x;
-export async function usa(app, passi, { conv, segnale, prima } = {}) {
+export async function usa(app, passi, { conv, segnale, prima, tempo = 5 * 60e3 } = {}) {
   const v = await sessione(app, conv), righe = [], images = [], file = new Set(), inizio = Date.now() - 1500; let rotto = null, fatti = 0;
   for (const [i, x] of passi.entries()) {
     fatti = i + 1; const nome = String(x.strumento || x.tool || x.name || '').trim(), t = v.strumenti.find(t => t.name === nome) || v.strumenti.find(t => t.name.toLowerCase() === nome.toLowerCase().replace(/[.\s-]/g, '_')); let a = argomenti(x.argomenti ?? x.arguments), n = t?.name;
     if (!t) { const c = (await comandi(v)).find(c => c.id === nome), e = c && v.strumenti.find(y => /^(command_run|run_command|execute|execute_command|call_command|command_execute)$/.test(y.name)); // ha usato il nome del comando come strumento: il senso è uno solo
       if (!e) { rotto = Tr`${APP[app][0]} non ha uno strumento "${nome}". Cercalo con craft_cerca`; righe.push(`${i + 1}. ${rotto}`); break; } const p = Object.keys(e.inputSchema?.properties || {}), kId = p.find(k => /^(id|command|name)$/.test(k)) || p[0], kP = p.find(k => /^(params|args|arguments|input)$/.test(k)) || 'params'; a = { [kId]: nome, [kP]: a }; n = e.name; }
     a = intero(a); const l = percorsi(a); for (const f of l) if (sensibile(f)) throw new Error(Tr`${f} riguarda credenziali o dati privati: con le app Craft non si apre`); if (scrive({ strumento: nome, argomenti: a })) for (const f of l) await prima?.(f);
-    let r; try { desta(v); r = await v.client.callTool({ name: n, arguments: a }, undefined, { signal: segnale, timeout: 5 * 60e3, resetTimeoutOnProgress: true }); } catch (e) { if (segnale?.aborted) throw segnale.reason; r = { isError: true, content: [{ type: 'text', text: e.message }] }; }
-    const testo = (r.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n') || (r.structuredContent ? JSON.stringify(r.structuredContent) : ''), foto = (r.content || []).filter(c => c.type === 'image').map(c => ({ mime: c.mimeType, data: c.data })); images.push(...foto);
+    let r; try { desta(v); r = await v.client.callTool({ name: n, arguments: a }, undefined, { signal: segnale, timeout: tempo, resetTimeoutOnProgress: true }); } catch (e) { if (segnale?.aborted) throw segnale.reason; r = { isError: true, content: [{ type: 'text', text: e.message }] }; }
+    const testo = (r.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n') || (r.structuredContent ? JSON.stringify(r.structuredContent) : ''), foto = (r.content || []).filter(c => c.type === 'image').map(c => ({ mime: c.mimeType, data: c.data })); images.push(...foto); if (r.isError && SPENTO.test(testo)) { segnaSalute(false, testo); chiudi(v); throw new Error(DOVE_SI_ACCENDE()); }
     righe.push(`${i + 1}. ${nome}: ${r.isError ? Tr('NON RIUSCITO') + ' — ' : ''}${pulisci(testo).slice(0, passi.length > 3 ? 1800 : 6000) || (foto.length ? Tr('immagine qui sotto') : 'ok')}`); for (const f of l) try { const s = fs.statSync(f); if (s.isFile() && s.mtimeMs >= inizio) file.add(f); } catch {}
     if (r.isError) { rotto = Tr`passo ${i + 1} non riuscito`; const s = v.strumenti.find(y => y.name === n)?.inputSchema; if (/argument|param|missing|invalid|unknown|expected|required/i.test(testo) && s) righe.push(`   ${Tr('argomenti')}: ${stretto(s.properties || {}, 1500)}${s.required?.length ? ` ${Tr('obbligatori')}: ${s.required.join(', ')}` : ''}`); break; }
   }

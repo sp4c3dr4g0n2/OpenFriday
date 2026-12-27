@@ -45,7 +45,8 @@ export function simili(f) {
 const IRREVERSIBILI = [
   [/(?<![-\w])rm\b|\bunlink\b|\bshred\b|\brmdir\b|-delete\b|\bwipefs\b/, Tr('cancella file senza passare dal cestino')],
   [/\bdd\b|\bmkfs|\bfdisk\b|\bparted\b|\bsgdisk\b|>\s*\/dev\/(sd|nvme|vd)/, Tr('scrive direttamente sui dischi')],
-  [/\bsudo\b|\bpkexec\b|\bsu\s|\bdoas\b/, Tr('usa i permessi di amministratore')],
+  // "su" è anche una parola italiana: "2 passi su 7" non diventa amministratore. Vale solo dove la shell si aspetta un comando.
+  [/\bsudo\b|\bpkexec\b|\bdoas\b|(?:^|[;&|(`{"']|\$\(|\b(?:then|do|else|exec|env|nohup|time|xargs|command|setsid|nice|if|while|!))\s*(?:\/(?:usr\/)?bin\/)?su["']?(?=\s*(?:$|[;&|)<>`])|\s+(?:-|root\b|[a-z_][\w-]*\s*(?:$|[;&|)<>`]|\s-c\b)))|-\w*c\s*["']\s*su\b|\/bin\/su\b|\bsu\s+(?:-c\b|-l\b|-\s|-$|--)/m, Tr('usa i permessi di amministratore')],
   [/\b(shutdown|reboot|poweroff|halt)\b|systemctl\s+(poweroff|reboot|disable|mask)/, Tr('spegne o disattiva parti del sistema')],
   [/git\s+(push|reset\s+--hard|clean|checkout\s+--|branch\s+-D|filter)/, Tr('modifica la storia o pubblica codice')],
   [/\b(curl|wget)\b[^|;&]*\|\s*(ba|z|da)?sh|\beval\b|base64\s+(-d|--decode)/, Tr('esegue codice scaricato o nascosto')],
@@ -97,6 +98,8 @@ export function valuta({ classe, percorso, comando, isolato }, giro) {
 const RIMEDIABILI = new Set([Tr('chiude programmi in esecuzione'), Tr('invia dati fuori dal PC')]);
 const libero = giro => cfg.autonomia === 'piena' && giro.origine !== 'telegram' && giro.origine !== 'discord';
 const attese = new Map();
+/** Le cartelle da coprire a un comando che gira isolato. */
+export const coperti = () => [...SENSIBILI, ...['.config/gh', '.claude', '.config/OpenFriday'].map(x => path.join(H, x))].filter(f => fs.existsSync(f));
 export const inAttesa = () => [...attese.values()].map(a => a.pubblico);
 export const firma = (nome, args) => nome + ':' + (args.comando ? String(args.comando).trim().split(/\s+/)[0] : args.percorso ? path.dirname(espandi(args.percorso)) : '*');
 

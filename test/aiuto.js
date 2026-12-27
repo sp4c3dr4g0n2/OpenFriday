@@ -10,10 +10,10 @@ const libera = async () => { for (;;) { const p = 12000 + Math.floor(Math.random
 // Il riordino della memoria parte da solo e interroga il modello: nelle prove che contano le richieste non deve capitare in mezzo.
 export async function avvia({ config = {}, env = {}, semina } = {}) {
   const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'friday-')), porta = await libera(), lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'lavoro-'));
-  fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: lavoro, remoto: { rete: false }, backup: { attivo: false }, memoria: { riordina: false }, ...config })); semina?.(casa);
+  fs.writeFileSync(path.join(casa, 'config.json'), JSON.stringify({ cartella: lavoro, remoto: { rete: false }, backup: { attivo: false }, memoria: { riordina: false }, ...config, /* la regia si prova a parte: qui divide il coordinatore */ cervello: { regia: false, ...config.cervello } })); semina?.(casa);
   const p = spawn(process.execPath, [fileURLToPath(new URL('../server/avvio.js', import.meta.url))], { env: { ...process.env, OPENFRIDAY_HOME: casa, OPENFRIDAY_PORTA: porta, OPENFRIDAY_MUTO: '1', OPENFRIDAY_BATTITO: '200', OPENFRIDAY_VECCHIO: path.join(casa, 'v1'), OPENFRIDAY_SKILL: 'http://127.0.0.1:1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const via = () => p.kill('SIGKILL'); process.on('exit', via); for (const g of ['SIGTERM', 'SIGINT']) process.once(g, () => process.exit(1));
-  let log = ''; p.stderr.on('data', d => log += d); await new Promise((ok, no) => { p.stdout.on('data', d => /pronto/.test(d) && ok()); p.on('exit', c => no(new Error('uscito ' + c + log))); });
+  let log = '', fuori = ''; p.stderr.on('data', d => log += d); await new Promise((ok, no) => { p.stdout.on('data', d => { fuori += d; if (/pronto/.test(d)) ok(); }); p.on('exit', c => no(new Error('uscito ' + c + log))); });
   const url = `http://127.0.0.1:${porta}`; let cookie = '';
   const grezzo = (n, d = {}, h = {}) => fetch(`${url}/api/${n}`, { method: 'POST', headers: { 'x-friday': '1', cookie, ...h }, body: JSON.stringify(d) });
   const api = async (n, d) => { const r = await (await grezzo(n, d)).json(); if (!r.ok) throw new Error(r.errore); return r.dati; };
@@ -22,7 +22,7 @@ export async function avvia({ config = {}, env = {}, semina } = {}) {
   ws.on('message', d => { const e = JSON.parse(d); eventi.push(e); for (const a of att) a(e); }); await new Promise(r => ws.on('open', r));
   const aspetta = (f, ms = 8000) => new Promise((ok, no) => { const g = eventi.find(f); if (g) return ok(g); const t = setTimeout(() => no(new Error('evento non arrivato; ultimi: ' + JSON.stringify(eventi.filter(e => e.tipo !== 'sistema').slice(-6)).slice(0, 900) + log)), ms), a = e => { if (f(e)) { clearTimeout(t); att.delete(a); ok(e); } }; att.add(a); });
   const chiedi = async (testo, extra = {}) => { const c = extra.conv ? { id: extra.conv } : await api('nuova', { agente: extra.agente }); const n = eventi.length; await api('parla', { ...extra, conv: c.id, testo }); await aspetta(e => eventi.indexOf(e) >= n && e.tipo === 'stato' && !e.padre && e.conv === c.id && ['fatto', 'errore', 'fermato'].includes(e.stato), extra.ms || 8000); const m = (await api('apri', { id: c.id })).messaggi; return { conv: c.id, testo: m.at(-1).ruolo === 'assistant' ? m.at(-1).testo : null, messaggi: m }; };
-  return { motore: p, casa, lavoro, url, api, grezzo, eventi, aspetta, chiedi, cookie: () => cookie, async chiudi() { process.off('exit', via); ws.close(); p.kill('SIGTERM'); await new Promise(r => p.on('exit', r)); for (const d of [casa, lavoro]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } };
+  return { motore: p, uscita: () => fuori + log, casa, lavoro, url, api, grezzo, eventi, aspetta, chiedi, cookie: () => cookie, async chiudi() { process.off('exit', via); ws.close(); p.kill('SIGTERM'); await new Promise(r => p.on('exit', r)); for (const d of [casa, lavoro]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } };
 }
 /** Ollama finto: "copione" riceve la richiesta e restituisce { testo, chiamate }. */
 export async function finto(copione, scheda = {}) {
@@ -40,7 +40,7 @@ export const conOllama = (f, extra = {}) => ({ ...extra, provider: { ollama: { u
 export async function gemini(copione) {
   const log = [], s = new WebSocketServer({ port: 0, host: '127.0.0.1' }); await new Promise(r => s.on('listening', r)); let n = 0;
   s.on('connection', (ws, q) => { const id = ++n; log.chiave = q.headers['x-goog-api-key']; ws.on('message', d => { const j = JSON.parse(d), manda = x => ws.send(Buffer.from(JSON.stringify(x))); log.push({ id, ...j }); if (j.setup) { const e = copione.setup?.(j.setup); return e ? ws.close(1007, e) : manda({ setupComplete: {} }); } copione.msg(j, manda, ws, id); }); });
-  return { url: `ws://127.0.0.1:${s.address().port}`, log, connessioni: () => n, chiudi: () => { for (const c of s.clients) c.terminate(); s.close(); } };
+  return { url: `ws://127.0.0.1:${s.address().port}`, log, connessioni: () => n, stacca: () => { for (const c of s.clients) c.terminate(); }, chiudi: () => { for (const c of s.clients) c.terminate(); s.close(); } };
 }
 export const dice = (m, t, uso = 100) => { for (const p of t.match(/.{1,8}/gs)) { m({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: 'AAAA' } }] } } }); m({ serverContent: { outputTranscription: { text: p } } }); } m({ serverContent: { generationComplete: true } }); m({ usageMetadata: { promptTokenCount: uso, responseTokenCount: 10, totalTokenCount: uso + 10 }, serverContent: { turnComplete: true, interactionStatus: 'IDLE' } }); };
 /** Un servizio compatibile OpenAI finto: come NVIDIA, risponde a più richieste insieme. */
