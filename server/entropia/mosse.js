@@ -1,6 +1,6 @@
 // Ciò che una prova può fare al cervello, detto in un elenco chiuso di mosse. Ognuna lascia traccia nella storia della mappa e si disfa al contrario.
 import { Tr } from '../lingua.js';
-import * as rete from '../rete.js'; import { cfg } from '../config.js'; import { piatto } from '../util.js';
+import * as rete from '../rete.js'; import { cfg } from '../config.js'; import { piatto } from '../util.js'; import { chi as mio } from '../turno.js';
 const S = d => ({ type: 'string', description: d });
 /** I pezzi da mostrare a un modello: chi lavora e, fra gli strumenti, quelli che c'entrano di più. */
 export function pezzi(testo, n = 14) { const l = rete.tutti(), vicini = new Set(testo ? rete.suggerisci(testo, n).map(x => x.id) : []); return l.filter(x => ['centro', 'parte', 'modulo'].includes(x.tipo) || vicini.has(x.id)); }
@@ -18,7 +18,7 @@ export async function esegui(l, io, perche) {
     else if (m.fa === 'scollega') { const a = trova(m.a), b = trova(m.b); if (!a || !b) throw new Error(Tr('non so quali pezzi')); if (rete.scollega(a, b, 'entropia', perche)) segna(Tr`Staccati ${n(a)} e ${n(b)}`, a, b); }
     else if (m.fa === 'crea_modulo') { const con = [...new Set([rete.CENTRO, ...(m.con || []).map(trova).filter(Boolean)])], tutti = con.length > 1 ? con : rete.suggerisci(m.testo).map(x => x.id), x = rete.crea({ nome: m.nome, compito: m.testo, con: tutti }, 'entropia', perche); segna(Tr`Nato il modulo ${x.nome}`, x.id, ...tutti); }
     else if (m.fa === 'istruzioni') { const a = trova(m.a), { valida } = await import('../migliora.js'), v = valida({ istruzioni: m.testo }, rete.modulo(a)?.istruzioni || ''); if (!rete.modulo(a) || !v) throw new Error(Tr('indicazioni non valide')); rete.ritocca(a, { istruzioni: v.testo }, 'entropia', perche); segna(Tr`Nuove indicazioni per ${n(a)}`, a); }
-    else if (m.fa === 'proponi_codice') { if (cfg.battito.evolvi === 'mai') throw new Error(Tr('le modifiche al codice sono spente')); if (String(m.testo || '').length < 40) throw new Error(Tr('proposta troppo corta')); const c = await import('../rinnovo/cantiere.js'); c.chiedi({ richiesta: m.testo, da: 'entropia', agente: cfg.agente }); const t = Tr('Chiesta una modifica al proprio codice: la scrive e la prova il cantiere'); fatte.push(t); io.passo(t, []); }
+    else if (m.fa === 'proponi_codice') { if (cfg.battito.evolvi === 'mai') throw new Error(Tr('le modifiche al codice sono spente')); if (String(m.testo || '').length < 40) throw new Error(Tr('proposta troppo corta')); const c = await import('../rinnovo/cantiere.js'); c.chiedi({ richiesta: m.testo, da: 'entropia', agente: mio() }); const t = Tr('Chiesta una modifica al proprio codice: la scrive e la prova il cantiere'); fatte.push(t); io.passo(t, []); }
   } catch (e) { if (io.segnale.aborted) { disfa({ storia }); throw e; } saltate.push(e.message); }
   return { fatte, saltate, pezzi: [...toccati], dato: storia.length ? { storia } : null };
 }

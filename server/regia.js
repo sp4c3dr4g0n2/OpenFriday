@@ -16,6 +16,8 @@ const bivio = () => Tr`Sei il regista di una rete di moduli. Decidi se la richie
 diretto è true soltanto per: saluti e chiacchiere; un comando immediato (aprire, mettere, spegnere, ricordare, un timer, una nota, un appuntamento, l'ora); domande su di te o sulla conversazione; una domanda a cui si risponde in una frase.
 diretto è false per tutto il resto: confronti, consigli, piani, viaggi, acquisti, problemi da capire, ricerche, testi lunghi, e ogni richiesta che contiene più di una cosa.
 Esempi: "Accendi la luce" → true. "Quanto è alto l'Etna?" → true. "Che portatile mi compro con 800 euro?" → false. "Scrivi un programma e trovami la documentazione" → false.`;
+/** L'esempio usa solo chi c'è davvero: nominare un modulo che manca confonde i modelli piccoli. */
+const esempio = chi => chi.some(r => r.id === 'critico') ? Tr`Esempio, "Che portatile mi compro con 800 euro per montare video?": ricerca trova i modelli e i prezzi di adesso; ricerca trova che cosa serve per montare video; ragione sceglie, dopo le prime due; critico cerca i difetti della scelta, dopo la terza.` : Tr`Esempio, "Che portatile mi compro con 800 euro per montare video?": ricerca trova i modelli e i prezzi di adesso; ricerca trova che cosa serve per montare video; ragione sceglie e dice i difetti della scelta, dopo le prime due.`;
 const sistema = (chi, n) => Tr`Sei il regista di una rete di moduli. Non rispondi all'utente: decidi chi lavora e a che cosa. Poi un altro compone la risposta con ciò che gli arriva.
 Moduli disponibili:
 ${chi.map(r => `- ${r.id} — ${r.nome}: ${r.compito}${attrezzi(r.id)}`).join('\n')}
@@ -26,7 +28,7 @@ Come si divide:
 - Un modulo con un nome suo è nato per un lavoro preciso: se la richiesta lo tocca, dagli la sua parte.
 - Ogni compito contiene tutto: dati, date, vincoli, e che cosa deve consegnare. Riporta dalla conversazione ciò che serve.
 - Un programma e i suoi test sono una parte sola.
-Esempio, "Che portatile mi compro con 800 euro per montare video?": ricerca trova i modelli e i prezzi di adesso; ricerca trova che cosa serve per montare video; ragione sceglie, dopo le prime due; critico cerca i difetti della scelta, dopo la terza.`;
+${esempio(chi)}`;
 
 /** Il piano di una richiesta, oppure null se conviene rispondere e basta. Se il regista non risponde in tempo si va avanti come prima. */
 export async function dividi(testo, { prima = [], segnale } = {}) {

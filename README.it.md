@@ -131,12 +131,14 @@ Quando non usi Friday per dieci minuti, lei prova cose nuove da sola: nuovi coll
 
 ## La mappa e i moduli
 
-Il cervello è una mappa: un pallino per ogni cosa che Friday sa usare, un filo per ogni collegamento. Al centro c'è Friday, intorno le sei parti, più fuori strumenti, skill e moduli. Non è solo un disegno: una parte può usare uno strumento solo se tra i due c'è un filo, e due parti si fanno domande solo se sono collegate.
+Il cervello è una mappa: un pallino per ogni modulo, un filo per ogni collegamento. **Ogni agente ha la sua**: ciò che Jarvis aggiunge, collega o impara non tocca Friday. Al centro c'è l'agente, intorno i quattro moduli di base: ragionamento, ricerca, codice e memoria. Strumenti, skill e moduli nuovi compaiono quando li usa o li colleghi. Non è solo un disegno: una parte può usare uno strumento solo se tra i due c'è un filo, e due parti si fanno domande solo se sono collegate.
 
 - **Si cambia trascinando** da un pallino a un altro. Premendo un filo lo tagli o lo blocchi: un filo bloccato non lo tocca nessuno, nemmeno Esplora. Premendo un pallino vedi che cosa fa, con chi lavora e com'è andata finora.
 - **La cambiano in tre**: tu, Friday quando glielo chiedi, Esplora quando prova. I fili che servono si rinforzano, quelli che non servono si assottigliano. Un filo tolto da te non torna da solo.
 - **Un modulo** è una parte del cervello nata per un lavoro preciso, con il suo compito, il suo modello e i suoi strumenti. Si crea dalla mappa, da Ctrl+K o in chat: "crea un modulo che controlla i conti". Poi lo chiami per nome, "chiedilo a Prisma", oppure Friday lo usa da sola quando il lavoro è il suo.
+- **Critico e Visione** lavorano dietro le quinte: rileggere una risposta e guardare un'immagine funzionano sempre. Se li vuoi nella mappa sono già pronti in "Nuovo modulo".
 - **Ogni cambiamento si annulla** dall'elenco, che dice chi l'ha fatto e perché.
+- **Torna alla base**, nella scheda Entropia, toglie tutto ciò che si è aggiunto e lascia i quattro moduli: per un agente solo o per tutti. La rete di prima resta da parte e si riprende da lì, fino alle ultime cinque.
 
 ## Impara dalle tue correzioni
 

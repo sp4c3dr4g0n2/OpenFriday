@@ -8,7 +8,7 @@ import agenda from './agenda.js';
 import libreria from './libreria.js'; import ricerca from './ricerca.js';
 import rinnovo from './rinnovo.js'; import navigatore from './navigatore.js';
 import casa from './casa.js'; import crea from './crea.js'; import ologrammi from './ologrammi.js';
-import ascolto from './ascolto.js'; import craft from './craft.js'; import google from './google.js'; import mappa from './rete.js'; import entropia from './entropia.js'; import * as rete from '../rete.js';
+import ascolto from './ascolto.js'; import craft from './craft.js'; import google from './google.js'; import mappa from './rete.js'; import entropia from './entropia.js'; import * as rete from '../rete.js'; import { per } from '../turno.js';
 import { riservato } from '../rinnovo/riserbo.js';
 import * as mcp from '../mcp.js';
 import { valuta, chiediConsenso, simili, distanza } from '../regole.js';
@@ -41,7 +41,9 @@ export function recupera(testo, l) {
   return { chiamate, testo: t.replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g, '').replace(/<function=[\s\S]*?(<\/function>|$)/g, '').replace(/<\/?(tool_call|function)>/g, '').trim() };
 }
 const vicini = (nome, l) => { const p = parti(nome); return l.filter(t => parti(t.name).some(y => p.some(z => z.length > 3 && (y.includes(z) || z.includes(y) && y.length > 3 || distanza(y, z) <= 1)))).slice(0, 4).map(t => t.name); };
-export async function esegui(giro, chiamata, disponibili) {
+/** Uno strumento lavora per l'agente che l'ha chiamato, anche a voce, dove la chiamata arriva da un collegamento e non dal suo giro. */
+export const esegui = (giro, chiamata, disponibili) => per(giro.agente, () => esegui_(giro, chiamata, disponibili));
+async function esegui_(giro, chiamata, disponibili) {
   const t = disponibili.find(x => x.name === chiamata.name), a = t && visti.has(t) ? raddrizza(t, chiamata.args || {}) : chiamata.args || {}, id = chiamata.id, inizio = Date.now();
   const dati = { id, giro: giro.id, conv: giro.conv, agente: giro.agente, nodo: giro.nodo, parte: giro.parte, nome: chiamata.name };
   emetti('strumento', { ...dati, args: breve(a), che: racconta(chiamata.name, t?.dice ? { ...a, _che: t.dice(giro, a) } : a) });

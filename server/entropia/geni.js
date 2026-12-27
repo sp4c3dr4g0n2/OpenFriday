@@ -23,6 +23,8 @@ function metti(g, { chi, perche, da }) { p("UPDATE entropia_geni SET stato='supe
 export function cambia(d, chi = 'utente', perche) { const a = attuale(), n = { ...a.geni, ...d, pesi: { ...a.geni.pesi, ...d.pesi } }, toccate = [...Object.keys(d).filter(k => REGOLE[k] && +d[k] !== a.geni[k]), ...Object.keys(d.pesi || {}).map(k => 'peso:' + k)]; if (!toccate.length) return a.id; if (chi === 'utente') { cfg.entropia.ferme = [...new Set([...cfg.entropia.ferme, ...toccate])]; salva(); } return metti(n, { chi, perche: perche || Tr`Cambiate a mano: ${toccate.map(nomeDi).join(', ')}`, da: a.id }); }
 export const libera = k => { cfg.entropia.ferme = k ? cfg.entropia.ferme.filter(x => x !== k) : []; salva(); emetti('entropia', { fase: 'geni' }); };
 export const riparti = () => { libera(); return metti({}, { chi: 'utente', perche: Tr('Tornate alle regole di partenza') }); };
+/** Tornando alla base le regole che ha cambiato da sola ripartono; quelle che hai fissato tu restano dove le hai messe. */
+export const daCapo = () => { const a = attuale(), f = cfg.entropia.ferme; return metti({ ...Object.fromEntries(Object.keys(REGOLE).filter(k => f.includes(k)).map(k => [k, a.geni[k]])), pesi: Object.fromEntries(Object.entries(a.geni.pesi).filter(([k]) => f.includes('peso:' + k))) }, { chi: 'utente', perche: Tr('Tornate alla base') }); };
 let nomi = {}; export const conosci = l => { nomi = l; }; const nomeDi = k => k.startsWith('peso:') ? Tr`quanto prova "${nomi[k.slice(5)] || k.slice(5)}"` : REGOLE[k]?.[0].toLowerCase() || k;
 
 /** Una mutazione: chi ha reso di più pesa un po' di più, e una o due regole si spostano a caso. */

@@ -39,7 +39,7 @@ export function creaScena(canvas, { suRegione, suGruppo, suImpegno, suObiettivo,
   // Prese degli strumenti: si accendono quando il gruppo viene usato davvero.
   const prese = {}; GRUPPI.forEach(([id, nome], i) => { const a = Math.PI * (1.13 + 0.148 * i), p = new T.Vector3(Math.cos(a) * 2.0, Math.sin(a) * 1.72, 0.3), et = h('button.presa', { title: Tr('Strumenti: ') + nome, onclick: () => suGruppo(id) }, h('i'), nome); strato.append(et); prese[id] = { p, et, att: 0 }; });
   const regioni = {}; IDR.forEach((id, j) => { regioni[id] = { et: h('button.regione', {}, h('b'), h('span')), j, meta: 0, stato: '' }; }); // chi le mette sullo schermo è la mappa
-  const centro = h('button.centro', { onclick: () => suNucleo(), title: Tr('Apri o chiudi la mappa neurale. Le sette bobine sono le sue parti: si accendono quando lavorano'), 'aria-label': Tr('Apri o chiudi la mappa neurale') }); strato.append(centro);
+  const centro = h('button.centro', { onclick: () => suNucleo(), title: Tr('Apri o chiudi la mappa neurale. Le bobine sono le sue parti: si accendono quando lavorano'), 'aria-label': Tr('Apri o chiudi la mappa neurale') }); strato.append(centro);
   const scie = [], satelliti = new Map(); const matS = new T.MeshBasicMaterial({ color: '#fff' }), sfera = new T.SphereGeometry(0.028, 10, 8), otta = new T.OctahedronGeometry(0.085);
   function scia(da, a, { ok = true, dur = 1500 } = {}) {
     if (scie.length > 24) return; const m = da.clone().add(a).multiplyScalar(0.5); m.multiplyScalar(1.3).add(new T.Vector3(0, 0.28, 0.1)); const c = new T.QuadraticBezierCurve3(da, m, a), col = ok ? U.uC.value : new T.Color('#ff5a4d');
@@ -114,7 +114,7 @@ export function creaScena(canvas, { suRegione, suGruppo, suImpegno, suObiettivo,
     /** La mappa neurale: dati, comandi, chi si accende. */ mappa,
     livello(x) { livello = Math.max(livello, Math.min(1, x)); if (x > 0.02) desta(1500); }, misura(n, f) { const m = misure[n]; if (!m) return; if (nu.misura(n, f)) tocca(); m.et.textContent = `${LEG[n][0]} ${Math.round(m.meta * 100)}%`; },
     regione(id, st, modello) { const x = regioni[id]; if (!x) { if (st !== undefined) mappa.regione(id, accesa(st)); return tocca(); } // un modulo: si accende anche lui
-      if (st !== undefined) { x.stato = st; x.meta = accesa(st); x.et.dataset.stato = st; } if (modello !== undefined) x.pronta = modello !== Tr('nessun modello'); if (modello !== undefined && x.et.lastChild.textContent !== modello) { x.et.lastChild.textContent = modello; mappa.rimisura(id); } mappa.regione(id, x.meta); tocca(); },
+      if (st !== undefined) { x.stato = st; x.meta = accesa(st); x.et.dataset.stato = st; } if (modello !== undefined) x.pronta = modello !== Tr('nessun modello'); if (modello !== undefined && x.et.title !== modello) { x.et.title = modello; if (x.pronta) delete x.et.dataset.manca; else x.et.dataset.manca = modello; mappa.rimisura(id); } mappa.regione(id, x.meta); tocca(); },
     nomi(l) { for (const x of l) if (regioni[x.id]) regioni[x.id].et.firstChild.textContent = x.nome; }, spegni() { mappa.spegni(); for (const id of IDR) S.regione(id, ''); for (const x of Object.values(prese)) x.uso = 0; },
     segnale(da, a, ok) { if (cervello) mappa.scorri(da, a, ok); },
     strumento(g, su, nodo, nome) { if (nome) mappa.usa('strumento:' + nome, su, nodo || 'coordinatore'); const x = prese[g]; if (!x) return; x.uso = Math.max(0, (x.uso || 0) + (su ? 1 : -1)); x.att = 1; const c = zero; if (x.q && !cervello) su ? scia(c.clone(), x.q.clone(), { dur: 900 }) : scia(x.q.clone(), c.clone(), { dur: 900 }); },

@@ -19,7 +19,7 @@ import { personali } from './regole.js'; import { indoleDi } from './battito.js'
 import { comuni, correggiCitazioni } from './libreria.js';
 import { istruzioni as delProgetto } from './progetti.js'; import * as esperienza from './esperienza.js'; import { vuoleSchermata } from './consegna.js';
 import { catalogo, esegui, riconosci, recupera, chiuso } from './strumenti/index.js'; import * as ologrammi from './ologrammi.js'; import * as diretti from './diretti.js'; const fatti = async (...x) => (await import('./conosci.js')).fatti(...x);
-import * as rete from './rete.js'; import { dividi, consegna } from './regia.js'; import { strumentiCervello, istruzioniCervello, capo, rileggi, consulta, conviene, aggancia, fontiWeb, suCodice, confronta } from './cervello.js';
+import * as rete from './rete.js'; import { per } from './turno.js'; import { dividi, consegna } from './regia.js'; import { strumentiCervello, istruzioniCervello, capo, rileggi, consulta, conviene, aggancia, fontiWeb, suCodice, confronta } from './cervello.js';
 import { fermaPiani } from './parti.js'; import * as verb from './verbale.js'; import * as proto from './protocolli.js';
 import { collega, elenca, veri, attinenti } from './collegamenti.js'; import { inventati } from './controllo.js'; import * as filo from './filo.js';
 
@@ -220,7 +220,8 @@ export function sentinella() {
 }
 let lavori = 0; const RILETTURE = 5, META = 6, INSIEME = new Set(['cerca_web', 'leggi_pagina', 'leggi_file', 'elenca_cartella', 'cerca_file', 'cerca_memoria', 'cerca_libreria']);
 /** Ogni lavoro tiene aperta la sua sessione con il modello finché dura: rifarla a ogni passo costa tempo e, con Gemini, il limite del minuto. */
-export async function ciclo(giro, o) {
+export const ciclo = (giro, o) => per(giro.agente, () => ciclo_(giro, o));
+async function ciclo_(giro, o) {
   const sessione = o.sessione || `lavoro:${++lavori}`; try { return await gira(giro, { ...o, sessione }); } catch (e) { lascia(sessione); throw e; } finally { if (!o.sessione) lascia(sessione); }
 }
 /** Ciclo modello ↔ strumenti. Restituisce il testo completo. */
@@ -300,7 +301,8 @@ async function gira(giro, { scelta, system, messages, tools, onTesto, onAzzera, 
 const incipit = a => `${a.carattere} ${indoleDi(a.id) ? Tr`Come sei adesso, a parole tue: «${indoleDi(a.id)}» È solo il tuo colore: non cambia ciò che devi fare. ` : ''}${a.chiama ? Tr`Ogni tanto puoi chiamare l'utente "${a.chiama}", non a ogni frase.` : Tr('Non usare appellativi per l\'utente.')}`;
 /** Serve ai modelli locali con istruzioni proprie, che il carattere dell'agente non deve coprire. */
 const persona = a => ({ testo: incipit(a), voluto: a.modello });
-export function carattere(a, extra = '') {
+export const carattere = (a, extra = '') => per(a.id, () => carattere_(a, extra));
+function carattere_(a, extra) {
   return Tr`${incipit(a)}\n\n${REGOLE}${METODI[a.metodo] ? '\n' + METODI[a.metodo] : ''}\n\nPC: ${os.hostname()}, ${WIN ? 'Windows (PowerShell)' : 'Linux'}, utente ${os.userInfo().username}. Cartella di lavoro: ${cfg.cartella}. File e cartelle nominati senza percorso stanno lì.${Object.entries(personali()).map(([n, p], i) => `${i ? ',' : Tr(' Cartelle dell\'utente:')} ${n} = ${p}`).join('')}`
     + dove() + skill.elenco() + rete.inserto(catalogo().map(t => t.name)) + extra;
 }
@@ -320,13 +322,14 @@ export const contatta = (altri, permesso = () => true) => ({
   async esegui({ agente: id, messaggio }, giro) {
     const a = altri.find(x => x.id === id); if (!a || !permesso(a)) throw new Error(Tr('L\'utente non ha chiesto di contattare questo agente')); const g = new Giro({ conv: giro.conv, agente: a.id, origine: giro.origine, segnale: giro.segnale, padre: giro, nodo: 'agente:' + a.id });
     emetti('contatto', { da: giro.agente, a: a.id, conv: giro.conv, giro: g.id, testo: messaggio.slice(0, 300) });
-    const m = mem.perTurno(a.id, messaggio), e = esperienza.perTurno(a.id, messaggio), r = await ciclo(g, { scelta: await scegli(a.modello, 'coordina'), voce: a.voce, liberta: a.liberta, persona: persona(a), system: carattere(a, Tr`\n\nTi scrive ${trova(giro.agente).nome}, un altro agente, per conto dell'utente.`), messages: [{ role: 'user', content: conMemoria(messaggio, m, e) }], tools: LIBERI(), passi: 14 });
+    const m = mem.perTurno(a.id, messaggio), e = esperienza.perTurno(a.id, messaggio), r = await ciclo(g, { scelta: await scegli(a.modello, 'coordina'), voce: a.voce, liberta: a.liberta, persona: persona(a), system: carattere(a, Tr`\n\nTi scrive ${trova(giro.agente).nome}, un altro agente, per conto dell'utente.`), messages: [{ role: 'user', content: conMemoria(messaggio, m, e) }], tools: per(a.id, LIBERI), passi: 14 });
     emetti('contatto.fine', { da: a.id, a: giro.agente, conv: giro.conv, giro: g.id, testo: r.testo.slice(0, 300) }); return `${a.nome} risponde:\n${r.testo}`;
   },
 });
 export const conMemoria = (t, m, e = []) => esperienza.inserto(e) + (m.length ? `<ricordi>\n${m.map(x => '- ' + x.testo).join('\n')}\n</ricordi>\n` : '') + `<ora>${new Date().toLocaleString(LOC, { dateStyle: 'full', timeStyle: 'short' })}</ora>\n${t}`;
 
-export function strumentiPer(giro, testo, modo) {
+export const strumentiPer = (giro, testo, modo) => per(giro.agente, () => strumentiPer_(giro, testo, modo));
+function strumentiPer_(giro, testo, modo) {
   const altri = nominati(testo, giro.agente);
   return [...LIBERI().filter(t => !chiuso(giro, t)), SUB, ...(altri.length ? [contatta(altri)] : []), ...(modo !== 'singolo' || rete.nominati(testo).length ? strumentiCervello() : [])];
 }
@@ -350,7 +353,8 @@ function raccolto(g, testo) {
 }
 /** Da dove arrivano i lavori che nessuno ha chiesto adesso. */
 const DA_SOLE = new Set(['agenda', 'automazione', 'battito', 'briefing', 'obiettivo', 'riflessione']);
-export async function parla({ conv: id, testo, images = [], documenti = [], origine = 'app', cervello, senzaStoria = false, nota = '', contorno = '', su, esterno = false, ospite = false, estraneo = false, strumenti, aggiunti = [], senza, controlla, brio = 0, suGiro, detto = testo }) {
+export const parla = d => per(conv.leggi(d.conv)?.agente, () => parla_(d));
+async function parla_({ conv: id, testo, images = [], documenti = [], origine = 'app', cervello, senzaStoria = false, nota = '', contorno = '', su, esterno = false, ospite = false, estraneo = false, strumenti, aggiunti = [], senza, controlla, brio = 0, suGiro, detto = testo }) {
   if (cfg.fermo && DA_SOLE.has(origine)) throw new Error(Tr('È tutto fermo finché non premi Riparti'));
   const c = conv.leggi(id); if (!c) throw new Error(Tr('Conversazione inesistente')); if (attivi.has(id)) throw new Error(Tr('Sto ancora rispondendo in questa conversazione'));
   const modo = cervello === true ? 'sempre' : cervello === false ? 'singolo' : ['singolo', 'auto', 'sempre'].includes(cervello) ? cervello : cfg.cervello.modo;

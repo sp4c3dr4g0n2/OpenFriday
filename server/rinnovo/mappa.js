@@ -26,7 +26,7 @@ export const PRIMA = {
   'skill.js': ['skill', 'rete'], 'skill-base.js': ['skill'], 'impara.js': ['skill'], 'procedure.js': ['ponte'], 'occhi.js': ['occhi', 'schermi'], 'migliora.js': ['migliora'], 'esperienza.js': ['esperienza'], 'abitudini.js': ['abitudini'],
   'strumenti/file.js': ['motore', 'robustezza'], 'strumenti/base.js': ['motore'], 'strumenti/agenda.js': ['agenda'], 'sistema.js': ['motore'], 'tempo.js': ['agenda'], 'diagnosi.js': ['diagnosi'],
   'markdown.js': ['documenti'], 'crea/pagina.js': ['documenti'], 'crea/word.js': ['documenti'], 'crea/slide.js': ['documenti'], 'crea/fogli.js': ['documenti'], 'strumenti/crea.js': ['documenti'], 'solidi.js': ['ologrammi'], 'strumenti/ologrammi.js': ['ologrammi'],
-  'entropia/mappa.js': ['entropia'], 'entropia/mondo.js': ['entropia'], 'entropia/mente.js': ['mente'], 'craft/pratica.js': ['craft'],
+  'entropia/mappa.js': ['entropia'], 'entropia/mondo.js': ['entropia'], 'entropia/mente.js': ['entropia', 'migliora'], 'craft/pratica.js': ['craft'],
 };
 /** Dopo un cambio: ciò che altri moduli avevano agganciato alla versione di prima passa a quella nuova. */
 export const RIAGGANCIA = {

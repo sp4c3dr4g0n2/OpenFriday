@@ -3,7 +3,7 @@ import { Tr } from './lingua.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { CASA } from './config.js'; import { dati } from './passaggio.js';
+import { CASA } from './config.js'; import { dati } from './passaggio.js'; import { chi } from './turno.js';
 
 export const db = new DatabaseSync(path.join(CASA, 'friday.db'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=4000;
@@ -24,6 +24,7 @@ dati(db);
 
 try { db.exec('ALTER TABLE conversazioni ADD COLUMN fissata INTEGER DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE conversazioni ADD COLUMN progetto INTEGER'); } catch {}
+for (const t of ['lezioni', 'migliorie']) try { db.exec(`ALTER TABLE ${t} ADD COLUMN agente TEXT`); } catch {} // ognuno impara dai suoi errori
 for (const c of ['parole TEXT', 'tipo TEXT', 'conv TEXT', 'msg INTEGER', 'stato TEXT', 'usata INTEGER', 'volte INTEGER DEFAULT 0']) try { db.exec('ALTER TABLE memorie ADD COLUMN ' + c); } catch {}
 // L'indice nuovo comprende le parole vicine; quello di prima resta, così una versione precedente può riaprire gli stessi dati.
 if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='memorie_p'").get()) db.exec(`CREATE VIRTUAL TABLE memorie_p USING fts5(testo, parole, content='memorie', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
@@ -83,25 +84,26 @@ export const mem = {
 };
 /** Che cosa ha fatto ogni parte del cervello per una risposta: serve a riaprirla e a rifarne una sola. */
 export const piani = {
-  recenti: n => p('SELECT dati FROM piani ORDER BY msg DESC LIMIT ?').all(n).map(r => JSON.parse(r.dati)),
+  /** Con un agente, solo i suoi. */
+  recenti: (n, agente) => (agente ? p("SELECT dati FROM piani WHERE json_extract(dati,'$.agente')=? ORDER BY msg DESC LIMIT ?").all(agente, n) : p('SELECT dati FROM piani ORDER BY msg DESC LIMIT ?').all(n)).map(r => JSON.parse(r.dati)),
   salva: (msg, d) => p('INSERT INTO piani(msg,dati) VALUES(?,?) ON CONFLICT(msg) DO UPDATE SET dati=excluded.dati').run(msg, JSON.stringify(d)),
   leggi: msg => { const r = p('SELECT dati FROM piani WHERE msg=?').get(msg); return r && JSON.parse(r.dati); },
 };
-/** Ciò che è andato storto e come si è risolto: da qui il cervello impara. */
+/** Ciò che è andato storto e come si è risolto: da qui il cervello impara, ogni agente dai suoi errori. */
 export const lezioni = {
-  aggiungi: (regione, { compito, problema, prima = '', dopo = '' }) => p('INSERT INTO lezioni(regione,compito,problema,prima,dopo,quando) VALUES(?,?,?,?,?,?)').run(regione, compito.slice(0, 6000), problema.slice(0, 600), prima.slice(0, 2500), dopo.slice(0, 2500), Date.now()),
-  nuove: regione => p('SELECT * FROM lezioni WHERE regione=? AND usata=0 ORDER BY id DESC LIMIT 12').all(regione), conta: () => Object.fromEntries(p('SELECT regione, COUNT(*) n FROM lezioni WHERE usata=0 GROUP BY regione').all().map(r => [r.regione, r.n])),
+  aggiungi: (regione, { compito, problema, prima = '', dopo = '' }) => p('INSERT INTO lezioni(agente,regione,compito,problema,prima,dopo,quando) VALUES(?,?,?,?,?,?,?)').run(chi(), regione, compito.slice(0, 6000), problema.slice(0, 600), prima.slice(0, 2500), dopo.slice(0, 2500), Date.now()),
+  nuove: regione => p('SELECT * FROM lezioni WHERE agente=? AND regione=? AND usata=0 ORDER BY id DESC LIMIT 12').all(chi(), regione), conta: () => Object.fromEntries(p('SELECT regione, COUNT(*) n FROM lezioni WHERE agente=? AND usata=0 GROUP BY regione').all(chi()).map(r => [r.regione, r.n])),
   usa: ids => { for (const i of ids) p('UPDATE lezioni SET usata=1 WHERE id=?').run(i); }, sfoltisci: () => p('DELETE FROM lezioni WHERE quando<?').run(Date.now() - 90 * 864e5),
 };
 export const migliorie = {
-  aggiungi: ({ regione, testo = '', prima = '', perche = '', prove = [], esito }) => p('INSERT INTO migliorie(regione,testo,prima,perche,prove,esito,quando) VALUES(?,?,?,?,?,?,?)').run(regione, testo, prima, perche, JSON.stringify(prove), esito, Date.now()),
-  ultime: n => p('SELECT * FROM migliorie ORDER BY id DESC LIMIT ?').all(n).map(r => ({ ...r, prove: JSON.parse(r.prove) })), ultima: r => p('SELECT * FROM migliorie WHERE regione=? ORDER BY id DESC LIMIT 1').get(r),
-  adottata: (r, testo) => p("SELECT * FROM migliorie WHERE regione=? AND testo=? AND esito='adottata' ORDER BY id DESC LIMIT 1").get(r, testo), segna: (id, esito) => p('UPDATE migliorie SET esito=? WHERE id=?').run(esito, id),
+  aggiungi: ({ regione, testo = '', prima = '', perche = '', prove = [], esito }) => p('INSERT INTO migliorie(agente,regione,testo,prima,perche,prove,esito,quando) VALUES(?,?,?,?,?,?,?,?)').run(chi(), regione, testo, prima, perche, JSON.stringify(prove), esito, Date.now()),
+  ultime: n => p('SELECT * FROM migliorie WHERE agente=? ORDER BY id DESC LIMIT ?').all(chi(), n).map(r => ({ ...r, prove: JSON.parse(r.prove) })), ultima: r => p('SELECT * FROM migliorie WHERE agente=? AND regione=? ORDER BY id DESC LIMIT 1').get(chi(), r),
+  adottata: (r, testo) => p("SELECT * FROM migliorie WHERE agente=? AND regione=? AND testo=? AND esito='adottata' ORDER BY id DESC LIMIT 1").get(chi(), r, testo), segna: (id, esito) => p('UPDATE migliorie SET esito=? WHERE id=?').run(esito, id),
 };
 export const lavori = {
   aggiungi: (agente, c, richiesta, passi, skill) => p('INSERT INTO lavori(agente,conv,richiesta,passi,quando,skill) VALUES(?,?,?,?,?,?)').run(agente, c, richiesta.slice(0, 2000), JSON.stringify(passi), Date.now(), skill || null),
   /** Quante volte è servita ogni skill. */
-  usoSkill: () => { const r = {}; for (const x of p('SELECT skill FROM lavori WHERE skill IS NOT NULL').all()) for (const i of x.skill.split(',')) r[i] = (r[i] || 0) + 1; return r; },
+  usoSkill: (agente, da = 0) => { const r = {}; for (const x of agente ? p('SELECT skill FROM lavori WHERE skill IS NOT NULL AND agente=? AND quando>=?').all(agente, da) : p('SELECT skill FROM lavori WHERE skill IS NOT NULL').all()) for (const i of x.skill.split(',')) r[i] = (r[i] || 0) + 1; return r; },
   recenti: (agente, n = 120) => p('SELECT * FROM lavori WHERE agente=? ORDER BY id DESC LIMIT ?').all(agente, n).map(r => ({ ...r, passi: JSON.parse(r.passi) })), sfoltisci: () => p('DELETE FROM lavori WHERE quando<?').run(Date.now() - 180 * 864e5),
 };
 export const copie = {

@@ -141,7 +141,7 @@ async function controllo(trova, mosse, f, compiti = [{ regione: 'ricerca', titol
     if (/regione "ricerca"/.test(s)) return u.role === 'tool' ? { testo: 'Il pedaggio è 60 euro (https://treni.example/orarii), cioè 2 × 30 = 61 euro. Vedi anche [la tabella](https://altro.example/mai-vista).' } : { chiamate: [['cerca_web', { domanda: 'pedaggio' }]] };
     if (/Hai già risposto/.test(s)) return mosse[usati] ? { chiamate: [mosse[usati]] } : { testo: 'fatto' };
     if (/regione "/.test(s)) return { testo: 'In tutto 155 euro.' }; return u.role === 'tool' ? { testo: TAB } : { chiamate: [['consulta_regioni', { compiti }]] };
-  }, (s, n) => f(s, viste, n), { config: { cervello: { revisione: true } } });
+  }, async (s, n) => { if (compiti.some(c => c.regione === 'critico')) await s.api('rete_collega', { a: 'coordinatore', b: 'critico' }); return f(s, viste, n); }, { config: { cervello: { revisione: true } } });
 }
 const finale = async (s, conv) => (await s.api('apri', { id: conv })).messaggi.at(-1), tabella = (euro, tot) => `| Voce | Costo |\n|---|---|\n| Pedaggio ${LINK} | ${euro} euro ${LINK} |\n| Benzina | 95 euro |\n\nPagherai ${tot} euro, di cui ${euro} euro di pedaggio (vedi Viamichelin).`;
 test('i dati li ricontrolla un altro modello dopo la risposta: se tornano non cambia nulla', () => controllo(null, [], async (s, viste, n) => {

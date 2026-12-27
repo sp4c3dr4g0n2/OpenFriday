@@ -72,7 +72,7 @@ function disordine(P, F, L0) {
 /** Da zero: Friday in mezzo, le parti attorno, ciò che usano dietro di loro. `gira` cambia da dove si comincia. */
 function daCapo(P, F, vicini, q, L0, gira = 0) {
   const lega = (a, b) => { const A = vicini.get(a), B = new Map(vicini.get(b).map(([v, f]) => [v.id, f])); let s = 0; for (const [v, f] of A) { if (v.id === b) s += f * 2; else if (v.id !== CENTRO && B.has(v.id)) s += Math.min(f, B.get(v.id)); } return s; };
-  const parti = girotondo(P.filter(p => p.tipo === 'parte'), lega), n = parti.length || 1; parti.forEach((p, i) => { const a = (i + 0.5 + gira * n) / n * 2 * Math.PI + (sorte(p.id, 1) - 0.5) * 0.3, k = 0.47 + (sorte(p.id, 2) - 0.5) * 0.12; p.x = Math.cos(a) * k * q.w / 2; p.y = Math.sin(a) * k * 1.12 * q.h / 2; });
+  const parti = girotondo(P.filter(p => p.tipo === 'parte'), lega), n = parti.length || 1; const pochi = P.length <= 9 && n >= 3; parti.forEach((p, i) => { const a = (i + 0.5 + (pochi ? 0 : gira * n)) / n * 2 * Math.PI + (sorte(p.id, 1) - 0.5) * (pochi ? 0.1 : 0.3), k = pochi ? 0.8 : 0.5 + (sorte(p.id, 2) - 0.5) * 0.1; p.x = Math.cos(a) * k * q.w / 2; p.y = Math.sin(a) * k * (pochi ? 0.95 : 1.12) * q.h / 2; if (pochi) p.casa = [p.x, p.y]; });
   // Prima i moduli, poi strumenti e skill: anche un modulo può avere i suoi.
   for (const genere of [p => p.tipo === 'modulo', () => true]) {
     const casa = new Map(); for (const p of P.filter(p => p.x === undefined && !p.sciolto && genere(p)).sort((a, b) => a.id < b.id ? -1 : 1)) { const v = vicini.get(p.id).filter(([x]) => x.id !== CENTRO && x.x !== undefined).sort((a, b) => b[1] - a[1])[0], k = v ? v[0].id : CENTRO; casa.has(k) ? casa.get(k).push(p) : casa.set(k, [p]); }
@@ -89,7 +89,7 @@ function forze(P, F, q, L0, giri, caldo) {
     for (const a of P) { a.vx = a.vy = 0; }
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j]; let dx = (a.x - b.x) * 0.72, dy = (a.y - b.y) * 1.2; const d2 = dx * dx + dy * dy + 9, m = L0 * L0 * 0.62 / d2; if (d2 > L0 * L0 * 9) continue; a.vx += dx * m; a.vy += dy * m; b.vx -= dx * m; b.vy -= dy * m; }
     for (const f of F) { const dx = f.b.x - f.a.x, dy = f.b.y - f.a.y, d = Math.hypot(dx, dy) + 1, k = (d - lungo(f) * L0) / d * (0.12 + f.f * 0.55); f.a.vx += dx * k; f.a.vy += dy * k; f.b.vx -= dx * k; f.b.vy -= dy * k; }
-    for (const a of P) { if (!pesoDi(a) || a.sciolto) continue; if (a.gia) { a.vx += (a.x0 - a.x) * 1.4; a.vy += (a.y0 - a.y) * 1.4; } const v = Math.hypot(a.vx, a.vy) + 0.01, m = Math.min(v * 0.2, passo) / v; a.x += a.vx * m; a.y += a.vy * m; dentro(a, sagoma(a), q); } }
+    for (const a of P) { if (!pesoDi(a) || a.sciolto) continue; if (a.gia) { a.vx += (a.x0 - a.x) * 1.4; a.vy += (a.y0 - a.y) * 1.4; } /* con pochi pezzi le parti stanno in cerchio, ordinate */ if (a.casa) { a.vx += (a.casa[0] - a.x) * 6; a.vy += (a.casa[1] - a.y) * 6; } const v = Math.hypot(a.vx, a.vy) + 0.01, m = Math.min(v * 0.2, passo) / v; a.x += a.vx * m; a.y += a.vy * m; dentro(a, sagoma(a), q); } }
 }
 /** Un posto libero per chi arriva: vicino a chi lo usa, dove non copre nessuno. */
 function buco(p, amici, messi, q, L0) {
@@ -117,8 +117,8 @@ export function pieghe(P, fili) {
 
 /* ---------- i nomi */
 const tocca = (a, b, m = 0) => a[0] < b[2] + m && b[0] < a[2] + m && a[1] < b[3] + m && b[1] < a[3] + m;
-/** Le posizioni possibili di un nome attorno al suo pallino, dalla preferita in giù. */
-const lati = p => { const y = p.r + 5 + p.h / 2, x = p.r + 7 + p.w / 2, m = p.w / 2 - 4, z = p.r * 0.7 + 4 + p.h / 2; return [[0, y], [x, 0], [-x, 0], [0, -y], [m, z], [-m, z], [m, -z], [-m, -z]]; };
+/** Le posizioni possibili di un nome attorno al suo pallino, dalla preferita in giù: verso l'esterno, dove non passano i fili per il centro. */
+const lati = p => { const y = p.r + 5 + p.h / 2, x = p.r + 7 + p.w / 2, m = p.w / 2 - 4, z = p.r * 0.7 + 4 + p.h / 2, l = [[0, y], [x, 0], [-x, 0], [0, -y], [m, z], [-m, z], [m, -z], [-m, -z]]; return p.id !== CENTRO && p.y < -p.r * 1.5 ? [l[3], l[0], l[1], l[2], l[6], l[7], l[4], l[5]] : l; };
 /**
  * Dove scrivere i nomi: nessuno copre un altro nome o un pallino. Chi non trova posto resta zitto finché non ci passi sopra.
  * `P`: { id, x, y, r, w, h, sempre, conta }, `punti`: dove passano i fili, `q`: riquadro e ostacoli, `gia`: nomi che non si spostano. Restituisce id → [dx, dy].
@@ -128,8 +128,8 @@ export function nomi(P, punti, q, gia = new Map()) {
   const copre = (p, b) => { let n = 0; for (const [id, l] of messi) if (id !== p.id && tocca(b, quadro(di.get(id), l), 2)) n += 4; for (const [o, c] of palle) if (o !== p && tocca(b, c, 1)) n += 2; for (const c of fermi) if (tocca(b, c, 3)) n += 3; if (b[0] < -q.w / 2 - 6 || b[2] > q.w / 2 + 6 || b[1] < -q.h / 2 - 8 || b[3] > q.h / 2 + 12) n += 3; return n; };
   const fastidio = (p, b) => { let n = 0; for (const [x, y] of punti) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) n++; return n; };
   const fila = [...P].filter(p => p.w && !messi.has(p.id)).sort((a, b) => !!b.sempre - !!a.sempre || (b.conta || 0) - (a.conta || 0) || (a.id < b.id ? -1 : 1));
-  for (let giro = 0; giro < 2; giro++) for (const p of fila) { if (messi.has(p.id)) continue; let scelta = null, costo = Infinity; lati(p).forEach((l, i) => { const b = quadro(p, l), c = copre(p, b); if (c && !p.sempre) return; const v = c * 1000 + (i ? 3 + i : 0) + Math.min(6, fastidio(p, b)) * 0.8; if (v < costo) { costo = v; scelta = l; } }); if (scelta) messi.set(p.id, scelta); }
+  for (let giro = 0; giro < 2; giro++) for (const p of fila) { if (messi.has(p.id)) continue; let scelta = null, costo = Infinity; lati(p).forEach((l, i) => { const b = quadro(p, l), c = copre(p, b); if (c && !p.sempre) return; const v = c * 1000 + (i ? 4 + i : 0) + Math.min(6, fastidio(p, b)) * 0.8; if (v < costo) { costo = v; scelta = l; } }); if (scelta) messi.set(p.id, scelta); }
   // Adesso che ci stanno tutti, chi ha un filo che gli passa sopra prova un altro lato.
-  for (const p of fila) { const ora = messi.get(p.id); if (!ora) continue; const n = fastidio(p, quadro(p, ora)); if (n < 2) continue; let scelta = ora, meno = n - 1.5; lati(p).forEach((l, i) => { const b = quadro(p, l); if (l[0] === ora[0] && l[1] === ora[1] || copre(p, b)) return; const v = fastidio(p, b) + i * 0.15; if (v < meno) { meno = v; scelta = l; } }); messi.set(p.id, scelta); }
+  for (const p of fila) { const ora = messi.get(p.id); if (!ora) continue; const n = fastidio(p, quadro(p, ora)); if (n < (p.sempre ? 6 : 2)) continue; let scelta = ora, meno = n - (p.sempre ? 4 : 1.5); lati(p).forEach((l, i) => { const b = quadro(p, l); if (l[0] === ora[0] && l[1] === ora[1] || copre(p, b)) return; const v = fastidio(p, b) + i * 0.15; if (v < meno) { meno = v; scelta = l; } }); messi.set(p.id, scelta); }
   return messi;
 }

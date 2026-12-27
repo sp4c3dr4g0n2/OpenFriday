@@ -1,5 +1,5 @@
 import { Tr } from '../lingua.js';
-import { cfg, pulisci, salva } from '../config.js';
+import { cfg, pulisci, salva } from '../config.js'; import { chi as chiLavora } from '../turno.js';
 import { emetti } from '../bus.js';
 import { execFile } from 'node:child_process';
 import * as ollama from './ollama.js';
@@ -65,9 +65,9 @@ async function candidato(voce, stile, serve) {
 }
 /** Il modello che nelle prove ha fatto meglio un certo lavoro. Se non c'è più, la preferenza si toglie da sola; se Ollama è solo spento, aspetta. */
 export async function preferito(per, serve = {}) {
-  const x = cfg.cervello.preferiti?.[per]; if (!x?.rif) return null; const [id, modello] = divide(x.rif), p = cfg.provider[id]; let c = !!p;
+  const suoi = cfg.cervello.preferiti?.[chiLavora()], x = suoi?.[per]; if (!x?.rif) return null; const [id, modello] = divide(x.rif), p = cfg.provider[id]; let c = !!p;
   if (c && id === 'ollama') { const l = await locali(); if (!l.length) return null; c = l.some(m => m.nome === modello); } else if (c) c = id === 'gemini' ? [p.scritto, p.modello].includes(modello) : id === 'nvidia' ? Object.values(NVIDIA).includes(modello) : p.modello === modello;
-  if (!c) { delete cfg.cervello.preferiti[per]; salva(); return null; }
+  if (!c) { delete suoi[per]; salva(); return null; }
   return id !== 'ollama' && (serve.soloPC || p.tipo !== 'openai' && !p.chiave || id === 'nvidia' && (!p.chiave || p.auto === false)) ? null : { id, modello };
 }
 /**

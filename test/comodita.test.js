@@ -20,7 +20,7 @@ test('NVIDIA: la chiave della versione 1 si collega da sola, non si vede, e se i
 });
 test('Brain Mode: il critico aspetta sempre il lavoro da controllare', async () => {
   const f = await finto(j => { const sis = j.messages[0].content; if (/regione "ragione"/.test(sis)) return { testo: 'CONVIENE NOLEGGIARE' }; if (/regione "critico"/.test(sis)) return { testo: /CONVIENE NOLEGGIARE/.test(j.messages[1].content) ? 'letto' : 'niente da leggere' }; return j.messages.at(-1).role === 'tool' ? { testo: j.messages.at(-1).content } : { chiamate: [['consulta_regioni', { compiti: [{ regione: 'ragione', compito: 'valuta' }, { regione: 'critico', compito: 'controlla' }] }]] }; }), s = await avvia({ config: conOllama(f) });
-  try { assert.match((await s.chiedi('valuta', { cervello: true })).testo, /\(critico\)\nletto/); } finally { await s.chiudi(); f.chiudi(); }
+  try { await s.api('rete_collega', { a: 'coordinatore', b: 'critico' }); assert.match((await s.chiedi('valuta', { cervello: true })).testo, /\(critico\)\nletto/); } finally { await s.chiudi(); f.chiudi(); }
 });
 test('Brain Mode: il codice scritto dal coordinatore da solo passa comunque dal critico, una volta', async () => {
   let esito = 'Con un file vuoto divide per zero.', letti = 0, detto = ''; const f = await finto(j => {

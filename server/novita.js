@@ -3,6 +3,12 @@ import { Tr } from './lingua.js';
 import { cfg, salva } from './config.js'; import { VERSIONE } from './dove.js';
 /** prova: scrivi = una frase pronta nella chat; vista = una sezione; impostazioni = una pagina; apri = una finestra dell'interfaccia. */
 export const NOVITA = [
+  ['4.2.0', Tr('Ogni agente ha la sua rete'), [
+    [Tr('Una rete per ogni agente'), Tr('Friday, Jarvis, Ultron e quelli che crei tu hanno ognuno la propria mappa: moduli, fili e ciò che imparano restano loro. Con un altro agente cambia tutta la mappa.'), { vista: 'entropia' }],
+    [Tr('Si parte da quattro moduli'), Tr('Ragionamento, ricerca, codice e memoria. Il resto si aggiunge con l\'uso, quando lo chiedi, o quando Esplora trova qualcosa che serve. La rete di prima, in comune, è da parte: si riprende dalla scheda Entropia, pagina Mappa.'), { vista: 'entropia' }],
+    [Tr('Torna alla base'), Tr('Un pulsante nella scheda Entropia riporta un agente, o tutti, ai quattro moduli di partenza. La rete di prima resta da parte e si riprende.'), { vista: 'entropia' }],
+    [Tr('La mappa si legge'), Tr('Più grande e più luminosa, i fili si seguono con l\'occhio, e sotto ogni nome c\'è scritto che cosa fa. Gli strumenti compaiono quando li usa davvero.'), { vista: 'entropia' }],
+  ]],
   ['4.1.0', Tr('Tiene il filo, e ciò che dice è vero'), [
     [Tr('Tiene il filo del discorso'), Tr('In una chat nuova "riprendi", "e l\'hai finito?" o "quello di prima" continuano ciò che vi siete detti poco fa, anche dalla plancia o a voce. "La cosa di cui parlavamo" la cerca nelle chat passate. Sopra il messaggio c\'è scritto da dove continua.'), { scrivi: Tr('Riprendi da dove eravamo') }],
     [Tr('Cruscotti'), Tr('Pagine con numeri, grafici, file, programmi e obiettivi, lette dai dati veri ogni volta che le guardi, con un pulsante nella plancia. Se un dato manca o sembra inventato, c\'è scritto.'), { scrivi: Tr('Fammi un cruscotto con ') }],

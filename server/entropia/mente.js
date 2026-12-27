@@ -1,10 +1,10 @@
 // Prove sul modo di lavorare: istruzioni, modelli, esercizi. Qui niente si tiene per simpatia: due risposte allo stesso lavoro, e un giudice che non sa quale sia la nuova.
 import { Tr } from '../lingua.js';
 import * as rete from '../rete.js'; import { REGIONI, cfg, salva } from '../config.js'; import { piani } from '../db.js'; import { rispondi, confronta, adotta, annulla as togliMiglioria, adessoDi, modelloDi, valida, puo, PARTI, VOTO } from '../migliora.js'; import { nomeModello } from '../providers/index.js';
-import { MOSSE, esegui, disfa, pezzi, riga } from './mosse.js';
+import { MOSSE, esegui, disfa, pezzi, riga } from './mosse.js'; import { chi as mio } from '../turno.js';
 const S = d => ({ type: 'string', description: d }), uno = l => l[Math.floor(Math.random() * l.length)];
 /** I lavori veri già fatti da una parte o da un modulo: sono il banco su cui si prova. */
-const passati = r => { const l = []; for (const x of piani.recenti(80).flatMap(q => q.parti)) if (x.regione === r && x.stato === 'fatta' && !x.dopo?.length && x.compito?.length > 30 && !l.some(y => y.compito.slice(0, 120) === x.compito.slice(0, 120))) l.push({ compito: x.compito, chiesto: '' }); return l; };
+const passati = r => { const l = []; for (const x of piani.recenti(80, mio()).flatMap(q => q.parti)) if (x.regione === r && x.stato === 'fatta' && !x.dopo?.length && x.compito?.length > 30 && !l.some(y => y.compito.slice(0, 120) === x.compito.slice(0, 120))) l.push({ compito: x.compito, chiesto: '' }); return l; };
 const conLavori = n => [...PARTI, ...rete.moduli().filter(m => !rete.sciolto(m.id)).map(m => m.id)].filter(r => puo(r) && passati(r).length >= n);
 const VOTA = () => ({ name: 'vota', description: Tr('Dice quale risposta svolge meglio il compito.'), parameters: { type: 'object', properties: VOTO, required: ['migliore'] } });
 const giudice = io => async (s, t) => await io.chiedi(VOTA(), s, t, { stile: 'grande' }) || { migliore: 'pari' };
@@ -19,14 +19,16 @@ const istruzioni = { tipo: 'istruzioni', nome: Tr('Cambiare modo di lavorare'), 
     return { ...base, esito: 'tenuto', misura: { prima: 0, dopo: su, unita: Tr`risposte migliori su ${voti.length}` }, dato: { miglioria: adotta({ regione: r, testo: n.testo, perche: n.perche, prove: voti.map(voto => ({ voto })), origine: 'entropia' }) } };
   } };
 
+/** I modelli che nelle prove hanno fatto meglio, per l'agente al lavoro. */
+const preferiti = () => (cfg.cervello.preferiti ||= {})[mio()] ||= {};
 const mescola = { tipo: 'mescola', nome: Tr('Cambiare modello'), che: Tr('fa fare un lavoro già fatto a un altro modello, e se va meglio due volte su due lo tiene per quel mestiere'), pesante: true, peso: 2, pronto: () => conLavori(2).some(r => rete.ruolo(r) === 'auto'),
-  annulla: d => { d.modulo ? rete.annulla(d.storia) : d.prima ? cfg.cervello.preferiti[d.r] = d.prima : delete cfg.cervello.preferiti[d.r]; salva(); },
+  annulla: d => { d.modulo ? rete.annulla(d.storia) : d.prima ? preferiti()[d.r] = d.prima : delete preferiti()[d.r]; salva(); },
   async fa(io) {
     const r = uno(conLavori(2).filter(x => rete.ruolo(x) === 'auto')), nome = rete.nomeDi(r), adesso = await modelloDi(r); let rif = 'auto'; for (let n = 0; n < 6 && (rif === 'auto' || rif === adesso.rif); n++) rif = await io.modelloACaso(); if (rif === 'auto' || rif === adesso.rif) return { esito: 'niente', testo: Tr('Non c\'è un altro modello con cui confrontarlo'), pezzi: [r] };
     const i = rif.indexOf(':'), altro = { id: rif.slice(0, i), modello: rif.slice(i + 1), rif, mano: true, stile: 'veloce', serve: {}, provati: new Set() }, casi = passati(r).sort(() => Math.random() - 0.5).slice(0, 2), voti = [], ist = adessoDi(r); io.passo(Tr`${nome}: ${nomeModello(adesso.modello)} contro ${nomeModello(altro.modello)}`, [r]);
     for (const c of casi) { const [v, w] = await Promise.all([adesso, altro].map(scelta => rispondi({ regione: r, compito: c.compito, istruzioni: ist, scelta, segnale: io.segnale }))), { voto } = await confronta(c, { ...v, modello: 'x' }, { ...w, modello: 'x' }, giudice(io)); voti.push(voto); if (voto <= 0) break; }
     const base = { pezzi: [r], modello: rif }; if (voti.length < 2 || voti.some(x => x <= 0)) return { ...base, esito: 'scartato', titolo: Tr`${nome} resta con ${nomeModello(adesso.modello)}`, testo: Tr`${nomeModello(altro.modello)} non ha fatto meglio.` };
-    const prima = cfg.cervello.preferiti[r] || null; cfg.cervello.preferiti[r] = { rif, quando: Date.now() }; salva(); return { ...base, esito: 'tenuto', titolo: Tr`${nome} lavora con ${nomeModello(altro.modello)}`, testo: Tr`Ha risposto meglio di ${nomeModello(adesso.modello)} due volte su due.`, misura: { prima: 0, dopo: 2, unita: Tr('risposte migliori su 2') }, dato: { r, prima } };
+    const prima = preferiti()[r] || null; preferiti()[r] = { rif, quando: Date.now() }; salva(); return { ...base, esito: 'tenuto', titolo: Tr`${nome} lavora con ${nomeModello(altro.modello)}`, testo: Tr`Ha risposto meglio di ${nomeModello(adesso.modello)} due volte su due.`, misura: { prima: 0, dopo: 2, unita: Tr('risposte migliori su 2') }, dato: { r, prima } };
   } };
 
 /** Un modulo che nessuno ha ancora chiamato non si sa se è buono: gli si dà un esercizio del suo mestiere. */

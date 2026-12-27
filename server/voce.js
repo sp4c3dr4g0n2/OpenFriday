@@ -1,7 +1,7 @@
 // Conversazione vocale: il browser manda PCM 16 kHz, riceve PCM 24 kHz. La chiave di Gemini non lascia mai questo processo.
 import { Tr } from './lingua.js';
 import crypto from 'node:crypto'; import { cfg, agente as trova } from './config.js';
-import { conv, mem } from './db.js';
+import { conv, mem } from './db.js'; import { per } from './turno.js';
 import { emetti } from './bus.js';
 import { Giro, carattere, strumentiPer, contatta, nominati, attivi, daRicordare } from './agente.js';
 import { istruzioniCervello, aggancia, racconta } from './cervello.js';
@@ -20,7 +20,8 @@ function cedi(da, a, dove) {
 }
 const raccogli = id => { const x = id && passaggi.get(id); if (x) passaggi.delete(id); return x; };
 
-export async function voce(cl, idConv, idChiamata, ospite = false, mini = false) {
+export const voce = (cl, idConv, ...x) => per(conv.leggi(idConv)?.agente, () => voce_(cl, idConv, ...x));
+async function voce_(cl, idConv, idChiamata, ospite = false, mini = false) {
   const c = conv.leggi(idConv); if (!c) return cl.close(4004, Tr('Conversazione inesistente'));
   if (attivi.has(idConv)) return cl.close(4009, Tr('Conversazione occupata'));
   const a = trova(c.agente), p = cfg.provider.gemini, ctl = new AbortController(), modo = cfg.cervello.modo;

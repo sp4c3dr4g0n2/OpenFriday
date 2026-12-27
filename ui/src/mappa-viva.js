@@ -8,7 +8,7 @@ const RAGGIO = { centro: 56, parte: 25, modulo: 22, sub: 8, strumento: 8, skill:
 const VP = `attribute float g,l,s,d,v; attribute float t; uniform float uDpr; varying float vL,vS,vD,vV,vT,vG; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_PointSize=uDpr*2.*${ALONE.toFixed(1)}*g; vG=g*uDpr; vL=l; vS=s; vD=d; vV=v; vT=t; }`;
 // Qui c'è solo la luce al cuore della nuvola: il corpo sono le particelle del nucleo, che verso() dispone in una forma diversa per ognuno. `s` è il cerchio di chi è scelto.
 const FP = `uniform vec3 uC,uS; uniform float uVis; varying float vL,vS,vD,vV,vT,vG; void main(){ float r=length(gl_PointCoord-.5)*2.*${ALONE.toFixed(1)}; if(r>${ALONE.toFixed(1)}) discard; float b=1./max(vG,1.), n=max(.075,1.7*b), cuore=exp(-r*r/(n*n)), corona=exp(-r*r/(.16+.1*vL)), alone=pow(max(0.,1.-r/${ALONE.toFixed(1)}),3.); vec3 c=mix(uC*1.35+.08,uS*1.05,vT);
-float giro=vS*(1.-smoothstep(b,b*2.4,abs(r-1.35))); vec3 luce=mix(c,vec3(1.),.75)*cuore*(.75+.6*vL)+c*(corona*(.2+.75*vL)+alone*(.1+.42*vL))+mix(c,vec3(1.),.5)*giro*.7; gl_FragColor=vec4(luce*vV*uVis,1.);
+float giro=vS*(1.-smoothstep(b,b*2.4,abs(r-1.35))); vec3 luce=mix(c,vec3(1.),.75)*cuore*(.75+.6*vL)+c*(corona*(.46+.62*vL)+alone*(.17+.42*vL))+mix(c,vec3(1.),.5)*giro*.7; gl_FragColor=vec4(luce*vV*uVis,1.);
 #include <colorspace_fragment>
 }`;
 const VF = `attribute vec3 ia,ib,ic; attribute vec4 ik,ii,it; attribute float il,iz; uniform vec2 uSch; varying float vS,vT,vM,vD,vN,vZ; varying vec4 vK,vI;
@@ -21,7 +21,7 @@ float caso(float x){ return fract(sin(x*127.1+vZ*311.7)*43758.5453); }
 float polvere(float x,float y,float passo,float corre,float largo,float fitta,float grande){ x+=uT*corre; float i=floor(x/passo), l=0.; for(float j=-1.;j<2.;j++){ float k=i+j, a=caso(k), b=caso(k+.37), c=caso(k+.71); if(caso(k+.13)>fitta) continue; float o=(b+caso(k+.53)-1.), cy=vK.z>.5?(b>.5?2.7:-2.7):o*largo, d=length(vec2(x-(k+.5+(a-.5)*.9)*passo,y-cy)), r=mix(.35,grande,c*c); l+=(exp(-d*d/(r*r+.25)))*mix(.3,1.15,c)*(.75+.25*sin(uT*(1.+a*2.)+a*40.)); } return l; }
 void main(){ if(vT>vI.x) discard; float x=vT*vN, y=vS*vM, e=abs(y), f=vK.y; if(vI.y>0.&&caso(floor(x/4.)+.9)<vI.y*1.1) discard;
 float apre=.45+.75*pow(abs(2.*vT-1.),2.5), largo=(3.2+6.5*f)*apre, q=x-vI.z*vN, imp=vI.z<-.5?0.:exp(-q*q/420.), p=(vT-vI.x)*vN, testa=vI.x<1.?exp(-p*p/160.):0., viva=clamp(imp+testa,0.,1.), bordo=1.-smoothstep(vM-2.,vM,e);
-float l=polvere(x,y,4.6,-5.,largo,.34+.62*f,1.25)*(.34+1.05*f)+polvere(x+31.,y,9.7,-9.,largo*1.25,.25+.6*f,1.9)*(.3+1.1*f); l+=polvere(x+57.,y,3.4,-22.,largo*1.1,viva,1.7)*viva*2.1; float scia=exp(-e*e/3.2)*(.03+.09*f+.5*viva)+exp(-e*e/26.)*(.03*f+.16*viva);
+float l=polvere(x,y,4.6,-5.,largo,.34+.62*f,1.25)*(.34+1.05*f)+polvere(x+31.,y,9.7,-9.,largo*1.25,.25+.6*f,1.9)*(.3+1.1*f); l+=polvere(x+57.,y,3.4,-22.,largo*1.1,viva,1.7)*viva*2.1; float scia=exp(-e*e/(1.1+2.2*f))*(.17+.5*f+.45*viva)+exp(-e*e/26.)*(.03+.09*f+.16*viva);
 vec3 c=mix(mix(uC*1.3+.06,uS,.18),vec3(1.,.36,.3),vI.w); gl_FragColor=vec4((c*(l+scia)+vec3(1.)*l*(.1+.45*viva))*bordo*vK.w*uVis,1.);
 #include <colorspace_fragment>
 }`;
@@ -35,24 +35,30 @@ export function creaMappa({ U, strato, etichetta, desta, calmo }) {
   const corde = new T.Mesh(gf, new T.ShaderMaterial({ uniforms: { ...comuni, uVis: visFili }, vertexShader: VF, fragmentShader: FF, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending })); corde.renderOrder = 5; palle.frustumCulled = corde.frustumCulled = false; gruppo.add(corde, palle);
 
   const pezzi = new Map(), fili = new Map(), ospiti = new Map(); let grezzi = { pezzi: [], fili: [] }, q = null, posti = {}, daSistemare = false, sistemata = false, visibile = 0, sopra = null, tiro = null, mano = null, aperta = false, scelti = new Map(), bersagliNuovi = false, tRiquadro;
-  try { posti = JSON.parse(localStorage.mappa || '{}'); } catch {}
+  /** Di chi è la rete che si vede, e quanto ingrandirla: con pochi pezzi c'è spazio per farli grandi. */
+  let diChi, largo = 1; const casella = () => 'mappa:' + (diChi || 'friday'); delete localStorage.mappa;
   const dice = h('div.tiro-dice', { hidden: true, role: 'status' }); strato.append(dice);
 
   /* ---------- che cosa c'è */
   function nuovo(x) {
     const p = { id: x.id, tipo: x.tipo, nome: x.nome, x: 0, y: 0, tx: 0, ty: 0, prof: x.id === CENTRO ? 1 : 0.35, // quanto è luminoso, non quanto è vicino: la mappa è piana
       vita: 0, via: false, luce: 0, fino: 0, uso: 0, velo: 1, cerchio: 0, fase: sorte(x.id, 9) * 6.283 };
-    p.et = etichetta(x.id) || (x.tipo === 'modulo' ? h('button.regione.modulo', {}, h('b'), h('span')) : x.tipo === 'sub' ? h('button.satellite.ospite') : h('button.pezzo')); p.et.dataset.pezzo = x.id; p.et.dataset.tipo = x.tipo; p.et.tabIndex = -1; p.et.style.opacity = 0; if (!p.et.isConnected) { p.et.addEventListener('click', () => clic(p.id)); strato.append(p.et); } return p;
+    p.et = etichetta(x.id) || (x.tipo === 'modulo' ? h('button.regione.modulo', {}, h('b'), h('span')) : x.tipo === 'sub' ? h('button.satellite.ospite') : h('button.pezzo')); p.et.dataset.pezzo = x.id; p.et.dataset.tipo = x.tipo; p.et.tabIndex = -1; p.et.style.opacity = 0; p.et.onclick = () => clic(p.id); if (!p.et.isConnected) strato.append(p.et); return p;
   }
+  /** Che cosa fa, in poche parole: il resto si legge aprendo il pezzo. */
+  const breve = t => { t = String(t || '').split(/[.\n;:(]/)[0].trim(); if (t.length <= 46) return t; const s = t.slice(0, 45); return s.slice(0, Math.max(24, s.lastIndexOf(' '))).replace(/[\s,]+$/, '') + '…'; };
+  /** Su due righe di lunghezza simile: il nome occupa solo il posto che gli serve. */
+  const aCapo = t => { if (t.length < 23) return t; let bene = -1; for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) if (bene < 0 || Math.abs(i - t.length / 2) < Math.abs(bene - t.length / 2)) bene = i; return bene < 0 ? t : t.slice(0, bene) + '\n' + t.slice(bene + 1); };
   const scrivi = (e, t) => { if (e.textContent !== t) { e.textContent = t; return true; } };
   function testo(p, x) {
-    let nuova = false; if (p.tipo === 'modulo') { nuova = scrivi(p.et.firstChild, x.nome) | scrivi(p.et.lastChild, p.sciolto ? Tr('Aspetta una decisione') : ''); p.et.classList.toggle('sciolto', p.sciolto); } else if (['centro', 'parte'].includes(p.tipo)) nuova = scrivi(p.et.firstChild, x.nome); else nuova = scrivi(p.et, x.nome);
+    let nuova = false; if (p.tipo === 'modulo') { nuova = scrivi(p.et.firstChild, x.nome) | scrivi(p.et.lastChild, p.sciolto ? Tr('Aspetta una decisione') : aCapo(breve(p.che))); p.et.classList.toggle('sciolto', p.sciolto); } else if (['centro', 'parte'].includes(p.tipo)) nuova = scrivi(p.et.firstChild, x.nome) | scrivi(p.et.lastChild, p.et.dataset.manca || aCapo(p.tipo === 'centro' ? Tr('Parla con te e divide il lavoro') : breve(p.che))); else nuova = scrivi(p.et, x.nome);
     p.et.setAttribute('aria-label', `${x.nome}, ${{ centro: Tr('chi parla con te'), parte: Tr('parte del cervello'), modulo: Tr('modulo'), strumento: Tr('strumento'), skill: 'skill', sub: Tr('subagente') }[p.tipo]}${p.sciolto ? ', ' + Tr('sciolto') : ''}`); if (nuova) p.w = 0;
   }
   /** I dati della rete, appena cambiano. Chi non c'è più si spegne, chi arriva si accende, i fili crescono o si sciolgono. */
   function dati(d) {
+    if (diChi !== (d.agente || 'friday')) { diChi = d.agente || 'friday'; sopra = null; try { posti = JSON.parse(localStorage.getItem(casella()) || '{}'); } catch { posti = {}; } }
     grezzi = d; const tutti = [...d.pezzi, ...[...ospiti].map(([id, o]) => ({ id: 'sub:' + id, tipo: 'sub', nome: o.nome }))].slice(0, TUTTI), ci = new Set(tutti.map(x => x.id)), F = [...d.fili, ...[...ospiti.keys()].map(id => ({ a: CENTRO, b: 'sub:' + id, f: 0.45 }))].filter(f => ci.has(f.a) && ci.has(f.b)), legati = new Set(F.flatMap(f => [f.a, f.b])), prima = pezzi.size > 0;
-    for (const x of tutti) { let p = pezzi.get(x.id); if (!p) pezzi.set(x.id, p = nuovo(x)); p.via = false; p.nome = x.nome; p.modello = x.modello; p.sciolto = x.tipo === 'modulo' && !legati.has(x.id); testo(p, x); } for (const p of pezzi.values()) if (!ci.has(p.id)) p.via = true;
+    for (const x of tutti) { let p = pezzi.get(x.id); if (!p) pezzi.set(x.id, p = nuovo(x)); p.via = false; p.nome = x.nome; p.che = x.che; p.modello = x.modello; p.sciolto = x.tipo === 'modulo' && !legati.has(x.id); testo(p, x); } for (const p of pezzi.values()) if (!ci.has(p.id)) p.via = true;
     const vivi = new Set(); for (const f of F.slice(0, FILI - 4)) { const k = chiave(f.a, f.b); vivi.add(k); const x = fili.get(k); if (x && !x.via) Object.assign(x, { meta: f.f, bloccato: !!f.bloccato, chi: f.chi, ospite: false }); else fili.set(k, { k, a: f.a, b: f.b, f: f.f, meta: f.f, bloccato: !!f.bloccato, chi: f.chi, cresce: prima && aperta && !calmo() ? 0 : 1, via: 0, luce: 0, velo: 1, uso: 0, piega: x?.piega || 0, imp: null }); }
     for (const [k, f] of fili) if (!vivi.has(k) && !f.ospite) f.via ||= 0.001; daSistemare = true; if (aperta || !prima) sistema(); else (window.requestIdleCallback || setTimeout)(() => sistema()); desta(2500);
   }
@@ -65,9 +71,10 @@ export function creaMappa({ U, strato, etichetta, desta, calmo }) {
     daSistemare = true; clearTimeout(tRiquadro); tRiquadro = setTimeout(() => { sistema(); desta(600); }, sistemata ? 160 : 0);
   }
   function sistema() {
-    if (!daSistemare || !q || !grezzi.pezzi.length) return; daSistemare = false; const misura = Math.max(0.62, Math.min(1.12, Math.sqrt(Math.min(q.w / 900, q.h / 470)))), P = [...pezzi.values()].filter(inVista);
-    for (const p of P) { p.r = (RAGGIO[p.tipo] || 5) * misura * (1 + 0.2 * p.prof); if (!p.w) { p.w = p.et.offsetWidth; p.h = p.et.offsetHeight; } } const mis = P.map(p => ({ id: p.id, tipo: p.tipo, r: p.r, w: q.muta ? 26 : p.w || p.nome.length * 7 + 20, h: q.muta ? 6 : p.h || 18, sciolto: p.sciolto })), F = [...fili.values()].filter(f => !f.via && P.some(p => p.id === f.a) && P.some(p => p.id === f.b)).map(f => ({ a: f.a, b: f.b, f: f.meta, x: f }));
-    const ricordi = q.poco ? {} : posti, D = disponi(mis, F, q, ricordi), k = pieghe(D, F), punti = []; F.forEach((f, i) => { f.x.piega = k[i]; }); if (!q.poco) { posti = ricorda(D, q); try { localStorage.mappa = JSON.stringify(posti); } catch {} }
+    if (!daSistemare || !q || !grezzi.pezzi.length) return; daSistemare = false; const misura = Math.max(0.62, Math.min(1.12, Math.sqrt(Math.min(q.w / 900, q.h / 470)))), P = [...pezzi.values()].filter(inVista), ampio = Math.round(Math.max(1, Math.min(1.35, Math.sqrt(25 / (P.length + 8)))) * 20) / 20;
+    if (ampio !== largo) { largo = ampio; strato.style.setProperty('--nomi', q.poco ? 1 : ampio); for (const p of P) p.w = 0; }
+    for (const p of P) { p.r = (RAGGIO[p.tipo] || 5) * misura * (p.id === CENTRO ? Math.min(1.2, largo) : largo) * (1 + 0.2 * p.prof); if (!p.w) { p.w = p.et.offsetWidth; p.h = p.et.offsetHeight; } } const mis = P.map(p => ({ id: p.id, tipo: p.tipo, r: p.r, w: q.muta ? 26 : p.w || p.nome.length * 7 + 20, h: q.muta ? 6 : p.h || 18, sciolto: p.sciolto })), F = [...fili.values()].filter(f => !f.via && P.some(p => p.id === f.a) && P.some(p => p.id === f.b)).map(f => ({ a: f.a, b: f.b, f: f.meta, x: f }));
+    const ricordi = q.poco ? {} : posti, D = disponi(mis, F, q, ricordi), k = pieghe(D, F), punti = []; F.forEach((f, i) => { f.x.piega = k[i]; }); if (!q.poco) { posti = ricorda(D, q); try { localStorage.setItem(casella(), JSON.stringify(posti)); } catch {} }
     const di = new Map(D.map(p => [p.id, p])); F.forEach((f, i) => { const a = di.get(f.a), b = di.get(f.b), c = [(a.x + b.x) / 2 - (b.y - a.y) * k[i], (a.y + b.y) / 2 + (b.x - a.x) * k[i]]; for (let j = 1; j < 14; j++) punti.push(sullaCurva([a.x, a.y], c, [b.x, b.y], j / 14)); });
     for (const d of D) { const p = pezzi.get(d.id); p.tx = d.x; p.ty = d.y; if (!sistemata || !p.vita || calmo()) { p.x = d.x; p.y = d.y; } }
     const forza = new Map(); for (const f of F) for (const id of [f.a, f.b]) forza.set(id, (forza.get(id) || 0) + f.f); const N = q.muta ? new Map() : nomi(D.map(p => ({ ...p, w: pezzi.get(p.id).w, h: pezzi.get(p.id).h, sempre: ['centro', 'parte', 'modulo', 'sub'].includes(p.tipo), conta: forza.get(p.id) || 0 })), punti, q); for (const p of P) { p.posto = N.get(p.id) || null; p.sotto = [0, p.r + 5 + p.h / 2]; }
@@ -83,7 +90,7 @@ export function creaMappa({ U, strato, etichetta, desta, calmo }) {
     visibile = M; gruppo.visible = M > 0.3 && sistemata; if (!q || !sistemata) return false; const piano = calmo(), corre = 1 - Math.exp(-dt * 4.5), ora = performance.now(); comuni.uVis.value = sfuma(0.42, 0.9, M); visFili.value = sfuma(0.7, 0.99, M); let mosso = false, n = 0;
     for (const p of pezzi.values()) {
       const vede = inVista(p), dx = p.tx - p.x, dy = p.ty - p.y; if (Math.abs(dx) + Math.abs(dy) > 0.4) { const v = piano ? 1 : corre; p.x += dx * v; p.y += dy * v; mosso = true; }
-      const meta = vede ? 1 : 0; if (Math.abs(meta - p.vita) > 0.01) { p.vita += (meta - p.vita) * (piano ? 1 : 1 - Math.exp(-dt * 5)); mosso = true; } else p.vita = meta; if (p.via && p.vita <= 0.01) { if (!etichetta(p.id)) p.et.remove(); pezzi.delete(p.id); continue; }
+      const meta = vede ? 1 : 0; if (Math.abs(meta - p.vita) > 0.01) { p.vita += (meta - p.vita) * (piano ? 1 : 1 - Math.exp(-dt * 5)); mosso = true; } else p.vita = meta; if (p.via && p.vita <= 0.01) { p.et.remove(); pezzi.delete(p.id); continue; }
       const attivo = p.uso > 0 || p.meta === 1 || p.fino > ora || scelti.has(p.id) ? 1 : p.meta > 0 ? 0.25 : 0, batte = p.sciolto && !piano ? 0.22 + 0.22 * Math.sin(U.uT.value * 1.7 + p.fase) : 0; if (Math.abs(attivo - p.luce) > 0.02) { p.luce += (attivo - p.luce) * Math.min(1, corre * 1.4); mosso = true; } p.velo += (velo(p) - p.velo) * Math.min(1, corre * 3); p.cerchio += ((sopra?.id === p.id || tiro?.verso === p.id || tiro?.da === p.id ? 1 : 0) - p.cerchio) * Math.min(1, corre * 4);
       const su = p.sciolto && !piano ? Math.sin(U.uT.value * 0.9 + p.fase) * 3 : 0; p.X = q.cx + p.x; p.Y = q.cy + p.y + su; if (!p.vita || n >= TUTTI) continue; const w = mondo(p.x, p.y + su, z(p)); ap.pos.array.set(w, n * 3); ap.g.array[n] = p.r * (0.35 + 0.65 * p.vita) * (1 + p.luce * 0.16); ap.l.array[n] = Math.min(1, p.luce * (p.tipo === 'centro' ? 0.45 : 1) + batte + (sopra?.id === p.id ? 0.35 : 0)); ap.s.array[n] = p.cerchio; ap.d.array[n] = (p.prof + 1) / 2; ap.v.array[n] = p.vita * p.velo; ap.t.array[n] = p.tipo === 'modulo' ? 1 : p.tipo === 'skill' ? 0.45 : 0; n++;
     }
@@ -112,7 +119,7 @@ export function creaMappa({ U, strato, etichetta, desta, calmo }) {
     for (const p of P) { if (N.has(p.id)) { p.vivo = N.get(p.id); p.forte = true; } else if (p.posto) { const b = quadro(p, p.posto); if (nuovi.some(c => c[0] < b[2] && b[0] < c[2] && c[1] < b[3] && b[1] < c[3])) p.vivo = null; } }
   }
   function scritte(si) {
-    for (const p of pezzi.values()) { const l = p.vivo || null, op = !si || p.via || !inVista(p) || !l && !p.forte ? 0 : p.forte || !sopra && !tiro?.attivo ? Math.min(1, p.vita) * (0.76 + 0.24 * (p.prof + 1) / 2) : tiro?.attivo ? 0.75 : 0.22, [dx, dy] = l || p.sotto || [0, 20];
+    for (const p of pezzi.values()) { const l = p.vivo || null, op = !si || p.via || !inVista(p) || !l && !p.forte ? 0 : p.forte || !sopra && !tiro?.attivo ? Math.min(1, p.vita) * (['strumento', 'skill'].includes(p.tipo) ? 0.9 : 1) : tiro?.attivo ? 0.75 : 0.22, [dx, dy] = l || p.sotto || [0, 20];
       const t = `translate(${(p.X + dx).toFixed(1)}px,${(p.Y + dy).toFixed(1)}px) translate(-50%,-50%)`; if (p.dT !== t) p.et.style.transform = p.dT = t; const o = op.toFixed(2); if (p.dO !== o) { p.et.style.opacity = p.dO = o; p.et.style.pointerEvents = op > 0.1 ? 'auto' : 'none'; p.et.classList.toggle('vivo', p.forte && si); p.et.style.zIndex = p.forte ? 1400 : 1000 + Math.round(p.prof * 50); } }
   }
 
@@ -161,7 +168,7 @@ export function creaMappa({ U, strato, etichetta, desta, calmo }) {
     comanda(m) { mano = m; }, chiLegge(f) { legge = f; },
     /** Punto della scena dove sta un pezzo. */
     dove: id => { const p = pezzi.get(id); return p && q ? mondo(p.x, p.y, z(p)) : null; }, pezzo: id => pezzi.get(id), nome: id => pezzi.get(id)?.nome,
-    regione(id, meta) { const p = pezzi.get(id); if (p) p.meta = meta; }, rimisura(id) { const p = pezzi.get(id); if (p) { p.w = 0; daSistemare = true; clearTimeout(tRiquadro); tRiquadro = setTimeout(() => { sistema(); desta(600); }, 200); } },
+    regione(id, meta) { const p = pezzi.get(id); if (p) p.meta = meta; }, rimisura(id) { const p = pezzi.get(id); if (p) { testo(p, p); p.w = 0; daSistemare = true; clearTimeout(tRiquadro); tRiquadro = setTimeout(() => { sistema(); desta(600); }, 200); } },
     /** Accende dei pezzi finché qualcosa li sta provando, o per qualche secondo se sono appena cambiati. */
     prova(ids, si = true) { for (const id of ids || []) si ? scelti.set(id, 1) : scelti.delete(id); if (!ids) scelti.clear(); desta(2500); }, segna(ids, ms = 3500) { const t = performance.now() + ms; for (const id of ids) { const p = pezzi.get(id); if (p) p.fino = t; } desta(ms + 1500); },
     ospite(id, nome, f) { if (ospiti.has(id)) return; ospiti.set(id, { nome, apri: f }); dati(grezzi); }, viaOspite(id) { if (ospiti.delete(id)) dati(grezzi); }, spegni() { for (const p of pezzi.values()) { p.uso = 0; p.meta = 0; } for (const f of fili.values()) f.uso = 0; }, dimentica() { posti = {}; daSistemare = true; sistema(); }, elenco: () => [...pezzi.values()], legami: () => [...fili.values()],

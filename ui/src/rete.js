@@ -13,6 +13,11 @@ export function apri(si) { tieni = !!si; spalanca(); }
 /** L'ultimo cambiamento si annulla dal messaggio stesso: provare non costa niente. */
 const fatto = testo => avviso(testo + ' ' + Tr('Premi per annullare.'), 'agenda', prova(async () => { const u = (await api('rete_storia', { n: 5 })).find(x => !x.annullata && x.cosa.fa !== 'annulla'); if (!u) return; await api('rete_annulla', { id: u.id }); avviso(Tr('Annullato')); }));
 export async function carica() { dati = await api('rete'); cose = null; mappa?.dati(dati); }
+/** Ogni agente ha la sua rete: quando cambi agente cambia tutta la mappa. */
+export function altroAgente() { fin?._id && fin.close(); fumetto?.remove(); accendi([]); carica().catch(() => {}); if (fin?._storia) fin._ridisegna(); }
+/** Uno strumento appena usato che nella mappa ancora non si vede: ci entra adesso. */
+export const usato = e => { if (e.ok && !altrui(e) && mappa && !mappa.vive('strumento:' + e.nome)) presto(); };
+const altrui = e => e.agente && e.agente !== A.cfg.agente;
 const presto = () => { clearTimeout(tCarica); tCarica = setTimeout(() => carica().catch(() => {}), 150); };
 
 export function collega({ scena, spalanca: f }) {
@@ -24,7 +29,8 @@ export function collega({ scena, spalanca: f }) {
 }
 /** Gli eventi del motore: un filo nuovo, un modulo arrivato, una prova in corso. */
 export function arriva(e) {
-  if (e.tipo === 'rete') { presto(); const c = e.cosa || {}, ids = [c.a, c.b, c.id].filter(Boolean); if (ids.length) setTimeout(() => mappa?.segna(ids), 500); if (fin?._id && ids.includes(fin._id)) c.fa === 'togli' ? fin.close() : fin._ridisegna(); if (fin?._storia) fin._ridisegna(); return; }
+  if (altrui(e)) return;
+  if (e.tipo === 'rete') { const c = e.cosa || {}; if (c.fa === 'base') { clearTimeout(tCarica); carica().then(() => mappa?.dimentica()).catch(() => {}); } else presto(); const ids = [c.a, c.b, c.id].filter(Boolean); if (ids.length) setTimeout(() => mappa?.segna(ids), 500); if (fin?._id && ids.includes(fin._id)) c.fa === 'togli' ? fin.close() : fin._ridisegna(); if (fin?._storia) fin._ridisegna(); return; }
   if (e.tipo !== 'entropia') return; if (e.fase === 'passo') accendi(e.pezzi || []); if (['fine', 'comincia'].includes(e.fase)) mappa?.prova(null, false);
 }
 let accesi = []; export function accendi(ids) { if (accesi.length) mappa?.prova(accesi, false); accesi = ids; if (ids.length) mappa?.prova(ids); clearTimeout(accendi.t); accendi.t = setTimeout(() => { mappa?.prova(accesi, false); accesi = []; }, 9000); }
@@ -50,14 +56,16 @@ export async function dettagli(id) {
       h('div.riga.lega-pezzo', {}, cerca, h('button', { type: 'button', onclick: lega }, Tr('Collega'))), h('datalist', { id: 'cose-mappa' }, tutte.filter(c => !ci.has(c.id)).map(c => h('option', { value: c.nome }, TIPI[c.tipo]))), x.senza.length > 0 && h('p.nota', {}, Tr`Filo tolto: ${x.senza.map(s => s.nome).join(', ')}`), modifica);
   }); await d._ridisegna();
 }
+/** Le due parti di riserva lavorano dietro le quinte: qui si mettono nella mappa, dove può chiamarle anche il coordinatore. */
+const riserve = () => (A.regioni || []).filter(r => ['critico', 'visione'].includes(r.id) && !dati.pezzi.some(p => p.id === r.id));
 /** Un modulo nuovo: bastano un nome e che cosa sa fare. I fili li propone il motore da ciò che c'è scritto. */
 export function nuovoModulo() {
   const d = apriFinestra(Tr('Nuovo modulo')), n = inp('', { maxLength: 28, placeholder: Tr('Per esempio: Ricette') }), c = h('textarea', { rows: 4, maxLength: 1600, placeholder: Tr('Che cosa sa fare e come deve lavorare') }), m = sceltaModello('auto'), proposte = h('div.filtri'), scelti = new Set(['coordinatore']); let t;
   const mostra = l => cambia(proposte, l.map(x => { const b = h('button', { type: 'button', 'aria-pressed': String(scelti.has(x.id)), onclick: () => { scelti.has(x.id) ? scelti.delete(x.id) : scelti.add(x.id); b.setAttribute('aria-pressed', String(scelti.has(x.id))); } }, x.nome); return b; })), base = { id: 'coordinatore', nome: agente() }; mostra([base]);
   c.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { if (c.value.trim().length < 12) return; const l = await api('rete_suggerisci', { testo: `${n.value} ${c.value}`, n: 6 }).catch(() => []); for (const x of l) scelti.add(x.id); mostra([base, ...l.filter(x => x.id !== base.id).map(x => ({ id: x.id, nome: x.nome || nome(x.id) }))]); }, 500); });
-  cambia(d._corpo, h('form', { onsubmit: e => { e.preventDefault(); prova(async () => { await api('rete_crea', { nome: n.value, compito: c.value, modello: m.value, con: [...scelti] }); d.close(); fatto(Tr`${n.value.trim()} è nella mappa.`); })(); } }, campo(Tr('Nome'), n), campo(Tr('Che cosa deve fare'), c), campo(Tr('Modello'), m), h('p.nota', {}, Tr('Collegato a')), proposte, h('div.riga', {}, h('button.primo', { type: 'submit' }, Tr('Crea'))))); n.focus();
+  const pronti = riserve(); cambia(d._corpo, pronti.length > 0 && h('div.pronti', {}, h('p.nota', {}, Tr('Già pronti')), h('div.filtri', {}, pronti.map(r => h('button', { type: 'button', title: r.compito || null, onclick: prova(async () => { await api('rete_collega', { a: 'coordinatore', b: r.id }); d.close(); fatto(Tr`${r.nome} è nella mappa.`); }) }, r.nome)))), h('form', { onsubmit: e => { e.preventDefault(); prova(async () => { await api('rete_crea', { nome: n.value, compito: c.value, modello: m.value, con: [...scelti] }); d.close(); fatto(Tr`${n.value.trim()} è nella mappa.`); })(); } }, campo(Tr('Nome'), n), campo(Tr('Che cosa deve fare'), c), campo(Tr('Modello'), m), h('p.nota', {}, Tr('Collegato a')), proposte, h('div.riga', {}, h('button.primo', { type: 'submit' }, Tr('Crea'))))); n.focus();
 }
-const FA = { collega: Tr('Collegati'), scollega: Tr('Tolto il filo'), blocca: Tr('Bloccato'), sblocca: Tr('Sbloccato'), crea: Tr('Modulo nuovo'), togli: Tr('Tolto il modulo'), ritocca: Tr('Cambiato il modulo') };
+const FA = { base: Tr('Tornata alla base'), ripresa: Tr('Ripresa una rete salvata'), collega: Tr('Collegati'), scollega: Tr('Tolto il filo'), blocca: Tr('Bloccato'), sblocca: Tr('Sbloccato'), crea: Tr('Modulo nuovo'), togli: Tr('Tolto il modulo'), ritocca: Tr('Cambiato il modulo') };
 /** Che cosa è cambiato nella mappa e chi l'ha cambiata: ogni riga si annulla. */
 export async function storia() {
   const d = apriFinestra(Tr('Cambiamenti')); d._storia = true; d._ridisegna = prova(async () => { const l = (await api('rete_storia', { n: 60 })).filter(x => x.cosa.fa !== 'annulla'); if (!d.isConnected) return; cambia(d._corpo, l.length ? h('ul.elenco.fili-pezzo', {}, l.map(x => h('li', { class: x.annullata ? 'spento' : '' }, h('div', {}, h('b', {}, `${FA[x.cosa.fa] || x.cosa.fa}: ${x.cosa.nomi?.join(' · ') || x.cosa.nome || ''}`), h('small', {}, `${CHI(x.chi)}, ${new Date(x.quando).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${x.perche ? ' · ' + x.perche : ''}`)), x.annullata ? h('small', {}, Tr('Annullato')) : h('button', { type: 'button', onclick: prova(async () => { await api('rete_annulla', { id: x.id }); }) }, Tr('Annulla'))))) : h('p.vuoto', {}, Tr('Ancora nessuno. Trascina da un pallino a un altro per collegarli.'))); }); await d._ridisegna();

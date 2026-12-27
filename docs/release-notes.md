@@ -1,3 +1,10 @@
+**Every agent has its own network.**
+
+- **One neural map per agent.** Modules, threads and what the parts learn belong to Friday, Jarvis, Ultron or the agent you made, and never mix.
+- **They all start from four modules**: reasoning, research, code and memory. Your old shared network is not lost: it is set aside, and you can restore it from Entropy → Map.
+- **"Go back to base"** in the Entropy tab resets one agent, or all of them. The previous network can be restored.
+- **A map you can read.** Larger, brighter, with threads you can follow and a few words under each name. Tools appear once they are really used.
+
 **It keeps the thread, and what it says is done is done.**
 
 - **It keeps the thread.** In a new chat, "carry on", "did you finish it?" or "the thing we talked about" pick up what you said earlier, from the deck and by voice too. Above the message you see which chat it continues from.
